@@ -1,0 +1,194 @@
+package com.learn.deutsch.presentation.components
+
+import android.Manifest
+import android.content.ClipData
+import android.content.pm.PackageManager
+import android.os.Build
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import com.learn.deutsch.R
+import com.learn.deutsch.core.Language
+import com.learn.deutsch.core.UiText
+import com.learn.deutsch.core.asString
+import kotlinx.coroutines.launch
+
+/** Flag plus the localised language name, e.g. "🇩🇪 German". */
+@Composable
+@ReadOnlyComposable
+fun Language.label(): String = "$flag ${stringResource(nameRes)}"
+
+/** Error / notice banner. It is hidden while [message] is null. */
+@Composable
+fun MessageBanner(message: UiText?, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
+    if (message == null) return
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("banner"),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+    ) {
+        Row(Modifier.padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                message.asString(),
+                Modifier
+                    .weight(1f)
+                    .padding(vertical = 12.dp),
+                color = MaterialTheme.colorScheme.onErrorContainer,
+            )
+            IconButton(onClick = onDismiss) {
+                Icon(
+                    Icons.Default.Close,
+                    contentDescription = stringResource(R.string.action_dismiss)
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Returns a gate that runs an action only once RECORD_AUDIO is granted, asking for the
+ * permission first when needed. If the user declines, a short explanation is shown and the
+ * action is dropped, so voice input can never start without permission.
+ */
+@Composable
+fun rememberMicPermissionGate(): (() -> Unit) -> Unit {
+    val context = LocalContext.current
+    val deniedMessage = stringResource(R.string.mic_permission_needed)
+    var pending by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val launcher =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (granted) pending?.invoke()
+            else Toast.makeText(context, deniedMessage, Toast.LENGTH_LONG).show()
+            pending = null
+        }
+    return { action ->
+        if (ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.RECORD_AUDIO
+            ) == PackageManager.PERMISSION_GRANTED
+        ) {
+            action()
+        } else {
+            pending = action
+            launcher.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
+}
+
+/** Copies text to the clipboard. Android 13+ confirms it itself; older versions get a toast. */
+@Composable
+fun rememberCopyToClipboard(): (String) -> Unit {
+    val clipboard = LocalClipboard.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val clipLabel = stringResource(R.string.app_name)
+    val copied = stringResource(R.string.copied)
+    return { text ->
+        scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(clipLabel, text))) }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) Toast.makeText(
+            context,
+            copied,
+            Toast.LENGTH_SHORT
+        ).show()
+    }
+}
+
+/**
+ * Trailing "×" for a text field: `trailingIcon = clearTextIcon(text) { text = "" }`.
+ *
+ * Returns null while [text] is empty, so the icon only appears once something has been typed.
+ * [contentDescription] defaults to "Clear"; pass a more specific one (e.g. "Clear German") when
+ * a screen has several fields.
+ */
+fun clearTextIcon(
+    text: String,
+    contentDescription: String? = null,
+    testTag: String? = null,
+    onClear: () -> Unit,
+): (@Composable () -> Unit)? = if (text.isEmpty()) null else {
+    {
+        IconButton(onClick = onClear, modifier = if (testTag != null) Modifier.testTag(testTag) else Modifier) {
+            Icon(Icons.Default.Close, contentDescription ?: stringResource(R.string.action_clear))
+        }
+    }
+}
+
+/**
+ * A button showing the selected language, prefixed by [label] when given (e.g. "Translate into");
+ * tapping it opens a menu of all languages.
+ */
+@Composable
+fun LanguagePicker(
+    modifier: Modifier = Modifier,
+    selected: Language,
+    onSelect: (Language) -> Unit,
+    isAssistant: Boolean = false,
+) {
+    var open by remember { mutableStateOf(false) }
+    if (isAssistant) {
+        Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(stringResource(R.string.assistant_translate_into))
+            Box(modifier) {
+                OutlinedButton(onClick = { open = true }) {
+                    Text(selected.label())
+                    Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+                }
+                DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                    Language.entries.forEach { l ->
+                        DropdownMenuItem(
+                            text = { Text(l.label()) },
+                            onClick = { onSelect(l); open = false })
+                    }
+                }
+            }
+        }
+    } else {
+        Box(modifier) {
+            OutlinedButton(onClick = { open = true }) {
+                Text(selected.label())
+                Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+            }
+            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                Language.entries.forEach { l ->
+                    DropdownMenuItem(
+                        text = { Text(l.label()) },
+                        onClick = { onSelect(l); open = false })
+                }
+            }
+        }
+    }
+}

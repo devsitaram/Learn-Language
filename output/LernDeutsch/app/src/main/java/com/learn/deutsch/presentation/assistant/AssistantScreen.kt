@@ -1,0 +1,358 @@
+package com.learn.deutsch.presentation.assistant
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SuggestionChip
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.learn.deutsch.R
+import com.learn.deutsch.ai.AiAnswer
+import com.learn.deutsch.ai.WordMeaning
+import com.learn.deutsch.core.Language
+import com.learn.deutsch.core.UiText
+import com.learn.deutsch.presentation.components.LanguagePicker
+import com.learn.deutsch.presentation.components.clearTextIcon
+import com.learn.deutsch.presentation.components.MessageBanner
+import com.learn.deutsch.ui.theme.LernDeutschTheme
+
+@Composable
+fun AssistantRoute(vm: AssistantViewModel) {
+    val state by vm.state.collectAsStateWithLifecycle()
+    val tts by vm.ttsState.collectAsStateWithLifecycle()
+    AssistantScreen(
+        state = state,
+        speaking = tts.speakingId == AssistantViewModel.SPEAK_ID,
+        notice = tts.notice,
+        onQuestion = vm::setQuestion,
+        onTarget = vm::setTarget,
+        onAsk = vm::ask,
+        onCancel = vm::cancel,
+        onSpeak = vm::speakTranslation,
+        onDismissMessage = vm::dismissMessages,
+    )
+}
+
+/** AI tutor: ask about a sentence and get translation, grammar, word meanings and examples. */
+@Composable
+fun AssistantScreen(
+    state: AssistantUiState,
+    speaking: Boolean,
+    notice: UiText?,
+    onQuestion: (String) -> Unit,
+    onTarget: (Language) -> Unit,
+    onAsk: () -> Unit,
+    onCancel: () -> Unit,
+    onSpeak: () -> Unit,
+    onDismissMessage: () -> Unit,
+) {
+    val samples = listOf(
+        stringResource(R.string.assistant_sample_en),
+        stringResource(R.string.assistant_sample_de),
+        stringResource(R.string.assistant_sample_ne),
+    )
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        Column(
+            Modifier
+                .widthIn(max = 720.dp)
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                stringResource(R.string.assistant_title),
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold
+            )
+            Text(stringResource(R.string.assistant_subtitle))
+            LanguagePicker(selected = state.target, onSelect = onTarget, isAssistant = true)
+            OutlinedTextField(
+                value = state.question,
+                onValueChange = onQuestion,
+                minLines = 1,
+                maxLines = 6,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("assistant_input"),
+                placeholder = { Text(stringResource(R.string.assistant_placeholder)) },
+                trailingIcon = clearTextIcon(state.question) { onQuestion("") },
+            )
+            if (state.question.isBlank()) samples.forEach { q ->
+                SuggestionChip(onClick = {
+                    onQuestion(
+                        q
+                    )
+                }, label = { Text(q) })
+            }
+            if (state.loading) {
+                OutlinedButton(
+                    onClick = onCancel,
+                    modifier = Modifier.testTag("assistant_cancel")
+                ) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            } else {
+                Button(
+                    onClick = onAsk,
+                    enabled = state.question.isNotBlank(),
+                    modifier = Modifier.testTag("assistant_ask")
+                ) {
+                    Text(stringResource(R.string.assistant_ask))
+                }
+            }
+            MessageBanner(state.error ?: notice, onDismissMessage)
+            if (state.loading) {
+                AssistantSkeletonCard()
+            } else {
+                state.answer?.let { AnswerCard(it, state.answerLanguage, speaking, onSpeak) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AnswerCard(a: AiAnswer, language: Language, speaking: Boolean, onSpeak: () -> Unit) {
+    Card(Modifier
+        .fillMaxWidth()
+        .testTag("assistant_answer")) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "${language.flag} ${a.translation}",
+                    style = MaterialTheme.typography.headlineSmall,
+                    modifier = Modifier.weight(1f)
+                )
+                IconButton(onClick = onSpeak) {
+                    if (speaking) Icon(Icons.Default.Stop, stringResource(R.string.action_stop))
+                    else Icon(
+                        Icons.AutoMirrored.Filled.VolumeUp,
+                        stringResource(R.string.action_listen)
+                    )
+                }
+            }
+            Section(R.string.assistant_original, a.original)
+            Section(R.string.assistant_pronunciation, a.pronunciation)
+            Section(R.string.assistant_grammar, a.grammar)
+            Section(
+                R.string.assistant_word_by_word,
+                a.wordByWord.map {
+                    stringResource(
+                        R.string.assistant_word_meaning,
+                        it.word,
+                        it.meaning
+                    )
+                }.joinToString("\n"),
+            )
+            Section(R.string.assistant_formal, a.formal)
+            Section(R.string.assistant_informal, a.informal)
+            Section(
+                R.string.assistant_examples,
+                a.examples.map { stringResource(R.string.assistant_bullet, it) }.joinToString("\n")
+            )
+        }
+    }
+}
+
+/** One labeled part of the answer; hidden when the model left it empty. */
+@Composable
+private fun Section(@StringRes title: Int, body: String) {
+    if (body.isBlank()) return
+    HorizontalDivider()
+    Text(
+        stringResource(title),
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.primary
+    )
+    Text(body, style = MaterialTheme.typography.bodyMedium)
+}
+
+@PreviewLightDark
+@Composable
+private fun AssistantScreenPreview() = LernDeutschTheme {
+    Surface {
+        AssistantScreen(
+            state = AssistantUiState(
+                question = stringResource(R.string.assistant_sample_en),
+                answer = AiAnswer(
+                    original = "I am going to work",
+                    translation = "Ich gehe zur Arbeit.",
+                    grammar = "Present tense of \"gehen\"; \"zur\" = \"zu der\".",
+                    wordByWord = listOf(
+                        WordMeaning("Ich", "I"),
+                        WordMeaning("gehe", "go"),
+                        WordMeaning("zur Arbeit", "to work")
+                    ),
+                    pronunciation = "ikh GAY-uh tsoor AR-bite",
+                ),
+            ),
+            speaking = false,
+            notice = null,
+            onQuestion = {},
+            onTarget = {},
+            onAsk = {},
+            onCancel = {},
+            onSpeak = {},
+            onDismissMessage = {},
+        )
+    }
+}
+
+/** Smooth shimmering brush for skeleton loading state. */
+@Composable
+fun rememberShimmerBrush(): Brush {
+    val transition = rememberInfiniteTransition(label = "shimmer_transition")
+    val translateAnim by transition.animateFloat(
+        initialValue = -300f,
+        targetValue = 1200f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1300, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "shimmer_anim"
+    )
+    val baseColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+    val highlightColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.18f)
+
+    return Brush.linearGradient(
+        colors = listOf(baseColor, highlightColor, baseColor),
+        start = Offset(translateAnim, translateAnim),
+        end = Offset(translateAnim + 300f, translateAnim + 300f)
+    )
+}
+
+@Composable
+private fun SkeletonItem(
+    modifier: Modifier = Modifier,
+    brush: Brush = rememberShimmerBrush(),
+    shape: Shape = RoundedCornerShape(6.dp),
+) {
+    Box(modifier = modifier.background(brush = brush, shape = shape))
+}
+
+/** Shimmering skeleton card displayed during AI tutor queries instead of a plain spinner. */
+@Composable
+fun AssistantSkeletonCard(modifier: Modifier = Modifier) {
+    val brush = rememberShimmerBrush()
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("assistant_skeleton")
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            // Header: simulated translation title + speaker action icon
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                SkeletonItem(
+                    brush = brush,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(28.dp),
+                    shape = RoundedCornerShape(8.dp)
+                )
+                SkeletonItem(
+                    brush = brush,
+                    modifier = Modifier
+                        .padding(start = 12.dp)
+                        .size(36.dp),
+                    shape = CircleShape
+                )
+            }
+
+            // Original sentence section skeleton
+            HorizontalDivider()
+            SkeletonItem(brush = brush, modifier = Modifier.size(width = 90.dp, height = 16.dp))
+            SkeletonItem(
+                brush = brush,
+                modifier = Modifier
+                    .fillMaxWidth(0.85f)
+                    .height(18.dp)
+            )
+
+            // Pronunciation section skeleton
+            HorizontalDivider()
+            SkeletonItem(brush = brush, modifier = Modifier.size(width = 110.dp, height = 16.dp))
+            SkeletonItem(
+                brush = brush,
+                modifier = Modifier
+                    .fillMaxWidth(0.7f)
+                    .height(18.dp)
+            )
+
+            // Grammar explanation section skeleton
+            HorizontalDivider()
+            SkeletonItem(brush = brush, modifier = Modifier.size(width = 80.dp, height = 16.dp))
+            SkeletonItem(
+                brush = brush,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(16.dp)
+            )
+            SkeletonItem(
+                brush = brush,
+                modifier = Modifier
+                    .fillMaxWidth(0.6f)
+                    .height(16.dp)
+            )
+
+            // Word-by-word breakdown skeleton
+            HorizontalDivider()
+            SkeletonItem(brush = brush, modifier = Modifier.size(width = 120.dp, height = 16.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                SkeletonItem(brush = brush, modifier = Modifier.weight(1f).height(20.dp))
+                SkeletonItem(brush = brush, modifier = Modifier.weight(1f).height(20.dp))
+                SkeletonItem(brush = brush, modifier = Modifier.weight(1f).height(20.dp))
+            }
+        }
+    }
+}

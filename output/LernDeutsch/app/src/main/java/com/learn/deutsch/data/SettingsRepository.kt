@@ -1,0 +1,117 @@
+package com.learn.deutsch.data
+
+import androidx.annotation.StringRes
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.stringPreferencesKey
+import com.learn.deutsch.R
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.map
+import java.io.IOException
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlin.enums.enumEntries
+
+/** Which translation backend is primary. Stored by name, so don't rename the constants. */
+enum class ProviderMode(@StringRes val labelRes: Int, @StringRes val descriptionRes: Int) {
+    MYMEMORY(R.string.provider_my_memory, R.string.provider_my_memory_desc),
+    PROXY(R.string.provider_proxy, R.string.provider_proxy_desc),
+    OFFLINE(R.string.provider_offline, R.string.provider_offline_desc),
+}
+
+/**
+ * Text-to-speech speed, shown as buttons in this order on the Translate screen.
+ * SLOW helps learners follow the pronunciation; FAST suits listening practice.
+ * A previously saved value that no longer exists (e.g. VERY_SLOW) falls back to NORMAL.
+ */
+enum class SpeechRate(@StringRes val labelRes: Int, val rate: Float) {
+    NORMAL(R.string.rate_normal, 1.0f),
+    FAST(R.string.rate_fast, 1.5f),
+    SLOW(R.string.rate_slow, 0.7f),
+}
+
+/**
+ * App colour scheme, set by the "Dark mode" switch in Settings (DARK / LIGHT).
+ * [SYSTEM] is the default until the user flips the switch: it follows the phone's setting.
+ */
+enum class ThemeMode { SYSTEM, LIGHT, DARK }
+
+data class AppSettings(
+    val mode: ProviderMode = ProviderMode.MYMEMORY,
+    val offlineFallback: Boolean = true,
+    val proxyUrl: String = "",
+    val aiBaseUrl: String = DEFAULT_AI_BASE_URL,
+    val aiModel: String = DEFAULT_AI_MODEL,
+    val speechRate: SpeechRate = SpeechRate.NORMAL,
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+)
+
+/**
+ * Free AI tutor used out of the box: Pollinations.ai's OpenAI-compatible endpoint, which runs
+ * OpenAI GPT models with no API key. Anonymous use is limited to about one answer every
+ * 45 seconds per IP. For production, point Settings → AI Assistant at your own proxy instead.
+ */
+const val DEFAULT_AI_BASE_URL = "https://text.pollinations.ai/openai"
+const val DEFAULT_AI_MODEL = "openai"
+
+/**
+ * User settings, persisted with Preferences DataStore.
+ *
+ * Reading never fails: an unknown stored value (e.g. a renamed enum) falls back to its default,
+ * and an unreadable file yields all defaults. Writing never throws either; a failed write only
+ * loses that one change.
+ */
+@Singleton
+class SettingsRepository @Inject constructor(private val store: DataStore<Preferences>) {
+    private object Keys {
+        val MODE = stringPreferencesKey("mode")
+        val FALLBACK = booleanPreferencesKey("offline_fallback")
+        val PROXY = stringPreferencesKey("proxy_url")
+        val AI_URL = stringPreferencesKey("ai_url")
+        val AI_MODEL = stringPreferencesKey("ai_model")
+        val RATE = stringPreferencesKey("speech_rate")
+        val THEME = stringPreferencesKey("theme_mode")
+    }
+
+    val settings: Flow<AppSettings> = store.data
+        // ViewModels collect this in viewModelScope, where an uncaught exception would crash the
+        // app. A disk read error therefore becomes "no saved settings" instead.
+        .catch { e -> if (e is IOException) emit(emptyPreferences()) else throw e }
+        .map { p ->
+            val d = AppSettings()
+            AppSettings(
+                mode = p[Keys.MODE].toEnum(d.mode),
+                offlineFallback = p[Keys.FALLBACK] ?: d.offlineFallback,
+                proxyUrl = p[Keys.PROXY] ?: d.proxyUrl,
+                // A cleared field means "use the free default", so the assistant always works.
+                aiBaseUrl = p[Keys.AI_URL]?.takeIf { it.isNotBlank() } ?: d.aiBaseUrl,
+                aiModel = p[Keys.AI_MODEL]?.takeIf { it.isNotBlank() } ?: d.aiModel,
+                speechRate = p[Keys.RATE].toEnum(d.speechRate),
+                themeMode = p[Keys.THEME].toEnum(d.themeMode),
+            )
+        }
+
+    private suspend fun <T> set(key: Preferences.Key<T>, value: T) {
+        try {
+            store.edit { it[key] = value }
+        } catch (_: IOException) {
+            // Disk full or similar: keep the app running; the setting is simply not saved.
+        }
+    }
+
+    suspend fun setMode(mode: ProviderMode) = set(Keys.MODE, mode.name)
+    suspend fun setOfflineFallback(enabled: Boolean) = set(Keys.FALLBACK, enabled)
+    suspend fun setProxyUrl(url: String) = set(Keys.PROXY, url.trim())
+    suspend fun setAiBaseUrl(url: String) = set(Keys.AI_URL, url.trim())
+    suspend fun setAiModel(model: String) = set(Keys.AI_MODEL, model.trim())
+    suspend fun setSpeechRate(rate: SpeechRate) = set(Keys.RATE, rate.name)
+    suspend fun setThemeMode(mode: ThemeMode) = set(Keys.THEME, mode.name)
+}
+
+/** Parses a stored enum name; anything unknown or missing becomes [default]. */
+private inline fun <reified E : Enum<E>> String?.toEnum(default: E): E =
+    this?.let { name -> enumEntries<E>().firstOrNull { it.name == name } } ?: default

@@ -1,0 +1,177 @@
+<resources>
+    <string name="app_name">LinguaAI</string>
+
+    <!-- Languages -->
+    <string name="lang_english">English</string>
+    <string name="lang_german">German</string>
+    <string name="lang_nepali">Nepali</string>
+    <!-- Language selector button: "<label> <flag + language>", e.g. "A: 🇬🇧 English" -->
+    <string name="language_picker">%1$s %2$s</string>
+
+    <!-- Navigation -->
+    <string name="tab_translate">Translate</string>
+    <string name="tab_conversation">Conversation</string>
+    <string name="tab_assistant">AI Assistant</string>
+    <string name="tab_history">History</string>
+    <string name="tab_settings">Settings</string>
+
+    <!-- Common actions and messages -->
+    <string name="action_cancel">Cancel</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_save">Save</string>
+    <string name="action_clear">Clear</string>
+    <string name="action_dismiss">Dismiss</string>
+    <string name="action_stop">Stop</string>
+    <string name="action_listen">Listen</string>
+    <string name="copied">Copied</string>
+    <string name="mic_permission_needed">Microphone permission is needed for voice input.</string>
+    <string name="not_supported_on_device">Not supported on this device.</string>
+
+    <!-- Settings choices -->
+    <string name="provider_my_memory">Free online (MyMemory)</string>
+    <string name="provider_my_memory_desc">No key needed. Limited daily quota. Good for development.</string>
+    <string name="provider_proxy">Google Cloud via your proxy</string>
+    <string name="provider_proxy_desc">Production quality. Requires your backend proxy URL.</string>
+    <string name="provider_offline">Offline only (ML Kit)</string>
+    <string name="provider_offline_desc">English ↔ German only. Nepali is not supported by ML Kit.</string>
+    <string name="rate_normal">Normal</string>
+    <string name="rate_slow">Slow</string>
+    <string name="rate_fast">Fast</string>
+
+    <!-- Provider chip on the Translate screen -->
+    <string name="provider_label_my_memory">MyMemory (online)</string>
+    <string name="provider_label_proxy">Google Cloud (proxy)</string>
+    <string name="provider_label_mlkit">ML Kit (offline)</string>
+
+    <!-- Errors -->
+    <string name="error_generic">Something went wrong. Please try again.</string>
+    <string name="error_network">Network error – check your internet connection.</string>
+    <string name="error_http">Service error (HTTP %1$d).</string>
+    <string name="error_invalid_url">\"%1$s\" is not a valid http(s) URL. Check it in Settings.</string>
+    <string name="error_translation_failed">Translation failed.</string>
+    <string name="error_mymemory_quota">Free MyMemory quota used up for today. Configure a proxy in Settings.</string>
+    <string name="error_mymemory_details">MyMemory error: %1$s</string>
+    <string name="error_mymemory_status">MyMemory error (status %1$d).</string>
+    <string name="error_proxy_not_set">Proxy URL not set. Open Settings or switch to the free provider.</string>
+    <string name="error_mlkit_language">%1$s is not supported by ML Kit offline translation.</string>
+    <string name="error_mlkit_pair">Offline translation for %1$s → %2$s is not available (ML Kit has no Nepali model).</string>
+    <string name="error_mlkit_model_missing">Offline model not downloaded. Download it in Settings.</string>
+    <string name="error_ai_rate_limit">The free AI answers about once every 45 seconds. Please wait a moment and ask again.</string>
+    <string name="error_ai_failed">AI request failed.</string>
+    <string name="error_ai_empty">AI returned an empty response.</string>
+    <string name="error_ai_format">AI response was not in the expected format.</string>
+    <string name="error_ai_parse">AI response could not be parsed.</string>
+
+    <!-- Speech recognition -->
+    <string name="speech_unavailable">No speech recognition service on this device.</string>
+    <string name="speech_error_no_match">Didn\'t catch that. Tap the mic and try again.</string>
+    <string name="speech_error_permission">Microphone permission is required for voice input.</string>
+    <string name="speech_error_network">Network error during speech recognition.</string>
+    <string name="speech_error_busy">Speech recognizer is busy. Try again in a moment.</string>
+    <string name="speech_error_audio">Microphone audio error.</string>
+    <string name="speech_error_language">%1$s speech recognition isn\'t available on this device. Install the language in your device\'s voice-typing settings, or type instead.</string>
+    <string name="speech_error_generic">Speech recognition failed (code %1$d).</string>
+
+    <!-- Text-to-speech -->
+    <string name="tts_no_engine">No text-to-speech engine available on this device.</string>
+    <string name="tts_play_failed">Could not play speech.</string>
+    <string name="tts_starting">Speech engine is starting…</string>
+    <string name="tts_fallback_hindi">No Nepali voice installed – using a Hindi voice as an approximation.</string>
+    <string name="tts_voice_missing">No %1$s voice installed. Install voice data in Settings → Voices &amp; speech.</string>
+
+    <!-- Translate screen -->
+    <string name="translate_subtitle">Type or speak in any field – the other two translate automatically.</string>
+    <string name="translate_speed">Listening speed</string>
+    <string name="translate_examples">Try an example:</string>
+    <string name="translate_placeholder">Type or speak in %1$s…</string>
+    <string name="translate_move_suggestion">Looks like %1$s – move to %2$s</string>
+    <string name="status_listening">Listening…</string>
+    <string name="status_speaking">Speaking…</string>
+    <string name="status_source">Source</string>
+    <string name="cd_mic">Speak %1$s into the microphone</string>
+    <string name="cd_stop_listening">Stop listening</string>
+    <string name="cd_listen_in">Listen in %1$s</string>
+    <string name="cd_stop_speaking">Stop speaking</string>
+    <string name="cd_copy">Copy %1$s</string>
+    <string name="cd_clear">Clear %1$s</string>
+    <!-- Example sentences intentionally stay in their own language in every locale. -->
+    <string name="example_en" translatable="false">Good morning, how are you?</string>
+    <string name="example_de" translatable="false">Ich möchte Deutsch lernen.</string>
+    <string name="example_ne" translatable="false">म जर्मनी जान चाहन्छु।</string>
+
+    <!-- Conversation screen -->
+    <string name="conversation_title">Conversation</string>
+    <string name="conversation_auto_speak">Speak translations aloud</string>
+    <string name="conversation_empty">Pick the two languages, then each person taps the microphone of their own language and speaks. The words are translated into the other language and read aloud.</string>
+    <string name="conversation_listening">Listening (%1$s)… %2$s</string>
+    <string name="conversation_input">Or type a message…</string>
+    <!-- Send button: "Send <flag of the sender's language>", e.g. "Send 🇬🇧" -->
+    <string name="conversation_send">Send %1$s</string>
+    <!-- Bubble header: "<from flag> → <to flag>" -->
+    <string name="conversation_bubble_header">%1$s → %2$s</string>
+    <string name="cd_play_translation">Play translation</string>
+
+    <!-- AI assistant screen -->
+    <string name="assistant_title">AI Language Assistant</string>
+    <string name="assistant_subtitle">Ask in English, German or Nepali. Get the translation, grammar, word meanings and examples.</string>
+    <string name="assistant_translate_into">Translate into</string>
+    <string name="assistant_placeholder">e.g. How do I say \"I am going to work\" in German?</string>
+    <string name="assistant_ask">Ask</string>
+    <string name="assistant_original">Original</string>
+    <string name="assistant_pronunciation">Pronunciation</string>
+    <string name="assistant_grammar">Grammar</string>
+    <string name="assistant_word_by_word">Word by word</string>
+    <string name="assistant_formal">Formal</string>
+    <string name="assistant_informal">Informal</string>
+    <string name="assistant_examples">Examples</string>
+    <string name="assistant_word_meaning">• %1$s – %2$s</string>
+    <string name="assistant_bullet">• %1$s</string>
+    <!-- One sample question per language, each written in that language. -->
+    <string name="assistant_sample_en" translatable="false">How do I say \"I am going to work\" in German?</string>
+    <string name="assistant_sample_de" translatable="false">Wie sagt man \"Ich habe Hunger\" auf Nepali?</string>
+    <string name="assistant_sample_ne" translatable="false">\"म विद्यार्थी हुँ\" लाई अंग्रेजीमा कसरी भनिन्छ?</string>
+
+    <!-- History screen -->
+    <string name="history_title">History</string>
+    <string name="history_search">Search history</string>
+    <string name="history_favourites">Favourites</string>
+    <string name="history_delete_all">Delete all</string>
+    <string name="history_empty">Your translations will appear here.</string>
+    <string name="history_no_match">No matching translations.</string>
+    <string name="history_delete_all_title">Delete all history?</string>
+    <string name="history_delete_all_text">This removes every saved translation, including favourites.</string>
+    <string name="cd_favourite_add">Add to favourites</string>
+    <string name="cd_favourite_remove">Remove from favourites</string>
+
+    <!-- Settings screen -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_dark_mode">Dark mode</string>
+    <string name="settings_light_mode">Light mode</string>
+    <string name="settings_provider">Translation provider</string>
+    <string name="settings_proxy_url">Proxy base URL (https://…)</string>
+    <string name="settings_offline_fallback">Use offline model when online fails</string>
+    <string name="settings_offline">Offline translation (ML Kit)</string>
+    <string name="settings_offline_hint">Offline works only between downloaded languages that ML Kit supports.</string>
+    <string name="settings_offline_unsupported">Not supported offline</string>
+    <string name="settings_offline_delete">Downloaded · Delete</string>
+    <string name="settings_offline_download">Download</string>
+    <string name="settings_model_ready">%1$s offline model ready.</string>
+    <string name="settings_download_failed">Download failed: %1$s</string>
+    <string name="settings_voices">Voices &amp; speech</string>
+    <string name="settings_speech_available">Speech recognition: available</string>
+    <string name="settings_speech_unavailable">Speech recognition: not available on this device</string>
+    <string name="settings_voice_installed">Voice installed</string>
+    <string name="settings_checking">Checking…</string>
+    <!-- Voice status row: "<flag + language>: <status>" -->
+    <string name="settings_voice_line">%1$s: %2$s</string>
+    <string name="settings_install_voice">Install voice data</string>
+    <string name="settings_tts">TTS settings</string>
+    <string name="settings_refresh">Refresh</string>
+    <string name="settings_ai">AI Assistant</string>
+    <string name="settings_ai_hint">Works out of the box with the free Pollinations.ai service (OpenAI GPT models, about one answer every 45 seconds). Your questions are sent to that service. For production, enter your own OpenAI-compatible proxy; clear both fields to go back to the free default.</string>
+    <string name="settings_ai_url">AI base URL</string>
+    <string name="settings_ai_model">Model</string>
+    <string name="settings_privacy">Privacy</string>
+    <string name="settings_privacy_text">Speech is converted to text by your device\'s recognizer. Conversation audio and conversation messages are never stored. Only Translate-screen text is saved to History on this device.</string>
+</resources>
