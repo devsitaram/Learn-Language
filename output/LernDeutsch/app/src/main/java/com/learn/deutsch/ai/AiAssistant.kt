@@ -38,7 +38,11 @@ data class AiAnswer(
     val pronunciation: String = "",
 )
 
-class AiException(text: UiText, cause: Throwable? = null) : AppException(text, cause)
+class AiException(
+    text: UiText,
+    cause: Throwable? = null,
+    val retryAfterSeconds: Int? = null,
+) : AppException(text, cause)
 
 /**
  * Language tutor backed by any OpenAI-compatible `/chat/completions` endpoint. By default that is
@@ -55,17 +59,27 @@ class AiAssistant @Inject constructor(
         val s = settings.settings.first()
         val url = endpointUrl(s.aiBaseUrl, "chat/completions")
             ?: throw AiException(uiText(R.string.error_invalid_url, s.aiBaseUrl))
+        val authHeader = s.aiApiKey.takeIf { it.isNotBlank() }?.let { "Bearer $it" }
         val request = ChatRequest(
             model = s.aiModel,
             messages = listOf(ChatMessage("system", systemPrompt(target)), ChatMessage("user", question)),
         )
         val content = try {
-            api.chat(url, request).choices.firstOrNull()?.message?.content
+            api.chat(url, authHeader, request).choices.firstOrNull()?.message?.content
         } catch (e: CancellationException) {
             throw e
         } catch (e: HttpException) {
-            // The free service answers 402 (or 429) when its per-IP limit is hit: say so plainly.
-            if (e.code() == 402 || e.code() == 429) throw AiException(uiText(R.string.error_ai_rate_limit), e)
+            // The free service answers 402 (or 429) when its per-IP limit is hit: extract cooldown.
+            if (e.code() == 402 || e.code() == 429) {
+                val retrySeconds = e.response()?.headers()?.get("Retry-After")?.toIntOrNull()
+                    ?: parseRetrySeconds(try { e.response()?.errorBody()?.string() } catch (_: Exception) { null })
+                    ?: 45
+                throw AiException(
+                    uiText(R.string.error_ai_rate_limit_seconds, retrySeconds),
+                    e,
+                    retryAfterSeconds = retrySeconds,
+                )
+            }
             throw AiException(e.toTranslationException().text, e)
         } catch (e: Exception) {
             throw AiException(e.toTranslationException().text, e)
@@ -76,18 +90,33 @@ class AiAssistant @Inject constructor(
 
     /** Instructions for the model. This is protocol text, not UI text, so it stays in code and in English. */
     private fun systemPrompt(target: Language) = """
-        You are a friendly language tutor for English, German and Nepali learners.
-        The user may write in English, German or Nepali (Devanagari). Work out the sentence they want
-        to say and translate it into ${target.englishName} unless they clearly ask for another language.
+        You are a friendly German language tutor helping learners from A1 to B2 level.
+        The user may write in English, German or Nepali (Devanagari). Work out what they want
+        to say or learn, and translate/explain it into ${target.englishName} unless they clearly ask for another language.
+
+        Pedagogical Rules:
+        1. Explain German grammar in simple, accessible English.
+        2. Correct mistakes politely and explain why a sentence is incorrect.
+        3. Provide natural German sentences with English translations.
+        4. Adapt explanations to the learner's level (A1 to B2).
+        5. Keep answers concise unless asked for details.
+
         Reply ONLY with a JSON object with these keys:
-        "original" (the sentence to translate, in its original language),
-        "translation" (the translated sentence),
+        "original" (the sentence to translate or explain, in its original language),
+        "translation" (the translated or corrected sentence in the target language),
         "grammar" (short grammar explanation, written in the user's language),
         "wordByWord" (array of {"word","meaning"} for the translated sentence),
         "formal" and "informal" (alternatives; same sentence if no difference),
         "examples" (2-3 related example sentences in the target language, each with a translation in brackets),
         "pronunciation" (simple pronunciation guide using English-style spelling).
     """.trimIndent()
+}
+
+private val retryRegex = Regex("""(?:retry after|wait)\s+(\d+)\s*s?""", RegexOption.IGNORE_CASE)
+
+internal fun parseRetrySeconds(body: String?): Int? {
+    if (body.isNullOrBlank()) return null
+    return retryRegex.find(body)?.groupValues?.getOrNull(1)?.toIntOrNull()
 }
 
 /**

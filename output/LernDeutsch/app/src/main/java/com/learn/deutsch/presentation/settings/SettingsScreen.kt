@@ -5,6 +5,7 @@ import android.content.Intent
 import android.speech.tts.TextToSpeech
 import android.widget.Toast
 import androidx.annotation.StringRes
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,8 +15,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
@@ -64,10 +63,16 @@ fun SettingsRoute(vm: SettingsViewModel) {
     val s = settings ?: return
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
-            Modifier.widthIn(max = 720.dp).verticalScroll(rememberScrollState()).padding(16.dp),
+            Modifier
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Text(
+                stringResource(R.string.settings_title),
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold
+            )
             AppearanceSection(s.themeMode, vm::setThemeMode)
             ProviderSection(s, vm)
             OfflineSection(offline, vm)
@@ -95,74 +100,103 @@ private fun Section(@StringRes title: Int, content: @Composable () -> Unit) {
  * reflects the phone's own dark-mode setting. Flipping it stores an explicit DARK or LIGHT.
  */
 @Composable
-private fun AppearanceSection(mode: ThemeMode, onMode: (ThemeMode) -> Unit) = Section(R.string.settings_appearance) {
-    // Must match MainActivity: SYSTEM follows the phone, LIGHT/DARK are fixed. If LIGHT followed
-    // the phone too, the switch would show "on" over a light app on a dark-mode phone.
-    val isDark = when (mode) {
-        ThemeMode.SYSTEM -> isSystemInDarkTheme()
-        ThemeMode.LIGHT -> false
-        ThemeMode.DARK -> true
-    }
-    // Only the switch toggles; the label just names the current mode.
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            stringResource(if (isDark) R.string.settings_dark_mode else R.string.settings_light_mode),
-            Modifier.weight(1f),
-        )
-        Switch(
-            checked = isDark,
-            onCheckedChange = { dark -> onMode(if (dark) ThemeMode.DARK else ThemeMode.LIGHT) },
-            modifier = Modifier.testTag("theme_mode"),
-        )
-    }
-}
-
-@Composable
-private fun ProviderSection(s: AppSettings, vm: SettingsViewModel) = Section(R.string.settings_provider) {
-    ProviderMode.entries.forEach { m ->
-        Row(
-            Modifier.fillMaxWidth().selectable(selected = s.mode == m, role = Role.RadioButton, onClick = { vm.setMode(m) }),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            RadioButton(selected = s.mode == m, onClick = null)
-            Column(Modifier.padding(start = 8.dp)) {
-                Text(stringResource(m.labelRes))
-                Text(
-                    stringResource(m.descriptionRes),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+private fun AppearanceSection(mode: ThemeMode, onMode: (ThemeMode) -> Unit) =
+    Section(R.string.settings_appearance) {
+        // Must match MainActivity: SYSTEM follows the phone, LIGHT/DARK are fixed. If LIGHT followed
+        // the phone too, the switch would show "on" over a light app on a dark-mode phone.
+        val isDark = when (mode) {
+            ThemeMode.SYSTEM -> isSystemInDarkTheme()
+            ThemeMode.LIGHT -> false
+            ThemeMode.DARK -> true
+        }
+        // Only the switch toggles; the label just names the current mode.
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(if (isDark) R.string.settings_dark_mode else R.string.settings_light_mode),
+                Modifier.weight(1f),
+            )
+            Switch(
+                checked = isDark,
+                onCheckedChange = { dark -> onMode(if (dark) ThemeMode.DARK else ThemeMode.LIGHT) },
+                modifier = Modifier.testTag("theme_mode"),
+            )
         }
     }
-    SavedTextField(R.string.settings_proxy_url, s.proxyUrl, vm::setProxyUrl)
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(R.string.settings_offline_fallback), Modifier.weight(1f))
-        Switch(checked = s.offlineFallback, onCheckedChange = { vm.setOfflineFallback(it) })
-    }
-}
 
 @Composable
-private fun OfflineSection(state: OfflineState, vm: SettingsViewModel) = Section(R.string.settings_offline) {
-    Text(stringResource(R.string.settings_offline_hint), style = MaterialTheme.typography.bodySmall)
-    Language.entries.forEach { l ->
+private fun ProviderSection(s: AppSettings, vm: SettingsViewModel) =
+    Section(R.string.settings_provider) {
+        ProviderMode.entries.forEach { m ->
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .selectable(
+                        selected = s.mode == m,
+                        role = Role.RadioButton,
+                        onClick = { vm.setMode(m) }),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RadioButton(selected = s.mode == m, onClick = null)
+                Column(Modifier.padding(start = 8.dp)) {
+                    Text(stringResource(m.labelRes))
+                    Text(
+                        stringResource(m.descriptionRes),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+        SavedTextField(R.string.settings_proxy_url, s.proxyUrl, vm::setProxyUrl)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(l.label(), Modifier.weight(1f))
-            when {
-                !vm.offlineSupported(l) -> Text(stringResource(R.string.settings_offline_unsupported), color = MaterialTheme.colorScheme.error)
-                l in state.downloading -> CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                l in state.downloaded -> TextButton(onClick = { vm.deleteModel(l) }) { Text(stringResource(R.string.settings_offline_delete)) }
-                else -> OutlinedButton(onClick = { vm.download(l) }) { Text(stringResource(R.string.settings_offline_download)) }
-            }
+            Text(stringResource(R.string.settings_offline_fallback), Modifier.weight(1f))
+            Switch(checked = s.offlineFallback, onCheckedChange = { vm.setOfflineFallback(it) })
         }
     }
-    state.message?.let { Text(it.asString(), style = MaterialTheme.typography.bodySmall) }
-}
 
 @Composable
-private fun VoiceSection(voices: Map<Language, VoiceChoice>, speechAvailable: Boolean, onRefresh: () -> Unit) = Section(R.string.settings_voices) {
+private fun OfflineSection(state: OfflineState, vm: SettingsViewModel) =
+    Section(R.string.settings_offline) {
+        Text(
+            stringResource(R.string.settings_offline_hint),
+            style = MaterialTheme.typography.bodySmall
+        )
+        Language.entries.forEach { l ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(l.label(), Modifier.weight(1f))
+                when {
+                    !vm.offlineSupported(l) -> Text(
+                        stringResource(R.string.settings_offline_unsupported),
+                        color = MaterialTheme.colorScheme.error
+                    )
+
+                    l in state.downloading -> CircularProgressIndicator(
+                        Modifier.size(20.dp),
+                        strokeWidth = 2.dp
+                    )
+
+                    l in state.downloaded -> TextButton(onClick = { vm.deleteModel(l) }) {
+                        Text(
+                            stringResource(R.string.settings_offline_delete)
+                        )
+                    }
+
+                    else -> OutlinedButton(onClick = { vm.download(l) }) { Text(stringResource(R.string.settings_offline_download)) }
+                }
+            }
+        }
+        state.message?.let { Text(it.asString(), style = MaterialTheme.typography.bodySmall) }
+    }
+
+@Composable
+private fun VoiceSection(
+    voices: Map<Language, VoiceChoice>,
+    speechAvailable: Boolean,
+    onRefresh: () -> Unit
+) = Section(R.string.settings_voices) {
     val context = LocalContext.current
     val notSupported = stringResource(R.string.not_supported_on_device)
+
     // System screens differ between devices; some have no TTS install or settings activity at all.
     fun open(intent: Intent) = try {
         context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -186,7 +220,11 @@ private fun VoiceSection(voices: Map<Language, VoiceChoice>, speechAvailable: Bo
         OutlinedButton(onClick = { open(Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA)) }) {
             Text(stringResource(R.string.settings_install_voice))
         }
-        OutlinedButton(onClick = { open(Intent("com.android.settings.TTS_SETTINGS")) }) { Text(stringResource(R.string.settings_tts)) }
+        OutlinedButton(onClick = { open(Intent("com.android.settings.TTS_SETTINGS")) }) {
+            Text(
+                stringResource(R.string.settings_tts)
+            )
+        }
         TextButton(onClick = onRefresh) { Text(stringResource(R.string.settings_refresh)) }
     }
 }
@@ -196,6 +234,7 @@ private fun AiSection(s: AppSettings, vm: SettingsViewModel) = Section(R.string.
     Text(stringResource(R.string.settings_ai_hint), style = MaterialTheme.typography.bodySmall)
     SavedTextField(R.string.settings_ai_url, s.aiBaseUrl, vm::setAiBaseUrl)
     SavedTextField(R.string.settings_ai_model, s.aiModel, vm::setAiModel)
+    SavedTextField(R.string.settings_ai_api_key, s.aiApiKey, vm::setAiApiKey)
 }
 
 /** Local edit buffer with an explicit Save, so typing never fights asynchronous DataStore writes. */
@@ -210,6 +249,9 @@ private fun SavedTextField(@StringRes label: Int, value: String, onSave: (String
             trailingIcon = clearTextIcon(text) { text = "" },
             singleLine = true,
         )
-        TextButton(onClick = { onSave(text) }, enabled = text.trim() != value) { Text(stringResource(R.string.action_save)) }
+        TextButton(
+            onClick = { onSave(text) },
+            enabled = text.trim() != value
+        ) { Text(stringResource(R.string.action_save)) }
     }
 }

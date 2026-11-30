@@ -35,7 +35,7 @@ enum class SpeechRate(@StringRes val labelRes: Int, val rate: Float) {
 }
 
 /**
- * App colour scheme, set by the "Dark mode" switch in Settings (DARK / LIGHT).
+ * App color scheme, set by the "Dark mode" switch in Settings (DARK / LIGHT).
  * [SYSTEM] is the default until the user flips the switch: it follows the phone's setting.
  */
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
@@ -46,6 +46,7 @@ data class AppSettings(
     val proxyUrl: String = "",
     val aiBaseUrl: String = DEFAULT_AI_BASE_URL,
     val aiModel: String = DEFAULT_AI_MODEL,
+    val aiApiKey: String = "",
     val speechRate: SpeechRate = SpeechRate.NORMAL,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
 )
@@ -55,8 +56,11 @@ data class AppSettings(
  * OpenAI GPT models with no API key. Anonymous use is limited to about one answer every
  * 45 seconds per IP. For production, point Settings → AI Assistant at your own proxy instead.
  */
+//const val DEFAULT_AI_BASE_URL = "https://text.pollinations.ai/openai"
+//const val DEFAULT_AI_MODEL = "openai"
+
 const val DEFAULT_AI_BASE_URL = "https://text.pollinations.ai/openai"
-const val DEFAULT_AI_MODEL = "openai"
+const val DEFAULT_AI_MODEL = "openai-fast"
 
 /**
  * User settings, persisted with Preferences DataStore.
@@ -73,6 +77,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         val PROXY = stringPreferencesKey("proxy_url")
         val AI_URL = stringPreferencesKey("ai_url")
         val AI_MODEL = stringPreferencesKey("ai_model")
+        val AI_API_KEY = stringPreferencesKey("ai_api_key")
         val RATE = stringPreferencesKey("speech_rate")
         val THEME = stringPreferencesKey("theme_mode")
     }
@@ -90,6 +95,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
                 // A cleared field means "use the free default", so the assistant always works.
                 aiBaseUrl = p[Keys.AI_URL]?.takeIf { it.isNotBlank() } ?: d.aiBaseUrl,
                 aiModel = p[Keys.AI_MODEL]?.takeIf { it.isNotBlank() } ?: d.aiModel,
+                aiApiKey = p[Keys.AI_API_KEY] ?: d.aiApiKey,
                 speechRate = p[Keys.RATE].toEnum(d.speechRate),
                 themeMode = p[Keys.THEME].toEnum(d.themeMode),
             )
@@ -108,6 +114,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
     suspend fun setProxyUrl(url: String) = set(Keys.PROXY, url.trim())
     suspend fun setAiBaseUrl(url: String) = set(Keys.AI_URL, url.trim())
     suspend fun setAiModel(model: String) = set(Keys.AI_MODEL, model.trim())
+    suspend fun setAiApiKey(key: String) = set(Keys.AI_API_KEY, key.trim())
     suspend fun setSpeechRate(rate: SpeechRate) = set(Keys.RATE, rate.name)
     suspend fun setThemeMode(mode: ThemeMode) = set(Keys.THEME, mode.name)
 }

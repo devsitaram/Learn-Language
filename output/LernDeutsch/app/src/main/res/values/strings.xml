@@ -57,6 +57,7 @@
     <string name="error_mlkit_pair">Offline translation for %1$s → %2$s is not available (ML Kit has no Nepali model).</string>
     <string name="error_mlkit_model_missing">Offline model not downloaded. Download it in Settings.</string>
     <string name="error_ai_rate_limit">The free AI answers about once every 45 seconds. Please wait a moment and ask again.</string>
+    <string name="error_ai_rate_limit_seconds">The free AI answers once every 45 seconds. Please wait %1$d seconds and try again.</string>
     <string name="error_ai_failed">AI request failed.</string>
     <string name="error_ai_empty">AI returned an empty response.</string>
     <string name="error_ai_format">AI response was not in the expected format.</string>
@@ -117,6 +118,7 @@
     <string name="assistant_translate_into">Translate into</string>
     <string name="assistant_placeholder">e.g. How do I say \"I am going to work\" in German?</string>
     <string name="assistant_ask">Ask</string>
+    <string name="assistant_wait_seconds">Wait (%1$ds)</string>
     <string name="assistant_original">Original</string>
     <string name="assistant_pronunciation">Pronunciation</string>
     <string name="assistant_grammar">Grammar</string>
@@ -172,6 +174,7 @@
     <string name="settings_ai_hint">Works out of the box with the free Pollinations.ai service (OpenAI GPT models, about one answer every 45 seconds). Your questions are sent to that service. For production, enter your own OpenAI-compatible proxy; clear both fields to go back to the free default.</string>
     <string name="settings_ai_url">AI base URL</string>
     <string name="settings_ai_model">Model</string>
+    <string name="settings_ai_api_key">API Key (optional)</string>
     <string name="settings_privacy">Privacy</string>
     <string name="settings_privacy_text">Speech is converted to text by your device\'s recognizer. Conversation audio and conversation messages are never stored. Only Translate-screen text is saved to History on this device.</string>
 </resources>

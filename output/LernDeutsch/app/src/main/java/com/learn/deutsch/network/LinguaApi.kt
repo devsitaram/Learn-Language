@@ -6,6 +6,7 @@ import kotlinx.serialization.json.JsonElement
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.Header
 import retrofit2.http.POST
 import retrofit2.http.Query
 import retrofit2.http.Url
@@ -22,7 +23,11 @@ interface LinguaApi {
     suspend fun proxyTranslate(@Url url: String, @Body body: ProxyTranslateRequest): ProxyTranslateResponse
 
     @POST
-    suspend fun chat(@Url url: String, @Body body: ChatRequest): ChatResponse
+    suspend fun chat(
+        @Url url: String,
+        @Header("Authorization") authHeader: String?,
+        @Body body: ChatRequest,
+    ): ChatResponse
 
     companion object {
         const val MY_MEMORY_BASE = "https://api.mymemory.translated.net/"
@@ -52,7 +57,7 @@ data class MyMemoryResponse(
 /**
  * One translation-memory match. [quality] is a number or a quoted string depending on its source.
  * [createdBy] is "MT!" for MyMemory's own machine translation of the query; anything else is a
- * crowd-sourced entry, whose self-reported quality cannot be trusted.
+ * crowdsourced entry, whose self-reported quality cannot be trusted.
  */
 @Serializable
 data class MyMemoryMatch(

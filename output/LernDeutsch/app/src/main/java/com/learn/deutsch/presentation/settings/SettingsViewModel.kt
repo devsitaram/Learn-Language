@@ -87,4 +87,5 @@ class SettingsViewModel @Inject constructor(
     fun setProxyUrl(u: String) = viewModelScope.launch { repo.setProxyUrl(u) }
     fun setAiBaseUrl(u: String) = viewModelScope.launch { repo.setAiBaseUrl(u) }
     fun setAiModel(m: String) = viewModelScope.launch { repo.setAiModel(m) }
+    fun setAiApiKey(k: String) = viewModelScope.launch { repo.setAiApiKey(k) }
 }

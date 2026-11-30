@@ -97,7 +97,6 @@ fun AssistantScreen(
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
             Modifier
-                .widthIn(max = 720.dp)
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -137,10 +136,15 @@ fun AssistantScreen(
             } else {
                 Button(
                     onClick = onAsk,
-                    enabled = state.question.isNotBlank(),
+                    enabled = state.question.isNotBlank() && state.cooldownSeconds <= 0,
                     modifier = Modifier.testTag("assistant_ask")
                 ) {
-                    Text(stringResource(R.string.assistant_ask))
+                    Text(
+                        if (state.cooldownSeconds > 0)
+                            stringResource(R.string.assistant_wait_seconds, state.cooldownSeconds)
+                        else
+                            stringResource(R.string.assistant_ask)
+                    )
                 }
             }
             MessageBanner(state.error ?: notice, onDismissMessage)
