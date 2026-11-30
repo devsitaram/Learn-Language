@@ -103,13 +103,20 @@ fun TranslateScreen(
     onRateChange: (SpeechRate) -> Unit,
     onDismissMessage: () -> Unit,
 ) {
-    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         val wide = maxWidth >= 840.dp
         Column(
-            Modifier.widthIn(max = if (wide) 1200.dp else 720.dp).verticalScroll(rememberScrollState()).padding(16.dp),
+            Modifier
+                .widthIn(max = if (wide) 1200.dp else 720.dp)
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            Text(
+                stringResource(R.string.app_name),
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold
+            )
             Text(
                 stringResource(R.string.translate_subtitle),
                 style = MaterialTheme.typography.bodyMedium,
@@ -119,11 +126,20 @@ fun TranslateScreen(
                 AssistChip(
                     onClick = {},
                     label = { Text(stringResource(provider)) },
-                    leadingIcon = if (state.offline) ({ Icon(Icons.Default.CloudOff, null, Modifier.size(18.dp)) }) else null,
+                    leadingIcon = if (state.offline) ({
+                        Icon(
+                            imageVector = Icons.Default.CloudOff,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }) else null,
                     modifier = Modifier.testTag("provider_chip"),
                 )
             }
-            Text(stringResource(R.string.translate_speed), style = MaterialTheme.typography.labelLarge)
+            Text(
+                text = stringResource(R.string.translate_speed),
+                style = MaterialTheme.typography.labelLarge
+            )
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 SpeechRate.entries.forEachIndexed { i, r ->
                     SegmentedButton(
@@ -155,8 +171,13 @@ fun TranslateScreen(
                     )
                 }
             }
-            if (wide) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { cards(Modifier.weight(1f)) }
-            else cards(Modifier.fillMaxWidth())
+            if (wide) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    cards(Modifier.weight(1f))
+                }
+            } else {
+                cards(Modifier.fillMaxWidth())
+            }
         }
     }
 }
@@ -172,7 +193,9 @@ private fun Examples(onPick: (Language, String) -> Unit) {
     Text(stringResource(R.string.translate_examples), style = MaterialTheme.typography.labelLarge)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         examples.forEach { (language, text) ->
-            SuggestionChip(onClick = { onPick(language, text) }, label = { Text("${language.flag} $text") })
+            SuggestionChip(
+                onClick = { onPick(language, text) },
+                label = { Text("${language.flag} $text") })
         }
     }
 }
@@ -202,7 +225,10 @@ fun LanguageCard(
     }
     // Offer to move text typed into the wrong field (e.g. Devanagari in the English card). Only the
     // source can be "wrong", so detection is skipped for the translated fields.
-    val detected = remember(text, isSource) { if (isSource && text.length >= 4) LanguageDetector.detect(text) else null }
+    val detected = remember(
+        text,
+        isSource
+    ) { if (isSource && text.length >= 4) LanguageDetector.detect(text) else null }
     val name = stringResource(language.nameRes)
     Card(
         modifier.testTag("card_${language.tag}"),
@@ -211,44 +237,102 @@ fun LanguageCard(
     ) {
         Column(Modifier.padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(language.label(), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                Text(
+                    language.label(),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f)
+                )
                 when {
-                    loading -> CircularProgressIndicator(Modifier.size(18.dp).testTag("loading_${language.tag}"), strokeWidth = 2.dp)
-                    listening -> Text(stringResource(R.string.status_listening), color = colors.error, style = MaterialTheme.typography.labelMedium)
-                    speaking -> Text(stringResource(R.string.status_speaking), color = colors.primary, style = MaterialTheme.typography.labelMedium)
-                    isSource -> Text(stringResource(R.string.status_source), color = colors.primary, style = MaterialTheme.typography.labelMedium)
+                    loading -> CircularProgressIndicator(
+                        Modifier
+                            .size(18.dp)
+                            .testTag("loading_${language.tag}"), strokeWidth = 2.dp
+                    )
+
+                    listening -> Text(
+                        stringResource(R.string.status_listening),
+                        color = colors.error,
+                        style = MaterialTheme.typography.labelMedium
+                    )
+
+                    speaking -> Text(
+                        stringResource(R.string.status_speaking),
+                        color = colors.primary,
+                        style = MaterialTheme.typography.labelMedium
+                    )
+
+                    isSource -> Text(
+                        stringResource(R.string.status_source),
+                        color = colors.primary,
+                        style = MaterialTheme.typography.labelMedium
+                    )
                 }
             }
             TextField(
                 value = text,
                 onValueChange = onTextChange,
-                modifier = Modifier.fillMaxWidth().testTag("input_${language.tag}"),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("input_${language.tag}"),
                 placeholder = { Text(stringResource(R.string.translate_placeholder, name)) },
                 // Same "×" as every other field. Clearing the source resets all three cards;
                 // clearing a translated card empties only that card (see TranslateViewModel.clear).
-                trailingIcon = clearTextIcon(text, stringResource(R.string.cd_clear, name), "clear_${language.tag}", onClear),
+                trailingIcon = clearTextIcon(
+                    text,
+                    stringResource(R.string.cd_clear, name),
+                    "clear_${language.tag}",
+                    onClear
+                ),
                 minLines = 3,
                 // A little larger than body text: these are the sentences being learned.
-                textStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = 18.sp, lineHeight = 26.sp),
+                textStyle = MaterialTheme.typography.bodyLarge.copy(
+                    fontSize = 18.sp,
+                    lineHeight = 26.sp
+                ),
                 colors = TextFieldDefaults.colors(
-                    focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent,
-                    focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
+                    focusedContainerColor = Color.Transparent,
+                    unfocusedContainerColor = Color.Transparent,
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent,
                 ),
             )
             if (detected != null && detected != language) {
                 SuggestionChip(
                     onClick = { onMoveTo(detected) },
-                    label = { Text(stringResource(R.string.translate_move_suggestion, stringResource(detected.nameRes), detected.flag)) },
+                    label = {
+                        Text(
+                            stringResource(
+                                R.string.translate_move_suggestion,
+                                stringResource(detected.nameRes),
+                                detected.flag
+                            )
+                        )
+                    },
                 )
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onMic, modifier = Modifier.testTag("mic_${language.tag}")) {
-                    if (listening) Icon(Icons.Default.Stop, stringResource(R.string.cd_stop_listening), tint = colors.error)
+                    if (listening) Icon(
+                        Icons.Default.Stop,
+                        stringResource(R.string.cd_stop_listening),
+                        tint = colors.error
+                    )
                     else Icon(Icons.Default.Mic, stringResource(R.string.cd_mic, name))
                 }
-                IconButton(onClick = onSpeak, enabled = text.isNotBlank(), modifier = Modifier.testTag("speak_${language.tag}")) {
-                    if (speaking) Icon(Icons.Default.Stop, stringResource(R.string.cd_stop_speaking), tint = colors.primary)
-                    else Icon(Icons.AutoMirrored.Filled.VolumeUp, stringResource(R.string.cd_listen_in, name))
+                IconButton(
+                    onClick = onSpeak,
+                    enabled = text.isNotBlank(),
+                    modifier = Modifier.testTag("speak_${language.tag}")
+                ) {
+                    if (speaking) Icon(
+                        Icons.Default.Stop,
+                        stringResource(R.string.cd_stop_speaking),
+                        tint = colors.primary
+                    )
+                    else Icon(
+                        Icons.AutoMirrored.Filled.VolumeUp,
+                        stringResource(R.string.cd_listen_in, name)
+                    )
                 }
                 Spacer(Modifier.weight(1f))
                 IconButton(onClick = onCopy, enabled = text.isNotBlank()) {
@@ -286,9 +370,18 @@ private fun TranslateScreenPreview() = LernDeutschTheme {
 private fun TranslateScreenEmptyPreview() = LernDeutschTheme {
     Surface {
         TranslateScreen(
-            state = TranslateUiState(), listening = null, speakingId = null, speechRate = SpeechRate.SLOW, message = null,
-            onTextChange = { _, _ -> }, onMic = {}, onSpeak = {}, onCopy = {}, onClear = {},
-            onRateChange = {}, onDismissMessage = {},
+            state = TranslateUiState(),
+            listening = null,
+            speakingId = null,
+            speechRate = SpeechRate.SLOW,
+            message = null,
+            onTextChange = { _, _ -> },
+            onMic = {},
+            onSpeak = {},
+            onCopy = {},
+            onClear = {},
+            onRateChange = {},
+            onDismissMessage = {},
         )
     }
 }
