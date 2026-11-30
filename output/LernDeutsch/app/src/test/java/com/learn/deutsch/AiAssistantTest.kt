@@ -28,11 +28,13 @@ class AiAssistantTest {
     /** Records the chat call and either answers with [reply] or throws [error]. */
     private class FakeChatApi(private val reply: String = "", private val error: Exception? = null) : LinguaApi {
         var url: String? = null
+        var authHeader: String? = null
         var request: ChatRequest? = null
         override suspend fun myMemory(q: String, langPair: String): MyMemoryResponse = error("unused")
         override suspend fun proxyTranslate(url: String, body: ProxyTranslateRequest): ProxyTranslateResponse = error("unused")
-        override suspend fun chat(url: String, body: ChatRequest): ChatResponse {
+        override suspend fun chat(url: String, authHeader: String?, body: ChatRequest): ChatResponse {
             this.url = url
+            this.authHeader = authHeader
             request = body
             error?.let { throw it }
             return ChatResponse(listOf(ChatChoice(ChatMessage("assistant", reply))))
@@ -59,7 +61,8 @@ class AiAssistantTest {
             assistant(FakeChatApi(error = limited)).ask("hi", GERMAN)
             fail("expected AiException")
         } catch (e: AiException) {
-            assertEquals(uiText(R.string.error_ai_rate_limit), e.text)
+            assertEquals(uiText(R.string.error_ai_rate_limit_seconds, 45), e.text)
+            assertEquals(45, e.retryAfterSeconds)
         }
     }
 }

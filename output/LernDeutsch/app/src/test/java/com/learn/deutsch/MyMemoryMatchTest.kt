@@ -89,7 +89,7 @@ class MyMemoryMatchTest {
                 return parse(if (q == "hello") lowercaseHelloJunk else capitalHello)
             }
             override suspend fun proxyTranslate(url: String, body: ProxyTranslateRequest): ProxyTranslateResponse = error("unused")
-            override suspend fun chat(url: String, body: ChatRequest): ChatResponse = error("unused")
+            override suspend fun chat(url: String, authHeader: String?, body: ChatRequest): ChatResponse = error("unused")
         }
         assertEquals("नमस्ते", MyMemoryProvider(api).translate("hello", ENGLISH, NEPALI))
         assertEquals(listOf("Hello"), sent)

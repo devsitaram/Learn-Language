@@ -53,6 +53,7 @@ import com.learn.deutsch.presentation.history.HistoryRoute
 import com.learn.deutsch.presentation.settings.SettingsRoute
 import com.learn.deutsch.presentation.translate.TranslateRoute
 import com.learn.deutsch.presentation.translate.TranslateViewModel
+import com.learn.deutsch.ui.theme.CaptionText
 import com.learn.deutsch.ui.theme.LernDeutschTheme
 import com.learn.deutsch.ui.theme.SmallText
 import dagger.hilt.android.AndroidEntryPoint
@@ -167,7 +168,7 @@ private fun AppScaffold(
                     label = {
                         Text(
                             text = stringResource(t.labelRes),
-                            style = SmallText,
+                            style = if (isSelected) CaptionText else SmallText,
                             // Theme colors, so the label stays readable in both light and dark mode.
                             color = if (isSelected) colors.primary else colors.onSurfaceVariant,
                         )
