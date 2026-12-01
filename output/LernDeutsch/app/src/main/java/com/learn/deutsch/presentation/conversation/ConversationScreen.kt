@@ -22,7 +22,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -54,6 +53,7 @@ import com.learn.deutsch.core.UiText
 import com.learn.deutsch.core.asString
 import com.learn.deutsch.presentation.components.LanguagePicker
 import com.learn.deutsch.presentation.components.SmallSwitch
+import com.learn.deutsch.presentation.components.TypingDots
 import com.learn.deutsch.presentation.components.clearTextIcon
 import com.learn.deutsch.presentation.components.MessageBanner
 import com.learn.deutsch.presentation.components.label
@@ -244,7 +244,7 @@ private fun MessageBubble(m: ConversationMessage, speaking: Boolean, onSpeak: (C
                 Text(m.original, style = MaterialTheme.typography.bodyMedium)
                 when {
                     m.error != null -> Text(text = m.error.asString(), color = MaterialTheme.colorScheme.error)
-                    m.translated == null -> CircularProgressIndicator(Modifier.padding(top = 4.dp), strokeWidth = 2.dp)
+                    m.translated == null -> TypingDots(Modifier.padding(top = 10.dp, bottom = 4.dp))
                     else -> Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(text = m.translated, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f, fill = false))
                         IconButton(onClick = { onSpeak(m) }) {

@@ -18,6 +18,7 @@
     <string name="status_offline">Offline</string>
     <string name="action_expand">Expand</string>
     <string name="action_collapse">Collapse</string>
+    <string name="cd_typing">Typing…</string>
 
     <!-- Common actions and messages -->
     <string name="action_cancel">Cancel</string>

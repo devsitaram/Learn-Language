@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -23,7 +22,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalIconButton
@@ -58,6 +56,7 @@ import com.learn.deutsch.core.asString
 import com.learn.deutsch.presentation.components.LanguagePicker
 import com.learn.deutsch.presentation.components.SmallSwitch
 import com.learn.deutsch.presentation.components.MessageBanner
+import com.learn.deutsch.presentation.components.TypingDots
 import com.learn.deutsch.presentation.components.clearTextIcon
 import com.learn.deutsch.presentation.components.label
 import com.learn.deutsch.presentation.components.rememberMicPermissionGate
@@ -321,10 +320,7 @@ private fun AiChatBubble(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 when {
-                    message.loading -> CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        strokeWidth = 2.dp,
-                    )
+                    message.loading -> TypingDots(Modifier.padding(top = 6.dp, bottom = 4.dp))
                     message.error != null -> Text(
                         text = message.error.asString(),
                         color = MaterialTheme.colorScheme.error,

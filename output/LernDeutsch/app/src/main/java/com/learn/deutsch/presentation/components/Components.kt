@@ -7,7 +7,16 @@ import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.StartOffset
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -35,6 +44,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
@@ -52,6 +64,31 @@ import kotlinx.coroutines.launch
 @Composable
 fun /**/SmallSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifier: Modifier = Modifier) =
     Switch(checked, onCheckedChange, modifier.scale(0.75f))
+
+/** "Typing…" indicator for chat bubbles: three dots that fade and hop up one after another. */
+@Composable
+fun TypingDots(modifier: Modifier = Modifier) {
+    val transition = rememberInfiniteTransition(label = "typing")
+    val color = MaterialTheme.colorScheme.onSurfaceVariant
+    val description = stringResource(R.string.cd_typing)
+    Row(
+        modifier.semantics { contentDescription = description },
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        repeat(3) { i ->
+            // StartOffset (not delayMillis) keeps the three dots in step forever, 150 ms apart.
+            val p by transition.animateFloat(
+                initialValue = 0f, targetValue = 1f, label = "dot$i",
+                animationSpec = infiniteRepeatable(tween(400), RepeatMode.Reverse, StartOffset(i * 150)),
+            )
+            Box(
+                Modifier.size(8.dp)
+                    .graphicsLayer { alpha = 0.3f + 0.7f * p; translationY = -4.dp.toPx() * p }
+                    .background(color, CircleShape),
+            )
+        }
+    }
+}
 
 /** Flag plus the localized language name, e.g. "🇩🇪 German". */
 @Composable
