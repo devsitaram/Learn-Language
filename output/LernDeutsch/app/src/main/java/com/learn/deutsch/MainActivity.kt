@@ -1,6 +1,10 @@
 package com.learn.deutsch
 
+import android.content.Context
 import android.graphics.Color
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -9,8 +13,14 @@ import androidx.activity.enableEdgeToEdge
 import androidx.annotation.StringRes
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.navigationBars
@@ -27,6 +37,8 @@ import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Translate
+import androidx.compose.material.icons.filled.Wifi
+import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -38,9 +50,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -186,11 +204,51 @@ private fun AppScaffold(
                     .background(colors.primary)
                     .windowInsetsTopHeight(WindowInsets.statusBars),
             )
-            Box(Modifier.weight(1f).imePadding()) {
+            val focusManager = LocalFocusManager.current
+            // A tap that nothing else handles (outside text fields, buttons, chips) clears focus,
+            // which hides the keyboard. Tapping a text field again focuses it and reopens it.
+            Box(
+                Modifier.weight(1f).imePadding()
+                    .pointerInput(Unit) { detectTapGestures { focusManager.clearFocus() } },
+            ) {
                 TabContent(tab, translateVm, onTab)
+                // Top-right, level with each screen's title.
+                NetworkStatus(Modifier.align(Alignment.TopEnd).padding(top = 20.dp, end = 16.dp))
             }
         }
     }
+}
+
+/** "Online" / "Offline" badge, live from the system's default network. */
+@Composable
+private fun NetworkStatus(modifier: Modifier = Modifier) {
+    val online = rememberIsOnline()
+    val color = if (online) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        Icon(if (online) Icons.Default.Wifi else Icons.Default.WifiOff, null, Modifier.size(16.dp), tint = color)
+        Spacer(Modifier.width(4.dp))
+        Text(stringResource(if (online) R.string.status_online else R.string.status_offline),
+            style = MaterialTheme.typography.labelMedium, color = color)
+    }
+}
+
+/** True while the default network has working internet (VALIDATED: not a dead Wi-Fi or captive portal). */
+@Composable
+private fun rememberIsOnline(): Boolean {
+    val cm = LocalContext.current.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+    fun NetworkCapabilities?.online() = this != null &&
+        hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+        hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+    var online by remember { mutableStateOf(cm.getNetworkCapabilities(cm.activeNetwork).online()) }
+    DisposableEffect(cm) {
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) { online = caps.online() }
+            override fun onLost(network: Network) { online = false }
+        }
+        cm.registerDefaultNetworkCallback(callback)
+        onDispose { cm.unregisterNetworkCallback(callback) }
+    }
+    return online
 }
 
 /** The screen for the selected [tab]. [onTab] switches tabs (History → Translate on reuse). */
@@ -198,7 +256,7 @@ private fun AppScaffold(
 private fun TabContent(tab: Tab, translateVm: TranslateViewModel, onTab: (Tab) -> Unit) {
     when (tab) {
         Tab.TRANSLATE -> TranslateRoute(translateVm)
-        Tab.CONVERSATION -> ConversationRoute(hiltViewModel())
+        Tab.CONVERSATION -> ConversationRoute(hiltViewModel(), hiltViewModel())
         Tab.ASSISTANT -> AssistantRoute(hiltViewModel())
         Tab.HISTORY -> HistoryRoute(hiltViewModel()) { entry ->
             translateVm.load(entry)

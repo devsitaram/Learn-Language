@@ -5,6 +5,7 @@ import android.content.Intent
 import android.speech.tts.TextToSpeech
 import android.widget.Toast
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,13 +19,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -49,9 +53,12 @@ import com.learn.deutsch.core.uiText
 import com.learn.deutsch.data.AppSettings
 import com.learn.deutsch.data.ProviderMode
 import com.learn.deutsch.data.ThemeMode
+import com.learn.deutsch.presentation.components.SmallSwitch
 import com.learn.deutsch.presentation.components.clearTextIcon
 import com.learn.deutsch.presentation.components.label
 import com.learn.deutsch.tts.VoiceChoice
+import com.learn.deutsch.ui.theme.LabelText
+import com.learn.deutsch.utils.noRippleClickable
 
 @Composable
 fun SettingsRoute(vm: SettingsViewModel) {
@@ -78,17 +85,43 @@ fun SettingsRoute(vm: SettingsViewModel) {
             OfflineSection(offline, vm)
             VoiceSection(voices, vm.speechAvailable, vm::refreshVoices)
             AiSection(s, vm)
-            Section(R.string.settings_privacy) { Text(stringResource(R.string.settings_privacy_text)) }
+            Section(R.string.settings_privacy) {
+                Text(
+                    text = stringResource(R.string.settings_privacy_text),
+                    style = LabelText
+                )
+            }
         }
     }
 }
 
+/** A card. With a [title] it starts collapsed: tapping the title row shows or hides [content]. */
 @Composable
-private fun Section(@StringRes title: Int, content: @Composable () -> Unit) {
+private fun Section(@StringRes title: Int? = null, content: @Composable () -> Unit) {
+    var expanded by rememberSaveable { mutableStateOf(title == null) }
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
-            content()
+            title?.let {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .noRippleClickable { expanded = !expanded },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        stringResource(it),
+                        Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    Icon(
+                        if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                        stringResource(if (expanded) R.string.action_collapse else R.string.action_expand),
+                    )
+                }
+            }
+            AnimatedVisibility(expanded) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
+            }
         }
     }
 }
@@ -101,7 +134,7 @@ private fun Section(@StringRes title: Int, content: @Composable () -> Unit) {
  */
 @Composable
 private fun AppearanceSection(mode: ThemeMode, onMode: (ThemeMode) -> Unit) =
-    Section(R.string.settings_appearance) {
+    Section { // R.string.settings_appearance
         // Must match MainActivity: SYSTEM follows the phone, LIGHT/DARK are fixed. If LIGHT followed
         // the phone too, the switch would show "on" over a light app on a dark-mode phone.
         val isDark = when (mode) {
@@ -112,10 +145,11 @@ private fun AppearanceSection(mode: ThemeMode, onMode: (ThemeMode) -> Unit) =
         // Only the switch toggles; the label just names the current mode.
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                stringResource(if (isDark) R.string.settings_dark_mode else R.string.settings_light_mode),
-                Modifier.weight(1f),
+                text = stringResource(if (isDark) R.string.settings_dark_mode else R.string.settings_light_mode),
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.titleMedium
             )
-            Switch(
+            SmallSwitch(
                 checked = isDark,
                 onCheckedChange = { dark -> onMode(if (dark) ThemeMode.DARK else ThemeMode.LIGHT) },
                 modifier = Modifier.testTag("theme_mode"),
@@ -150,7 +184,7 @@ private fun ProviderSection(s: AppSettings, vm: SettingsViewModel) =
         SavedTextField(R.string.settings_proxy_url, s.proxyUrl, vm::setProxyUrl)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.settings_offline_fallback), Modifier.weight(1f))
-            Switch(checked = s.offlineFallback, onCheckedChange = { vm.setOfflineFallback(it) })
+            SmallSwitch(checked = s.offlineFallback, onCheckedChange = { vm.setOfflineFallback(it) })
         }
     }
 

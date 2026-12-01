@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.learn.deutsch.BuildConfig
 import com.learn.deutsch.R
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -46,7 +47,7 @@ data class AppSettings(
     val proxyUrl: String = "",
     val aiBaseUrl: String = DEFAULT_AI_BASE_URL,
     val aiModel: String = DEFAULT_AI_MODEL,
-    val aiApiKey: String = "",
+    val aiApiKey: String = DEFAULT_AI_API_KEY,
     val speechRate: SpeechRate = SpeechRate.NORMAL,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
 )
@@ -55,12 +56,14 @@ data class AppSettings(
  * Free AI tutor used out of the box: Pollinations.ai's OpenAI-compatible endpoint, which runs
  * OpenAI GPT models with no API key. Anonymous use is limited to about one answer every
  * 45 seconds per IP. For production, point Settings → AI Assistant at your own proxy instead.
+ * Debug builds with `groq.apiKey` in local.properties use Groq instead (see app/build.gradle.kts).
  */
 //const val DEFAULT_AI_BASE_URL = "https://text.pollinations.ai/openai"
 //const val DEFAULT_AI_MODEL = "openai"
 
-const val DEFAULT_AI_BASE_URL = "https://text.pollinations.ai/openai"
-const val DEFAULT_AI_MODEL = "openai-fast"
+const val DEFAULT_AI_API_KEY = BuildConfig.GROQ_API_KEY
+val DEFAULT_AI_BASE_URL = if (DEFAULT_AI_API_KEY.isEmpty()) "https://text.pollinations.ai/openai" else "https://api.groq.com/openai/v1"
+val DEFAULT_AI_MODEL = if (DEFAULT_AI_API_KEY.isEmpty()) "openai-fast" else "openai/gpt-oss-120b"
 
 /**
  * User settings, persisted with Preferences DataStore.
@@ -95,7 +98,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
                 // A cleared field means "use the free default", so the assistant always works.
                 aiBaseUrl = p[Keys.AI_URL]?.takeIf { it.isNotBlank() } ?: d.aiBaseUrl,
                 aiModel = p[Keys.AI_MODEL]?.takeIf { it.isNotBlank() } ?: d.aiModel,
-                aiApiKey = p[Keys.AI_API_KEY] ?: d.aiApiKey,
+                aiApiKey = p[Keys.AI_API_KEY]?.takeIf { it.isNotBlank() } ?: d.aiApiKey,
                 speechRate = p[Keys.RATE].toEnum(d.speechRate),
                 themeMode = p[Keys.THEME].toEnum(d.themeMode),
             )

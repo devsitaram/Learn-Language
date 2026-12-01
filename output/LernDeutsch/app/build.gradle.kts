@@ -1,9 +1,16 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.hilt)
     alias(libs.plugins.ksp)
+}
+
+// Dev-only secrets from the git-ignored local.properties.
+val localProps = Properties().apply {
+    rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }
 
 android {
@@ -20,12 +27,26 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "GROQ_API_KEY", "\"\"")
     }
 
     buildTypes {
+        // groq.apiKey in local.properties makes Groq the default AI tutor in debug builds only:
+        // anything in BuildConfig can be read back out of the APK, so release builds never get it.
+        debug {
+            buildConfigField("String", "GROQ_API_KEY", "\"${localProps.getProperty("groq.apiKey", "")}\"")
+            testProguardFiles("test-proguard-rules.pro")
+            optimization {
+                enable = true
+                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
+            }
+        }
+        
         release {
             optimization {
                 enable = true
+                isMinifyEnabled = true
+                isShrinkResources = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
         }
@@ -36,7 +57,8 @@ android {
     }
     buildFeatures {
         compose = true
-        viewBinding
+        buildConfig = true
+        viewBinding = true
     }
     testOptions {
         unitTests.isReturnDefaultValues = true

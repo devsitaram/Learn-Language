@@ -23,6 +23,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -33,6 +34,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
@@ -46,7 +48,12 @@ import com.learn.deutsch.core.UiText
 import com.learn.deutsch.core.asString
 import kotlinx.coroutines.launch
 
-/** Flag plus the localised language name, e.g. "🇩🇪 German". */
+/** The app's Switch: Material 3's, drawn at 75% size. The touch target stays full size. */
+@Composable
+fun /**/SmallSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifier: Modifier = Modifier) =
+    Switch(checked, onCheckedChange, modifier.scale(0.75f))
+
+/** Flag plus the localized language name, e.g. "🇩🇪 German". */
 @Composable
 @ReadOnlyComposable
 fun Language.label(): String = "$flag ${stringResource(nameRes)}"

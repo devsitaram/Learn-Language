@@ -21,11 +21,12 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * [target] is the language picked for the next question. [answerLanguage] is the language the
- * current [answer] was written in; it is kept separately because [target] can change afterwards,
- * and the answer must still be labelled and read aloud in its own language.
+ * current [answer] was written in; it is kept separately because [target] can change afterward,
+ * and the answer must still be labeled and read aloud in its own language.
  */
 data class AssistantUiState(
     val question: String = "",
@@ -74,7 +75,7 @@ class AssistantViewModel @Inject constructor(
         cooldownJob = viewModelScope.launch {
             for (remaining in seconds downTo 1) {
                 _state.update { it.copy(cooldownSeconds = remaining) }
-                delay(1000)
+                delay(1000.milliseconds)
             }
             _state.update { it.copy(cooldownSeconds = 0) }
         }

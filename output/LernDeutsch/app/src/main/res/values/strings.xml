@@ -14,6 +14,10 @@
     <string name="tab_assistant">AI Assistant</string>
     <string name="tab_history">History</string>
     <string name="tab_settings">Settings</string>
+    <string name="status_online">Online</string>
+    <string name="status_offline">Offline</string>
+    <string name="action_expand">Expand</string>
+    <string name="action_collapse">Collapse</string>
 
     <!-- Common actions and messages -->
     <string name="action_cancel">Cancel</string>
@@ -102,6 +106,8 @@
 
     <!-- Conversation screen -->
     <string name="conversation_title">Conversation</string>
+    <string name="conversation_tab_interpreter">Two-Person</string>
+    <string name="conversation_tab_ai">Talk with AI</string>
     <string name="conversation_auto_speak">Speak translations aloud</string>
     <string name="conversation_empty">Pick the two languages, then each person taps the microphone of their own language and speaks. The words are translated into the other language and read aloud.</string>
     <string name="conversation_listening">Listening (%1$s)… %2$s</string>
@@ -111,6 +117,22 @@
     <!-- Bubble header: "<from flag> → <to flag>" -->
     <string name="conversation_bubble_header">%1$s → %2$s</string>
     <string name="cd_play_translation">Play translation</string>
+
+    <!-- Talk with AI (voice conversation) -->
+    <string name="ai_chat_practice_label">Practice:</string>
+    <string name="ai_chat_auto_speak">Speak AI replies</string>
+    <string name="ai_chat_empty">Tap the microphone and speak in German, English or Nepali to start a voice conversation with your AI tutor. Replies are spoken aloud automatically.</string>
+    <string name="ai_chat_tap_to_speak">Speak (%1$s)</string>
+    <string name="ai_chat_stop_listening">Stop listening</string>
+    <string name="ai_chat_input">Message AI tutor…</string>
+    <string name="ai_chat_send">Send</string>
+    <string name="ai_chat_you">You</string>
+    <string name="ai_chat_tutor">AI Tutor</string>
+    <string name="ai_chat_tip">Tip: %1$s</string>
+    <string name="ai_chat_mic_lang">Mic: %1$s</string>
+    <string name="ai_chat_starter_de_1" translatable="false">Hallo! Wie geht es dir?</string>
+    <string name="ai_chat_starter_de_2" translatable="false">Ich möchte einen Kaffee bestellen.</string>
+    <string name="ai_chat_starter_de_3" translatable="false">Kannst du mir beim Deutschlernen helfen?</string>
 
     <!-- AI assistant screen -->
     <string name="assistant_title">AI Language Assistant</string>

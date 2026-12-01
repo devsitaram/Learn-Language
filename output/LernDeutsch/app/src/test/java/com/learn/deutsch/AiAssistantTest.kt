@@ -14,6 +14,7 @@ import com.learn.deutsch.network.ChatRequest
 import com.learn.deutsch.network.ChatResponse
 import com.learn.deutsch.network.LinguaApi
 import com.learn.deutsch.network.MyMemoryResponse
+import com.learn.deutsch.network.endpointUrl
 import com.learn.deutsch.network.ProxyTranslateRequest
 import com.learn.deutsch.network.ProxyTranslateResponse
 import kotlinx.coroutines.test.runTest
@@ -54,8 +55,15 @@ class AiAssistantTest {
     }
 
     @Test
+    fun fullEndpointPastedAsBaseUrlIsNotDoubled() {
+        val groq = "https://api.groq.com/openai/v1/chat/completions"
+        assertEquals(groq, endpointUrl("https://api.groq.com/openai/v1", "chat/completions"))
+        assertEquals(groq, endpointUrl(groq, "chat/completions"))
+    }
+
+    @Test
     fun freeLimitShowsAWaitMessage() = runTest {
-        // Real Pollinations response when the anonymous per-IP limit is hit.
+        // Real Pollination response when the anonymous per-IP limit is hit.
         val limited = HttpException(Response.error<Any>(402, """{"error":{"code":"FREE_LIMIT"}}""".toResponseBody()))
         try {
             assistant(FakeChatApi(error = limited)).ask("hi", GERMAN)

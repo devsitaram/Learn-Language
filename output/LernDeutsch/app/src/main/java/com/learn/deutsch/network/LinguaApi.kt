@@ -39,9 +39,10 @@ interface LinguaApi {
  *
  * Retrofit resolves a relative @Url against [LinguaApi.MY_MEMORY_BASE], so without this check a
  * typo such as "my-proxy.dev" would silently send the user's text to the wrong server.
+ * A [base] that already ends in [path] (a full endpoint copied from API docs) is not doubled.
  */
 fun endpointUrl(base: String, path: String): String? =
-    "${base.trim().trimEnd('/')}/$path".toHttpUrlOrNull()?.toString()
+    "${base.trim().trimEnd('/').removeSuffix("/$path")}/$path".toHttpUrlOrNull()?.toString()
 
 /** MyMemory response. Everything is optional because error responses leave most fields out. */
 @Serializable
