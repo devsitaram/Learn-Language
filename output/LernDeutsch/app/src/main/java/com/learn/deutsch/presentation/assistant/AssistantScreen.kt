@@ -1,17 +1,6 @@
 package com.learn.deutsch.presentation.assistant
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -19,11 +8,22 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -36,6 +36,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -55,18 +56,25 @@ import com.learn.deutsch.ai.WordMeaning
 import com.learn.deutsch.core.Language
 import com.learn.deutsch.core.UiText
 import com.learn.deutsch.presentation.components.LanguagePicker
-import com.learn.deutsch.presentation.components.clearTextIcon
 import com.learn.deutsch.presentation.components.MessageBanner
+import com.learn.deutsch.presentation.components.MicLanguageChip
+import com.learn.deutsch.presentation.components.rememberMicPermissionGate
+import com.learn.deutsch.presentation.components.clearTextIcon
 import com.learn.deutsch.ui.theme.LernDeutschTheme
 
 @Composable
 fun AssistantRoute(vm: AssistantViewModel) {
     val state by vm.state.collectAsStateWithLifecycle()
     val tts by vm.ttsState.collectAsStateWithLifecycle()
+    val speech by vm.speechState.collectAsStateWithLifecycle()
+    val withMic = rememberMicPermissionGate()
     AssistantScreen(
         state = state,
         speaking = tts.speakingId == AssistantViewModel.SPEAK_ID,
-        notice = tts.notice,
+        notice = speech.error ?: tts.notice,
+        listening = speech.listening != null,
+        onMic = { withMic { vm.toggleMic() } },
+        onMicLanguage = vm::setMicLanguage,
         onQuestion = vm::setQuestion,
         onTarget = vm::setTarget,
         onAsk = vm::ask,
@@ -76,12 +84,18 @@ fun AssistantRoute(vm: AssistantViewModel) {
     )
 }
 
-/** AI tutor: ask about a sentence and get translation, grammar, word meanings and examples. */
+/**
+ * AI tutor: ask about a sentence and get translation, grammar, word meanings and examples.
+ * Pull down to ask the same question again (does nothing while the question is empty).
+ */
 @Composable
 fun AssistantScreen(
     state: AssistantUiState,
     speaking: Boolean,
     notice: UiText?,
+    listening: Boolean = false,
+    onMic: () -> Unit = {},
+    onMicLanguage: (Language) -> Unit = {},
     onQuestion: (String) -> Unit,
     onTarget: (Language) -> Unit,
     onAsk: () -> Unit,
@@ -94,7 +108,12 @@ fun AssistantScreen(
         stringResource(R.string.assistant_sample_de),
         stringResource(R.string.assistant_sample_ne),
     )
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+    PullToRefreshBox(
+        isRefreshing = state.loading,
+        onRefresh = onAsk,
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.TopCenter,
+    ) {
         Column(
             Modifier
                 .verticalScroll(rememberScrollState())
@@ -104,9 +123,13 @@ fun AssistantScreen(
             Text(
                 stringResource(R.string.assistant_title),
                 style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.SemiBold
             )
-            Text(stringResource(R.string.assistant_subtitle))
+            Text(
+                stringResource(R.string.assistant_subtitle),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             LanguagePicker(selected = state.target, onSelect = onTarget, isAssistant = true)
             OutlinedTextField(
                 value = state.question,
@@ -116,35 +139,55 @@ fun AssistantScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("assistant_input"),
-                placeholder = { Text(stringResource(R.string.assistant_placeholder)) },
+                placeholder = {
+                    Text(
+                        stringResource(R.string.assistant_placeholder),
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                },
+                // Mic inside the field: tap to speak the question, tap again (red stop) to finish.
+                leadingIcon = {
+                    IconButton(onClick = onMic, modifier = Modifier.testTag("assistant_mic")) {
+                        if (listening) Icon(
+                            Icons.Default.Stop,
+                            stringResource(R.string.cd_stop_listening),
+                            tint = MaterialTheme.colorScheme.error,
+                        )
+                        else Icon(Icons.Default.Mic, stringResource(R.string.cd_mic, stringResource(state.micLanguage.nameRes)))
+                    }
+                },
                 trailingIcon = clearTextIcon(state.question) { onQuestion("") },
             )
-            if (state.question.isBlank()) samples.forEach { q ->
-                SuggestionChip(onClick = {
-                    onQuestion(
-                        q
-                    )
-                }, label = { Text(q) })
-            }
-            if (state.loading) {
-                OutlinedButton(
-                    onClick = onCancel,
-                    modifier = Modifier.testTag("assistant_cancel")
-                ) {
-                    Text(stringResource(R.string.action_cancel))
+            if (listening) Text(stringResource(R.string.status_listening), color = MaterialTheme.colorScheme.error)
+            // Own column without the screen's 12 dp spacing: the chips' 48 dp touch targets
+            // already keep them apart.
+            if (state.question.isBlank()) Column {
+                samples.forEach { q ->
+                    SuggestionChip(onClick = { onQuestion(q) }, label = { Text(q) })
                 }
-            } else {
-                Button(
-                    onClick = onAsk,
-                    enabled = state.question.isNotBlank() && state.cooldownSeconds <= 0,
-                    modifier = Modifier.testTag("assistant_ask")
-                ) {
-                    Text(
-                        if (state.cooldownSeconds > 0)
-                            stringResource(R.string.assistant_wait_seconds, state.cooldownSeconds)
-                        else
-                            stringResource(R.string.assistant_ask)
-                    )
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                MicLanguageChip(selected = state.micLanguage, onSelect = onMicLanguage)
+                if (state.loading) {
+                    OutlinedButton(
+                        onClick = onCancel,
+                        modifier = Modifier.testTag("assistant_cancel")
+                    ) {
+                        Text(stringResource(R.string.action_cancel))
+                    }
+                } else {
+                    Button(
+                        onClick = onAsk,
+                        enabled = state.question.isNotBlank() && state.cooldownSeconds <= 0,
+                        modifier = Modifier.testTag("assistant_ask")
+                    ) {
+                        Text(
+                            if (state.cooldownSeconds > 0)
+                                stringResource(R.string.assistant_wait_seconds, state.cooldownSeconds)
+                            else
+                                stringResource(R.string.assistant_ask)
+                        )
+                    }
                 }
             }
             MessageBanner(state.error ?: notice, onDismissMessage)
@@ -159,9 +202,11 @@ fun AssistantScreen(
 
 @Composable
 private fun AnswerCard(a: AiAnswer, language: Language, speaking: Boolean, onSpeak: () -> Unit) {
-    Card(Modifier
-        .fillMaxWidth()
-        .testTag("assistant_answer")) {
+    Card(
+        Modifier
+            .fillMaxWidth()
+            .testTag("assistant_answer")
+    ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -182,7 +227,7 @@ private fun AnswerCard(a: AiAnswer, language: Language, speaking: Boolean, onSpe
             Section(R.string.assistant_grammar, a.grammar)
             Section(
                 R.string.assistant_word_by_word,
-                a.wordByWord.map {
+                body = a.wordByWord.map {
                     stringResource(
                         R.string.assistant_word_meaning,
                         it.word,
@@ -353,9 +398,21 @@ fun AssistantSkeletonCard(modifier: Modifier = Modifier) {
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                SkeletonItem(brush = brush, modifier = Modifier.weight(1f).height(20.dp))
-                SkeletonItem(brush = brush, modifier = Modifier.weight(1f).height(20.dp))
-                SkeletonItem(brush = brush, modifier = Modifier.weight(1f).height(20.dp))
+                SkeletonItem(
+                    brush = brush, modifier = Modifier
+                        .weight(1f)
+                        .height(20.dp)
+                )
+                SkeletonItem(
+                    brush = brush, modifier = Modifier
+                        .weight(1f)
+                        .height(20.dp)
+                )
+                SkeletonItem(
+                    brush = brush, modifier = Modifier
+                        .weight(1f)
+                        .height(20.dp)
+                )
             }
         }
     }

@@ -2,9 +2,9 @@
 <resources>
     <!--
         Platform theme for what is drawn before and around Compose: the startup window,
-        the text-selection toolbar and system dialogs. The in-app colours live in
+        the text-selection toolbar and system dialogs. The in-app colors live in
         ui/theme/Color.kt. values-night/themes.xml is the dark twin; windowBackground must
-        match the Compose `background` colour so there is no flash at startup.
+        match the Compose `background` color so there is no flash at startup.
     -->
     <style name="Theme.LernDeutsch" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">#FFF9F9FF</item>

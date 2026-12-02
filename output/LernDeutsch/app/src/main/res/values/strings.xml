@@ -173,6 +173,10 @@
     <string name="settings_appearance">Appearance</string>
     <string name="settings_dark_mode">Dark mode</string>
     <string name="settings_light_mode">Light mode</string>
+    <string name="settings_app_language">App language</string>
+    <!-- Each language is named in its own language, in every locale. -->
+    <string name="app_language_en" translatable="false">English</string>
+    <string name="app_language_de" translatable="false">Deutsch</string>
     <string name="settings_provider">Translation provider</string>
     <string name="settings_proxy_url">Proxy base URL (https://…)</string>
     <string name="settings_offline_fallback">Use offline model when online fails</string>

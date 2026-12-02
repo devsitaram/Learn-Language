@@ -10,6 +10,8 @@ import com.learn.deutsch.core.UiText
 import com.learn.deutsch.core.catchingNonCancel
 import com.learn.deutsch.core.toUiText
 import com.learn.deutsch.data.SettingsRepository
+import com.learn.deutsch.speech.SpeechInput
+import com.learn.deutsch.speech.SpeechListener
 import com.learn.deutsch.tts.Speaker
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -36,22 +38,40 @@ data class AssistantUiState(
     val answerLanguage: Language = Language.GERMAN,
     val error: UiText? = null,
     val cooldownSeconds: Int = 0,
+    /** Language the microphone listens in; the spoken words fill [question]. */
+    val micLanguage: Language = Language.ENGLISH,
 )
 
 @HiltViewModel
 class AssistantViewModel @Inject constructor(
     private val assistant: AiAssistant,
+    private val speech: SpeechInput,
     private val speaker: Speaker,
     private val settings: SettingsRepository,
 ) : ViewModel() {
     private val _state = MutableStateFlow(AssistantUiState())
     val state: StateFlow<AssistantUiState> = _state.asStateFlow()
     val ttsState = speaker.state
+    val speechState = speech.state
     private var job: Job? = null
     private var cooldownJob: Job? = null
 
     fun setQuestion(q: String) = _state.update { it.copy(question = q) }
     fun setTarget(l: Language) = _state.update { it.copy(target = l) }
+    fun setMicLanguage(l: Language) = _state.update { it.copy(micLanguage = l) }
+
+    /** Voice input: what is heard replaces the question as it is spoken. Tap again to stop. */
+    fun toggleMic() {
+        if (speech.state.value.listening != null) {
+            speech.stop()
+            return
+        }
+        speaker.stop()
+        speech.start(_state.value.micLanguage, object : SpeechListener {
+            override fun onPartial(text: String) = setQuestion(text)
+            override fun onFinal(text: String) = setQuestion(text)
+        })
+    }
 
     fun ask() {
         val s = _state.value
@@ -99,8 +119,11 @@ class AssistantViewModel @Inject constructor(
     /** Dismisses the banner, whichever message it shows (AI error or speech notice). */
     fun dismissMessages() {
         _state.update { it.copy(error = null) }
+        speech.clearError()
         speaker.clearNotice()
     }
+
+    override fun onCleared() = speech.stop()
 
     companion object {
         const val SPEAK_ID = "assistant"

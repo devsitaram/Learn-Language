@@ -27,9 +27,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -52,7 +49,6 @@ import com.learn.deutsch.R
 import com.learn.deutsch.core.Language
 import com.learn.deutsch.core.LanguageDetector
 import com.learn.deutsch.core.UiText
-import com.learn.deutsch.data.SpeechRate
 import com.learn.deutsch.presentation.components.MessageBanner
 import com.learn.deutsch.presentation.components.clearTextIcon
 import com.learn.deutsch.presentation.components.label
@@ -65,21 +61,18 @@ fun TranslateRoute(vm: TranslateViewModel) {
     val state by vm.state.collectAsStateWithLifecycle()
     val speech by vm.speechState.collectAsStateWithLifecycle()
     val tts by vm.ttsState.collectAsStateWithLifecycle()
-    val rate by vm.speechRate.collectAsStateWithLifecycle()
     val withMic = rememberMicPermissionGate()
     val copy = rememberCopyToClipboard()
     TranslateScreen(
         state = state,
         listening = speech.listening,
         speakingId = tts.speakingId,
-        speechRate = rate,
         message = state.error ?: speech.error ?: tts.notice,
         onTextChange = vm::onTextChanged,
         onMic = { l -> withMic { vm.toggleMic(l) } },
         onSpeak = vm::toggleSpeak,
         onCopy = { l -> copy(state.texts.getValue(l)) },
         onClear = vm::clear,
-        onRateChange = vm::setSpeechRate,
         onDismissMessage = vm::dismissMessages,
     )
 }
@@ -93,14 +86,12 @@ fun TranslateScreen(
     state: TranslateUiState,
     listening: Language?,
     speakingId: String?,
-    speechRate: SpeechRate,
     message: UiText?,
     onTextChange: (Language, String) -> Unit,
     onMic: (Language) -> Unit,
     onSpeak: (Language) -> Unit,
     onCopy: (Language) -> Unit,
     onClear: (Language) -> Unit,
-    onRateChange: (SpeechRate) -> Unit,
     onDismissMessage: () -> Unit,
 ) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -113,12 +104,12 @@ fun TranslateScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                stringResource(R.string.app_name),
+                text = stringResource(R.string.app_name),
                 style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.SemiBold
             )
             Text(
-                stringResource(R.string.translate_subtitle),
+                text = stringResource(R.string.translate_subtitle),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -135,19 +126,6 @@ fun TranslateScreen(
                     }) else null,
                     modifier = Modifier.testTag("provider_chip"),
                 )
-            }
-            Text(
-                text = stringResource(R.string.translate_speed),
-                style = MaterialTheme.typography.labelLarge
-            )
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                SpeechRate.entries.forEachIndexed { i, r ->
-                    SegmentedButton(
-                        selected = r == speechRate,
-                        onClick = { onRateChange(r) },
-                        shape = SegmentedButtonDefaults.itemShape(i, SpeechRate.entries.size),
-                    ) { Text(stringResource(r.labelRes)) }
-                }
             }
             MessageBanner(message, onDismissMessage)
             if (state.source == null) Examples(onPick = onTextChange)
@@ -358,9 +336,9 @@ private fun TranslateScreenPreview() = LernDeutschTheme {
                 loading = setOf(Language.NEPALI),
                 providerLabel = R.string.provider_label_my_memory,
             ),
-            listening = null, speakingId = null, speechRate = SpeechRate.NORMAL, message = null,
+            listening = null, speakingId = null, message = null,
             onTextChange = { _, _ -> }, onMic = {}, onSpeak = {}, onCopy = {}, onClear = {},
-            onRateChange = {}, onDismissMessage = {},
+            onDismissMessage = {},
         )
     }
 }
@@ -373,14 +351,12 @@ private fun TranslateScreenEmptyPreview() = LernDeutschTheme {
             state = TranslateUiState(),
             listening = null,
             speakingId = null,
-            speechRate = SpeechRate.SLOW,
             message = null,
             onTextChange = { _, _ -> },
             onMic = {},
             onSpeak = {},
             onCopy = {},
             onClear = {},
-            onRateChange = {},
             onDismissMessage = {},
         )
     }

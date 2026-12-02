@@ -1,0 +1,189 @@
+<resources>
+    <string name="app_name">LinguaAI</string>
+
+    <!-- Languages -->
+    <string name="lang_english">Englisch</string>
+    <string name="lang_german">Deutsch</string>
+    <string name="lang_nepali">Nepali</string>
+    <string name="language_picker">%1$s %2$s</string>
+
+    <!-- Navigation -->
+    <string name="tab_translate">Übersetzen</string>
+    <string name="tab_conversation">Gespräch</string>
+    <string name="tab_assistant">KI-Assistent</string>
+    <string name="tab_history">Verlauf</string>
+    <string name="tab_settings">Einstellungen</string>
+    <string name="status_online">Online</string>
+    <string name="status_offline">Offline</string>
+    <string name="action_expand">Aufklappen</string>
+    <string name="action_collapse">Zuklappen</string>
+    <string name="cd_typing">Schreibt…</string>
+
+    <!-- Common actions and messages -->
+    <string name="action_cancel">Abbrechen</string>
+    <string name="action_delete">Löschen</string>
+    <string name="action_save">Speichern</string>
+    <string name="action_clear">Leeren</string>
+    <string name="action_dismiss">Schließen</string>
+    <string name="action_stop">Stopp</string>
+    <string name="action_listen">Anhören</string>
+    <string name="copied">Kopiert</string>
+    <string name="mic_permission_needed">Für die Spracheingabe wird die Mikrofonberechtigung benötigt.</string>
+    <string name="not_supported_on_device">Auf diesem Gerät nicht unterstützt.</string>
+
+    <!-- Settings choices -->
+    <string name="provider_my_memory">Kostenlos online (MyMemory)</string>
+    <string name="provider_my_memory_desc">Kein Schlüssel nötig. Begrenztes Tageskontingent. Gut für die Entwicklung.</string>
+    <string name="provider_proxy">Google Cloud über deinen Proxy</string>
+    <string name="provider_proxy_desc">Produktionsqualität. Benötigt die URL deines Backend-Proxys.</string>
+    <string name="provider_offline">Nur offline (ML Kit)</string>
+    <string name="provider_offline_desc">Nur Englisch ↔ Deutsch. Nepali wird von ML Kit nicht unterstützt.</string>
+    <string name="rate_normal">Normal</string>
+    <string name="rate_slow">Langsam</string>
+    <string name="rate_fast">Schnell</string>
+
+    <!-- Provider chip on the Translate screen -->
+    <string name="provider_label_my_memory">MyMemory (online)</string>
+    <string name="provider_label_proxy">Google Cloud (Proxy)</string>
+    <string name="provider_label_mlkit">ML Kit (offline)</string>
+
+    <!-- Errors -->
+    <string name="error_generic">Etwas ist schiefgelaufen. Bitte versuche es erneut.</string>
+    <string name="error_network">Netzwerkfehler – prüfe deine Internetverbindung.</string>
+    <string name="error_http">Dienstfehler (HTTP %1$d).</string>
+    <string name="error_invalid_url">\"%1$s\" ist keine gültige http(s)-URL. Prüfe sie in den Einstellungen.</string>
+    <string name="error_translation_failed">Übersetzung fehlgeschlagen.</string>
+    <string name="error_mymemory_quota">Das kostenlose MyMemory-Kontingent ist für heute aufgebraucht. Richte in den Einstellungen einen Proxy ein.</string>
+    <string name="error_mymemory_details">MyMemory-Fehler: %1$s</string>
+    <string name="error_mymemory_status">MyMemory-Fehler (Status %1$d).</string>
+    <string name="error_proxy_not_set">Proxy-URL nicht festgelegt. Öffne die Einstellungen oder wechsle zum kostenlosen Anbieter.</string>
+    <string name="error_mlkit_language">%1$s wird von der Offline-Übersetzung von ML Kit nicht unterstützt.</string>
+    <string name="error_mlkit_pair">Offline-Übersetzung für %1$s → %2$s ist nicht verfügbar (ML Kit hat kein Nepali-Modell).</string>
+    <string name="error_mlkit_model_missing">Offline-Modell nicht heruntergeladen. Lade es in den Einstellungen herunter.</string>
+    <string name="error_ai_rate_limit">Die kostenlose KI antwortet etwa alle 45 Sekunden. Bitte warte kurz und frag erneut.</string>
+    <string name="error_ai_rate_limit_seconds">Die kostenlose KI antwortet alle 45 Sekunden. Bitte warte %1$d Sekunden und versuche es erneut.</string>
+    <string name="error_ai_failed">KI-Anfrage fehlgeschlagen.</string>
+    <string name="error_ai_empty">Die KI hat eine leere Antwort geliefert.</string>
+    <string name="error_ai_format">Die KI-Antwort hatte nicht das erwartete Format.</string>
+    <string name="error_ai_parse">Die KI-Antwort konnte nicht gelesen werden.</string>
+
+    <!-- Speech recognition -->
+    <string name="speech_unavailable">Auf diesem Gerät gibt es keinen Spracherkennungsdienst.</string>
+    <string name="speech_error_no_match">Das habe ich nicht verstanden. Tippe auf das Mikrofon und versuche es erneut.</string>
+    <string name="speech_error_permission">Für die Spracheingabe ist die Mikrofonberechtigung erforderlich.</string>
+    <string name="speech_error_network">Netzwerkfehler bei der Spracherkennung.</string>
+    <string name="speech_error_busy">Die Spracherkennung ist beschäftigt. Versuche es gleich noch einmal.</string>
+    <string name="speech_error_audio">Audiofehler des Mikrofons.</string>
+    <string name="speech_error_language">Spracherkennung für %1$s ist auf diesem Gerät nicht verfügbar. Installiere die Sprache in den Spracheingabe-Einstellungen deines Geräts oder tippe stattdessen.</string>
+    <string name="speech_error_generic">Spracherkennung fehlgeschlagen (Code %1$d).</string>
+
+    <!-- Text-to-speech -->
+    <string name="tts_no_engine">Auf diesem Gerät ist keine Sprachausgabe verfügbar.</string>
+    <string name="tts_play_failed">Sprachausgabe konnte nicht abgespielt werden.</string>
+    <string name="tts_starting">Sprachausgabe wird gestartet…</string>
+    <string name="tts_fallback_hindi">Keine nepalesische Stimme installiert – stattdessen wird eine Hindi-Stimme verwendet.</string>
+    <string name="tts_voice_missing">Keine Stimme für %1$s installiert. Installiere Sprachdaten unter Einstellungen → Stimmen &amp; Sprache.</string>
+
+    <!-- Translate screen -->
+    <string name="translate_subtitle">Tippe oder sprich in ein beliebiges Feld – die anderen beiden werden automatisch übersetzt.</string>
+    <string name="translate_speed">Sprechtempo</string>
+    <string name="translate_examples">Probiere ein Beispiel:</string>
+    <string name="translate_placeholder">Tippe oder sprich auf %1$s…</string>
+    <string name="translate_move_suggestion">Sieht nach %1$s aus – nach %2$s verschieben</string>
+    <string name="status_listening">Hört zu…</string>
+    <string name="status_speaking">Spricht…</string>
+    <string name="status_source">Quelle</string>
+    <string name="cd_mic">%1$s ins Mikrofon sprechen</string>
+    <string name="cd_stop_listening">Zuhören beenden</string>
+    <string name="cd_listen_in">Auf %1$s anhören</string>
+    <string name="cd_stop_speaking">Sprechen beenden</string>
+    <string name="cd_copy">%1$s kopieren</string>
+    <string name="cd_clear">%1$s leeren</string>
+
+    <!-- Conversation screen -->
+    <string name="conversation_title">Gespräch</string>
+    <string name="conversation_tab_interpreter">Zu zweit</string>
+    <string name="conversation_tab_ai">Mit KI sprechen</string>
+    <string name="conversation_auto_speak">Übersetzungen vorlesen</string>
+    <string name="conversation_empty">Wähle die beiden Sprachen. Dann tippt jede Person auf das Mikrofon ihrer eigenen Sprache und spricht. Die Worte werden in die andere Sprache übersetzt und vorgelesen.</string>
+    <string name="conversation_listening">Hört zu (%1$s)… %2$s</string>
+    <string name="conversation_input">Oder eine Nachricht eingeben…</string>
+    <string name="conversation_send">Senden %1$s</string>
+    <string name="conversation_bubble_header">%1$s → %2$s</string>
+    <string name="cd_play_translation">Übersetzung abspielen</string>
+
+    <!-- Talk with AI (voice conversation) -->
+    <string name="ai_chat_practice_label">Üben:</string>
+    <string name="ai_chat_auto_speak">KI-Antworten vorlesen</string>
+    <string name="ai_chat_empty">Tippe auf das Mikrofon und sprich Deutsch, Englisch oder Nepali, um ein Gespräch mit deinem KI-Tutor zu beginnen. Antworten werden automatisch vorgelesen.</string>
+    <string name="ai_chat_tap_to_speak">Sprechen (%1$s)</string>
+    <string name="ai_chat_stop_listening">Zuhören beenden</string>
+    <string name="ai_chat_input">Nachricht an den KI-Tutor…</string>
+    <string name="ai_chat_send">Senden</string>
+    <string name="ai_chat_you">Du</string>
+    <string name="ai_chat_tutor">KI-Tutor</string>
+    <string name="ai_chat_tip">Tipp: %1$s</string>
+    <string name="ai_chat_mic_lang">Mikrofon: %1$s</string>
+
+    <!-- AI assistant screen -->
+    <string name="assistant_title">KI-Sprachassistent</string>
+    <string name="assistant_subtitle">Frag auf Englisch, Deutsch oder Nepali. Du bekommst Übersetzung, Grammatik, Wortbedeutungen und Beispiele.</string>
+    <string name="assistant_translate_into">Übersetzen in</string>
+    <string name="assistant_placeholder">z. B. Wie sagt man \"Ich gehe zur Arbeit\" auf Englisch?</string>
+    <string name="assistant_ask">Fragen</string>
+    <string name="assistant_wait_seconds">Warten (%1$ds)</string>
+    <string name="assistant_original">Original</string>
+    <string name="assistant_pronunciation">Aussprache</string>
+    <string name="assistant_grammar">Grammatik</string>
+    <string name="assistant_word_by_word">Wort für Wort</string>
+    <string name="assistant_formal">Formell</string>
+    <string name="assistant_informal">Informell</string>
+    <string name="assistant_examples">Beispiele</string>
+    <string name="assistant_word_meaning">• %1$s – %2$s</string>
+    <string name="assistant_bullet">• %1$s</string>
+
+    <!-- History screen -->
+    <string name="history_title">Verlauf</string>
+    <string name="history_search">Verlauf durchsuchen</string>
+    <string name="history_favourites">Favoriten</string>
+    <string name="history_delete_all">Alle löschen</string>
+    <string name="history_empty">Deine Übersetzungen erscheinen hier.</string>
+    <string name="history_no_match">Keine passenden Übersetzungen.</string>
+    <string name="history_delete_all_title">Gesamten Verlauf löschen?</string>
+    <string name="history_delete_all_text">Dadurch werden alle gespeicherten Übersetzungen gelöscht, auch die Favoriten.</string>
+    <string name="cd_favourite_add">Zu Favoriten hinzufügen</string>
+    <string name="cd_favourite_remove">Aus Favoriten entfernen</string>
+
+    <!-- Settings screen -->
+    <string name="settings_title">Einstellungen</string>
+    <string name="settings_appearance">Darstellung</string>
+    <string name="settings_dark_mode">Dunkler Modus</string>
+    <string name="settings_light_mode">Heller Modus</string>
+    <string name="settings_app_language">App-Sprache</string>
+    <string name="settings_provider">Übersetzungsanbieter</string>
+    <string name="settings_proxy_url">Proxy-Basis-URL (https://…)</string>
+    <string name="settings_offline_fallback">Offline-Modell verwenden, wenn online fehlschlägt</string>
+    <string name="settings_offline">Offline-Übersetzung (ML Kit)</string>
+    <string name="settings_offline_hint">Offline funktioniert nur zwischen heruntergeladenen Sprachen, die ML Kit unterstützt.</string>
+    <string name="settings_offline_unsupported">Offline nicht unterstützt</string>
+    <string name="settings_offline_delete">Heruntergeladen · Löschen</string>
+    <string name="settings_offline_download">Herunterladen</string>
+    <string name="settings_model_ready">Offline-Modell für %1$s ist bereit.</string>
+    <string name="settings_download_failed">Download fehlgeschlagen: %1$s</string>
+    <string name="settings_voices">Stimmen &amp; Sprache</string>
+    <string name="settings_speech_available">Spracherkennung: verfügbar</string>
+    <string name="settings_speech_unavailable">Spracherkennung: auf diesem Gerät nicht verfügbar</string>
+    <string name="settings_voice_installed">Stimme installiert</string>
+    <string name="settings_checking">Wird geprüft…</string>
+    <string name="settings_voice_line">%1$s: %2$s</string>
+    <string name="settings_install_voice">Sprachdaten installieren</string>
+    <string name="settings_tts">Sprachausgabe-Einstellungen</string>
+    <string name="settings_refresh">Aktualisieren</string>
+    <string name="settings_ai">KI-Assistent</string>
+    <string name="settings_ai_hint">Funktioniert sofort mit dem kostenlosen Dienst Pollinations.ai (OpenAI-GPT-Modelle, etwa eine Antwort alle 45 Sekunden). Deine Fragen werden an diesen Dienst gesendet. Für den produktiven Einsatz gib deinen eigenen OpenAI-kompatiblen Proxy ein; leere beide Felder, um zum kostenlosen Standard zurückzukehren.</string>
+    <string name="settings_ai_url">KI-Basis-URL</string>
+    <string name="settings_ai_model">Modell</string>
+    <string name="settings_ai_api_key">API-Schlüssel (optional)</string>
+    <string name="settings_privacy">Datenschutz</string>
+    <string name="settings_privacy_text">Sprache wird von der Spracherkennung deines Geräts in Text umgewandelt. Gesprächsaudio und Gesprächsnachrichten werden nie gespeichert. Nur Text aus dem Übersetzen-Bildschirm wird auf diesem Gerät im Verlauf gespeichert.</string>
+</resources>

@@ -63,6 +63,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.learn.deutsch.core.AppLocale
 import com.learn.deutsch.data.SettingsRepository
 import com.learn.deutsch.data.ThemeMode
 import com.learn.deutsch.presentation.assistant.AssistantRoute
@@ -87,6 +88,9 @@ import javax.inject.Inject
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     @Inject lateinit var settings: SettingsRepository
+
+    // Settings → App language: every screen's text comes from this localized context.
+    override fun attachBaseContext(newBase: Context) = super.attachBaseContext(AppLocale.wrap(newBase))
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

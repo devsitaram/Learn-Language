@@ -14,7 +14,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Stop
@@ -56,6 +55,7 @@ import com.learn.deutsch.core.asString
 import com.learn.deutsch.presentation.components.LanguagePicker
 import com.learn.deutsch.presentation.components.SmallSwitch
 import com.learn.deutsch.presentation.components.MessageBanner
+import com.learn.deutsch.presentation.components.MicLanguageChip
 import com.learn.deutsch.presentation.components.TypingDots
 import com.learn.deutsch.presentation.components.clearTextIcon
 import com.learn.deutsch.presentation.components.label
@@ -260,28 +260,6 @@ fun AiConversationScreen(
                 ) {
                     Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(R.string.ai_chat_send))
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun MicLanguageChip(selected: Language, onSelect: (Language) -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        OutlinedButton(onClick = { open = true }) {
-            Text(stringResource(R.string.ai_chat_mic_lang, selected.flag))
-            Icon(Icons.Default.ArrowDropDown, contentDescription = null)
-        }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            Language.entries.forEach { l ->
-                DropdownMenuItem(
-                    text = { Text(l.label()) },
-                    onClick = {
-                        onSelect(l)
-                        open = false
-                    },
-                )
             }
         }
     }

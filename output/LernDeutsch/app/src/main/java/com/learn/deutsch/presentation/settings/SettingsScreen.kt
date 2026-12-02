@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.speech.tts.TextToSpeech
 import android.widget.Toast
+import androidx.activity.compose.LocalActivity
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -20,21 +21,30 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -47,11 +57,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.learn.deutsch.R
+import com.learn.deutsch.core.AppLocale
 import com.learn.deutsch.core.Language
 import com.learn.deutsch.core.asString
 import com.learn.deutsch.core.uiText
 import com.learn.deutsch.data.AppSettings
 import com.learn.deutsch.data.ProviderMode
+import com.learn.deutsch.data.SpeechRate
 import com.learn.deutsch.data.ThemeMode
 import com.learn.deutsch.presentation.components.SmallSwitch
 import com.learn.deutsch.presentation.components.clearTextIcon
@@ -59,6 +71,7 @@ import com.learn.deutsch.presentation.components.label
 import com.learn.deutsch.tts.VoiceChoice
 import com.learn.deutsch.ui.theme.LabelText
 import com.learn.deutsch.utils.noRippleClickable
+import kotlinx.coroutines.launch
 
 @Composable
 fun SettingsRoute(vm: SettingsViewModel) {
@@ -68,7 +81,22 @@ fun SettingsRoute(vm: SettingsViewModel) {
     // Runs every time the screen is shown, so voices installed meanwhile in system settings appear.
     LaunchedEffect(Unit) { vm.refreshVoices(); vm.refreshOffline() }
     val s = settings ?: return
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+    // Pull down: re-check installed voices and downloaded offline models.
+    var refreshing by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    PullToRefreshBox(
+        isRefreshing = refreshing,
+        onRefresh = {
+            refreshing = true
+            scope.launch {
+                vm.refreshVoices()
+                vm.refreshOffline().join()
+                refreshing = false
+            }
+        },
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.TopCenter,
+    ) {
         Column(
             Modifier
                 .verticalScroll(rememberScrollState())
@@ -76,11 +104,13 @@ fun SettingsRoute(vm: SettingsViewModel) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                stringResource(R.string.settings_title),
+                text = stringResource(R.string.settings_title),
                 style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.SemiBold
             )
             AppearanceSection(s.themeMode, vm::setThemeMode)
+            AppLanguageSection()
+            SpeechSpeedSection(s.speechRate, vm::setSpeechRate)
             ProviderSection(s, vm)
             OfflineSection(offline, vm)
             VoiceSection(voices, vm.speechAvailable, vm::refreshVoices)
@@ -156,6 +186,61 @@ private fun AppearanceSection(mode: ThemeMode, onMode: (ThemeMode) -> Unit) =
             )
         }
     }
+
+/** English / Deutsch dropdown for the app's own text. Recreating the activity applies it at once. */
+@Composable
+private fun AppLanguageSection() = Section {
+    val activity = LocalActivity.current ?: return@Section
+    // The language on screen now: the saved choice, or the phone's language before any choice.
+    val current = if (activity.resources.configuration.locales[0].language == "de") "de" else "en"
+    val labels = mapOf(
+        "en" to "${Language.ENGLISH.flag} ${stringResource(R.string.app_language_en)}",
+        "de" to "${Language.GERMAN.flag} ${stringResource(R.string.app_language_de)}",
+    )
+    var open by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            stringResource(R.string.settings_app_language),
+            Modifier.weight(1f),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        Box {
+            OutlinedButton(onClick = { open = true }) {
+                Text(labels.getValue(current))
+                Icon(Icons.Default.ArrowDropDown, null)
+            }
+            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                AppLocale.options.forEach { tag ->
+                    DropdownMenuItem(
+                        text = { Text(labels.getValue(tag)) },
+                        onClick = {
+                            open = false
+                            if (tag != current) {
+                                AppLocale.set(activity, tag)
+                                activity.recreate()
+                            }
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Normal / Fast / Slow for every read-aloud in the app (Translate, Conversation, AI tutor). */
+@Composable
+private fun SpeechSpeedSection(rate: SpeechRate, onRate: (SpeechRate) -> Unit) = Section {
+    Text(stringResource(R.string.translate_speed), style = MaterialTheme.typography.titleMedium)
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        SpeechRate.entries.forEachIndexed { i, r ->
+            SegmentedButton(
+                selected = r == rate,
+                onClick = { onRate(r) },
+                shape = SegmentedButtonDefaults.itemShape(i, SpeechRate.entries.size),
+            ) { Text(stringResource(r.labelRes)) }
+        }
+    }
+}
 
 @Composable
 private fun ProviderSection(s: AppSettings, vm: SettingsViewModel) =

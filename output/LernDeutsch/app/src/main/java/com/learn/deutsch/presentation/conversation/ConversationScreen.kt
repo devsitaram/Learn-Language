@@ -60,7 +60,7 @@ import com.learn.deutsch.presentation.components.label
 import com.learn.deutsch.presentation.components.rememberMicPermissionGate
 import com.learn.deutsch.ui.theme.LernDeutschTheme
 
-/** "Two-Person" interpreter tab and "Talk with AI" tab, under one shared title. */
+/** "Talk with AI" tab (first) and "Two-Person" interpreter tab, under one shared title. */
 @Composable
 fun ConversationRoute(vm: ConversationViewModel, aiVm: AiConversationViewModel) {
     var page by rememberSaveable { mutableIntStateOf(0) }
@@ -69,10 +69,10 @@ fun ConversationRoute(vm: ConversationViewModel, aiVm: AiConversationViewModel) 
             stringResource(R.string.conversation_title),
             Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 8.dp),
             style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.SemiBold,
         )
         PrimaryTabRow(selectedTabIndex = page) {
-            listOf(R.string.conversation_tab_interpreter, R.string.conversation_tab_ai).forEachIndexed { i, label ->
+            listOf(R.string.conversation_tab_ai, R.string.conversation_tab_interpreter).forEachIndexed { i, label ->
                 Tab(
                     selected = page == i,
                     onClick = {
@@ -84,7 +84,7 @@ fun ConversationRoute(vm: ConversationViewModel, aiVm: AiConversationViewModel) 
                 )
             }
         }
-        if (page == 0) InterpreterRoute(vm) else AiConversationRoute(aiVm)
+        if (page == 0) AiConversationRoute(aiVm) else InterpreterRoute(vm)
     }
 }
 

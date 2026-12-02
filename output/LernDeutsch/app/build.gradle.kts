@@ -43,6 +43,9 @@ android {
         }
         
         release {
+            // ML Kit's translate engine is ~15 MB per CPU type. Phones are ARM; x86/x86_64 are only
+            // emulators and a few Chromebooks, so release skips them (-33 MB). Debug keeps all.
+            ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
             optimization {
                 enable = true
                 isMinifyEnabled = true
@@ -58,7 +61,6 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
-        viewBinding = true
     }
     testOptions {
         unitTests.isReturnDefaultValues = true

@@ -61,7 +61,7 @@ class TranslateViewModel @Inject constructor(
     private val historyDao: HistoryDao,
     private val speech: SpeechInput,
     private val speaker: Speaker,
-    private val settings: SettingsRepository,
+    settings: SettingsRepository,
 ) : ViewModel() {
     private val _state = MutableStateFlow(TranslateUiState())
     val state: StateFlow<TranslateUiState> = _state.asStateFlow()
@@ -119,7 +119,7 @@ class TranslateViewModel @Inject constructor(
         }
     }
 
-    /** Saving history is best effort: a database error must never break translating. */
+    /** Saving history is the best effort: a database error must never break translating. */
     private suspend fun saveHistory(source: Language, original: String) {
         val t = _state.value.texts
         val now = System.currentTimeMillis()
@@ -167,10 +167,6 @@ class TranslateViewModel @Inject constructor(
         val id = speakId(language)
         if (speaker.state.value.speakingId == id) speaker.stop()
         else speaker.speak(_state.value.texts.getValue(language), language, speechRate.value.rate, id)
-    }
-
-    fun setSpeechRate(rate: SpeechRate) {
-        viewModelScope.launch { settings.setSpeechRate(rate) }
     }
 
     fun dismissMessages() {

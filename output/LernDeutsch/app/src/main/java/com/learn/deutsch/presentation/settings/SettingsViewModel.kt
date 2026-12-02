@@ -11,6 +11,7 @@ import com.learn.deutsch.core.uiText
 import com.learn.deutsch.data.AppSettings
 import com.learn.deutsch.data.ProviderMode
 import com.learn.deutsch.data.SettingsRepository
+import com.learn.deutsch.data.SpeechRate
 import com.learn.deutsch.data.ThemeMode
 import com.learn.deutsch.speech.SpeechInput
 import com.learn.deutsch.translation.MlKitProvider
@@ -82,6 +83,7 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun setThemeMode(m: ThemeMode) = viewModelScope.launch { repo.setThemeMode(m) }
+    fun setSpeechRate(r: SpeechRate) = viewModelScope.launch { repo.setSpeechRate(r) }
     fun setMode(m: ProviderMode) = viewModelScope.launch { repo.setMode(m) }
     fun setOfflineFallback(b: Boolean) = viewModelScope.launch { repo.setOfflineFallback(b) }
     fun setProxyUrl(u: String) = viewModelScope.launch { repo.setProxyUrl(u) }

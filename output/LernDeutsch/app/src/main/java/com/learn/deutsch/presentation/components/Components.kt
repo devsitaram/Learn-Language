@@ -191,6 +191,29 @@ fun clearTextIcon(
     }
 }
 
+/** "Mic: 🇩🇪 ▾" button: picks the language the microphone listens in (AI chat, AI Assistant). */
+@Composable
+fun MicLanguageChip(selected: Language, onSelect: (Language) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        OutlinedButton(onClick = { open = true }) {
+            Text(stringResource(R.string.ai_chat_mic_lang, selected.flag))
+            Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            Language.entries.forEach { l ->
+                DropdownMenuItem(
+                    text = { Text(l.label()) },
+                    onClick = {
+                        onSelect(l)
+                        open = false
+                    },
+                )
+            }
+        }
+    }
+}
+
 /**
  * A button showing the selected language, prefixed by [label] when given (e.g. "Translate into");
  * tapping it opens a menu of all languages.

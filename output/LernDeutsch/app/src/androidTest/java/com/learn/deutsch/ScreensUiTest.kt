@@ -14,7 +14,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.learn.deutsch.ai.AiAnswer
 import com.learn.deutsch.core.Language
 import com.learn.deutsch.core.UiText
-import com.learn.deutsch.data.SpeechRate
 import com.learn.deutsch.database.HistoryEntry
 import com.learn.deutsch.presentation.assistant.AssistantScreen
 import com.learn.deutsch.presentation.assistant.AssistantUiState
@@ -41,9 +40,9 @@ class ScreensUiTest {
             LernDeutschTheme {
                 TranslateScreen(
                     state = TranslateUiState(source = Language.ENGLISH, loading = setOf(Language.NEPALI)),
-                    listening = null, speakingId = null, speechRate = SpeechRate.NORMAL, message = UiText.Raw("Network error"),
+                    listening = null, speakingId = null, message = UiText.Raw("Network error"),
                     onTextChange = { l, t -> edits += l to t }, onMic = {}, onSpeak = {}, onCopy = {}, onClear = {},
-                    onRateChange = {}, onDismissMessage = {},
+                    onDismissMessage = {},
                 )
             }
         }
