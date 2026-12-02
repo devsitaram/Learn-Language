@@ -238,8 +238,8 @@ private fun AnswerCard(a: AiAnswer, language: Language, speaking: Boolean, onSpe
             Section(R.string.assistant_formal, a.formal)
             Section(R.string.assistant_informal, a.informal)
             Section(
-                R.string.assistant_examples,
-                a.examples.map { stringResource(R.string.assistant_bullet, it) }.joinToString("\n")
+                title = R.string.assistant_examples,
+                body = a.examples.map { stringResource(R.string.assistant_bullet, it) }.joinToString("\n")
             )
         }
     }
