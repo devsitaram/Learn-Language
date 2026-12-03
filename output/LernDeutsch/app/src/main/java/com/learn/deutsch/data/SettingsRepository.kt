@@ -29,10 +29,14 @@ enum class ProviderMode(@StringRes val labelRes: Int, @StringRes val description
  * SLOW helps learners follow the pronunciation; FAST suits listening practice.
  * A previously saved value that no longer exists (e.g. VERY_SLOW) falls back to NORMAL.
  */
-enum class SpeechRate(@StringRes val labelRes: Int, val rate: Float) {
-    NORMAL(R.string.rate_normal, 1.0f),
-    FAST(R.string.rate_fast, 1.5f),
-    SLOW(R.string.rate_slow, 0.7f),
+/**
+ * Listening speed: [rate] for reading aloud, and [silenceMs], how long voice input waits after the
+ * user stops speaking before it sends (Talk with AI, AI Speech). Fast users get a shorter wait.
+ */
+enum class SpeechRate(@StringRes val labelRes: Int, val rate: Float, val silenceMs: Long) {
+    NORMAL(R.string.rate_normal, 1.0f, 2_000L),
+    FAST(R.string.rate_fast, 1.5f, 1_500L),
+    SLOW(R.string.rate_slow, 0.7f, 2_000L),
 }
 
 /**
@@ -50,6 +54,8 @@ data class AppSettings(
     val aiApiKey: String = DEFAULT_AI_API_KEY,
     val speechRate: SpeechRate = SpeechRate.NORMAL,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    /** Daily "cards to review" notification (Vocabulary). */
+    val reviewReminder: Boolean = false,
 )
 
 /**
@@ -83,6 +89,28 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         val AI_API_KEY = stringPreferencesKey("ai_api_key")
         val RATE = stringPreferencesKey("speech_rate")
         val THEME = stringPreferencesKey("theme_mode")
+        val RECENT_TOPICS = stringPreferencesKey("recent_topics")
+        val REVIEW_REMINDER = booleanPreferencesKey("review_reminder")
+    }
+
+    /** AI Speech topics, newest first (at most [MAX_RECENT_TOPICS]), one per line. */
+    val recentTopics: Flow<List<String>> = store.data
+        .catch { e -> if (e is IOException) emit(emptyPreferences()) else throw e }
+        .map { p -> p[Keys.RECENT_TOPICS]?.lines()?.filter { it.isNotBlank() }.orEmpty() }
+
+    /** Puts [topic] first; an earlier copy (any capitalization) moves up instead of repeating. */
+    suspend fun addRecentTopic(topic: String) {
+        val t = topic.trim().replace('\n', ' ')
+        if (t.isEmpty()) return
+        try {
+            store.edit { p ->
+                val old = p[Keys.RECENT_TOPICS]?.lines()?.filter { it.isNotBlank() }.orEmpty()
+                p[Keys.RECENT_TOPICS] = (listOf(t) + old.filterNot { it.equals(t, ignoreCase = true) })
+                    .take(MAX_RECENT_TOPICS).joinToString("\n")
+            }
+        } catch (_: IOException) {
+            // Not saved; the topic just won't appear in the list.
+        }
     }
 
     val settings: Flow<AppSettings> = store.data
@@ -101,6 +129,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
                 aiApiKey = p[Keys.AI_API_KEY]?.takeIf { it.isNotBlank() } ?: d.aiApiKey,
                 speechRate = p[Keys.RATE].toEnum(d.speechRate),
                 themeMode = p[Keys.THEME].toEnum(d.themeMode),
+                reviewReminder = p[Keys.REVIEW_REMINDER] ?: d.reviewReminder,
             )
         }
 
@@ -120,7 +149,10 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
     suspend fun setAiApiKey(key: String) = set(Keys.AI_API_KEY, key.trim())
     suspend fun setSpeechRate(rate: SpeechRate) = set(Keys.RATE, rate.name)
     suspend fun setThemeMode(mode: ThemeMode) = set(Keys.THEME, mode.name)
+    suspend fun setReviewReminder(on: Boolean) = set(Keys.REVIEW_REMINDER, on)
 }
+
+const val MAX_RECENT_TOPICS = 5
 
 /** Parses a stored enum name; anything unknown or missing becomes [default]. */
 private inline fun <reified E : Enum<E>> String?.toEnum(default: E): E =

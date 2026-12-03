@@ -21,7 +21,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.Card
@@ -30,7 +29,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
+import com.learn.deutsch.presentation.components.AppTextField
+import com.learn.deutsch.presentation.components.DropdownButton
+import com.learn.deutsch.presentation.components.short
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -205,10 +206,7 @@ private fun AppLanguageSection() = Section {
             style = MaterialTheme.typography.titleMedium,
         )
         Box {
-            OutlinedButton(onClick = { open = true }) {
-                Text(labels.getValue(current))
-                Icon(Icons.Default.ArrowDropDown, null)
-            }
+            DropdownButton(Language.entries.first { it.tag == current }.short) { open = true }
             DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
                 AppLocale.options.forEach { tag ->
                     DropdownMenuItem(
@@ -361,7 +359,7 @@ private fun AiSection(s: AppSettings, vm: SettingsViewModel) = Section(R.string.
 private fun SavedTextField(@StringRes label: Int, value: String, onSave: (String) -> Unit) {
     var text by rememberSaveable(value) { mutableStateOf(value) }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        OutlinedTextField(
+        AppTextField(
             text, { text = it }, Modifier.weight(1f),
             label = { Text(stringResource(label)) },
             // Clearing only empties the field; Save still applies it (a cleared AI field = free default).

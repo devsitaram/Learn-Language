@@ -22,7 +22,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import com.learn.deutsch.presentation.components.AppTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -47,7 +47,7 @@ import com.learn.deutsch.presentation.components.clearTextIcon
 import com.learn.deutsch.ui.theme.LernDeutschTheme
 
 @Composable
-fun HistoryRoute(vm: HistoryViewModel, onReuse: (HistoryEntry) -> Unit) {
+fun HistoryRoute(vm: HistoryViewModel, onReuse: (HistoryEntry) -> Unit, showTitle: Boolean = true) {
     val entries by vm.entries.collectAsStateWithLifecycle()
     val query by vm.query.collectAsStateWithLifecycle()
     val fav by vm.favoritesOnly.collectAsStateWithLifecycle()
@@ -55,6 +55,7 @@ fun HistoryRoute(vm: HistoryViewModel, onReuse: (HistoryEntry) -> Unit) {
         entries = entries, query = query, favoritesOnly = fav,
         onQuery = { vm.query.value = it }, onFavoritesOnly = { vm.favoritesOnly.value = it },
         onReuse = onReuse, onToggleFavorite = { vm.toggleFavorite(it) }, onDelete = { vm.delete(it) }, onDeleteAll = { vm.deleteAll() },
+        showTitle = showTitle,
     )
 }
 
@@ -70,12 +71,13 @@ fun HistoryScreen(
     onToggleFavorite: (Long) -> Unit,
     onDelete: (Long) -> Unit,
     onDeleteAll: () -> Unit,
+    showTitle: Boolean = true,
 ) {
     var confirmDeleteAll by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.history_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-            OutlinedTextField(
+            if (showTitle) Text(stringResource(R.string.history_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+            AppTextField(
                 value = query,
                 onValueChange = onQuery,
                 modifier = Modifier.fillMaxWidth().testTag("history_search"),

@@ -2,7 +2,6 @@ package com.learn.deutsch
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -17,9 +16,10 @@ import com.learn.deutsch.core.UiText
 import com.learn.deutsch.database.HistoryEntry
 import com.learn.deutsch.presentation.assistant.AssistantScreen
 import com.learn.deutsch.presentation.assistant.AssistantUiState
-import com.learn.deutsch.presentation.conversation.ConversationScreen
-import com.learn.deutsch.presentation.conversation.ConversationUiState
-import com.learn.deutsch.presentation.conversation.Person
+import com.learn.deutsch.presentation.game.GameScreen
+import com.learn.deutsch.presentation.game.GameType
+import com.learn.deutsch.presentation.game.GameUiState
+import com.learn.deutsch.presentation.game.Round
 import com.learn.deutsch.presentation.history.HistoryScreen
 import com.learn.deutsch.presentation.translate.TranslateScreen
 import com.learn.deutsch.presentation.translate.TranslateUiState
@@ -54,21 +54,23 @@ class ScreensUiTest {
     }
 
     @Test
-    fun conversationSendRequiresText() {
-        val sent = mutableListOf<Pair<Person, String>>()
+    fun articleGameReportsTheAnswerAndShowsNext() {
+        val answers = mutableListOf<Boolean>()
+        val round = Round.Choice(GameType.ARTICLE, "Apfel", "🍎", null, listOf("der", "die", "das"), "der")
+        val state = mutableStateOf(GameUiState(round = round))
         rule.setContent {
             LernDeutschTheme {
-                ConversationScreen(
-                    state = ConversationUiState(), listeningFor = null, speakingId = null, message = null,
-                    onLanguage = { _, _ -> }, onAutoSpeak = {}, onMic = {}, onSend = { p, t -> sent += p to t },
-                    onSpeak = {}, onClear = {}, onDismissMessage = {},
+                GameScreen(
+                    state = state.value, listening = false, onMode = {},
+                    onAnswer = { answers += it; state.value = state.value.copy(correct = it) },
+                    onNext = {}, onRestart = {}, onSpeak = {}, onMic = {}, onHeard = {},
                 )
             }
         }
-        rule.onNodeWithTag("send_A").assertIsNotEnabled()
-        rule.onNodeWithTag("conversation_input").performTextInput("Where is the station?")
-        rule.onNodeWithTag("send_B").assertIsEnabled().performClick()
-        assertEquals(Person.B to "Where is the station?", sent.single())
+        rule.onNodeWithText("die").performClick()
+        assertEquals(listOf(false), answers)
+        rule.onNodeWithTag("game_feedback").assertIsDisplayed()
+        rule.onNodeWithTag("game_next").assertIsEnabled()
     }
 
     @Test
@@ -80,7 +82,7 @@ class ScreensUiTest {
                         question = "How do I say I am going to work in German?",
                         answer = AiAnswer(original = "I am going to work", translation = "Ich gehe zur Arbeit.", grammar = "Present tense"),
                     ),
-                    speaking = false, notice = null, onQuestion = {}, onTarget = {}, onAsk = {}, onCancel = {}, onSpeak = {}, onDismissMessage = {},
+                    notice = null, onQuestion = {}, onTarget = {}, onAsk = {}, onCancel = {}, onSpeak = {}, onDismissMessage = {},
                 )
             }
         }

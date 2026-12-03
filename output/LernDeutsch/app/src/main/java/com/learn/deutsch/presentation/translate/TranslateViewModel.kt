@@ -16,6 +16,7 @@ import com.learn.deutsch.speech.SpeechInput
 import com.learn.deutsch.speech.SpeechListener
 import com.learn.deutsch.translation.TranslationRepository
 import com.learn.deutsch.tts.Speaker
+import com.learn.deutsch.tts.toggle
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -119,13 +120,22 @@ class TranslateViewModel @Inject constructor(
         }
     }
 
-    /** Saving history is the best effort: a database error must never break translating. */
+    /**
+     * One History entry per text: an already saved identical text is updated and moved to the top
+     * (keeping its ★) instead of being saved again. Best effort: a database error must never
+     * break translating.
+     */
     private suspend fun saveHistory(source: Language, original: String) {
         val t = _state.value.texts
         val now = System.currentTimeMillis()
         val id = sessionId
         catchingNonCancel {
-            if (id == null) {
+            val same = historyDao.findSame(source, original.trim())
+            // This session's own entry (e.g. "Good" while typing "Good morning") is dropped when
+            // the text turns out to be saved already.
+            if (same != null && id != null && id != same.id) historyDao.delete(id)
+            val target = same?.id ?: id
+            if (target == null) {
                 sessionId = historyDao.insert(
                     HistoryEntry(
                         original = original, sourceLang = source, english = t.getValue(Language.ENGLISH),
@@ -133,7 +143,8 @@ class TranslateViewModel @Inject constructor(
                     )
                 )
             } else {
-                historyDao.updateTexts(id, original, t.getValue(Language.ENGLISH), t.getValue(Language.GERMAN), t.getValue(Language.NEPALI), now)
+                sessionId = target
+                historyDao.updateTexts(target, original, t.getValue(Language.ENGLISH), t.getValue(Language.GERMAN), t.getValue(Language.NEPALI), now)
             }
         }
     }
@@ -165,8 +176,8 @@ class TranslateViewModel @Inject constructor(
 
     fun toggleSpeak(language: Language) {
         val id = speakId(language)
-        if (speaker.state.value.speakingId == id) speaker.stop()
-        else speaker.speak(_state.value.texts.getValue(language), language, speechRate.value.rate, id)
+        val text = _state.value.texts.getValue(language)
+        speaker.toggle(id, text) { speaker.speak(text, language, speechRate.value.rate, id) }
     }
 
     fun dismissMessages() {

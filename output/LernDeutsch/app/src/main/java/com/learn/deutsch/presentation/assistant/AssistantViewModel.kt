@@ -13,9 +13,9 @@ import com.learn.deutsch.data.SettingsRepository
 import com.learn.deutsch.speech.SpeechInput
 import com.learn.deutsch.speech.SpeechListener
 import com.learn.deutsch.tts.Speaker
+import com.learn.deutsch.tts.toggle
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,7 +23,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * [target] is the language picked for the next question. [answerLanguage] is the language the
@@ -34,10 +33,11 @@ data class AssistantUiState(
     val question: String = "",
     val target: Language = Language.GERMAN,
     val loading: Boolean = false,
+    /** True when the current [loading] was started by pull-to-refresh (spinner, no skeleton). */
+    val refreshing: Boolean = false,
     val answer: AiAnswer? = null,
     val answerLanguage: Language = Language.GERMAN,
     val error: UiText? = null,
-    val cooldownSeconds: Int = 0,
     /** Language the microphone listens in; the spoken words fill [question]. */
     val micLanguage: Language = Language.ENGLISH,
 )
@@ -54,7 +54,6 @@ class AssistantViewModel @Inject constructor(
     val ttsState = speaker.state
     val speechState = speech.state
     private var job: Job? = null
-    private var cooldownJob: Job? = null
 
     fun setQuestion(q: String) = _state.update { it.copy(question = q) }
     fun setTarget(l: Language) = _state.update { it.copy(target = l) }
@@ -73,31 +72,14 @@ class AssistantViewModel @Inject constructor(
         })
     }
 
-    fun ask() {
+    fun ask(refresh: Boolean = false) {
         val s = _state.value
-        if (s.question.isBlank() || s.loading || s.cooldownSeconds > 0) return
-        _state.update { it.copy(loading = true, error = null) }
+        if (s.question.isBlank() || s.loading) return
+        _state.update { it.copy(loading = true, refreshing = refresh, error = null) }
         job = viewModelScope.launch {
             catchingNonCancel { assistant.ask(s.question.trim(), s.target) }
                 .onSuccess { a -> _state.update { it.copy(loading = false, answer = a, answerLanguage = s.target) } }
-                .onFailure { e ->
-                    val retrySeconds = (e as? com.learn.deutsch.ai.AiException)?.retryAfterSeconds
-                    if (retrySeconds != null && retrySeconds > 0) {
-                        startCooldown(retrySeconds)
-                    }
-                    _state.update { it.copy(loading = false, error = e.toUiText(R.string.error_ai_failed)) }
-                }
-        }
-    }
-
-    private fun startCooldown(seconds: Int) {
-        cooldownJob?.cancel()
-        cooldownJob = viewModelScope.launch {
-            for (remaining in seconds downTo 1) {
-                _state.update { it.copy(cooldownSeconds = remaining) }
-                delay(1000.milliseconds)
-            }
-            _state.update { it.copy(cooldownSeconds = 0) }
+                .onFailure { e -> _state.update { it.copy(loading = false, error = e.toUiText(R.string.error_ai_failed)) } }
         }
     }
 
@@ -109,11 +91,9 @@ class AssistantViewModel @Inject constructor(
     fun speakTranslation() {
         val s = _state.value
         val text = s.answer?.translation ?: return
-        if (speaker.state.value.speakingId == SPEAK_ID) {
-            speaker.stop()
-            return
+        speaker.toggle(SPEAK_ID, text) {
+            viewModelScope.launch { speaker.speak(text, s.answerLanguage, settings.settings.first().speechRate.rate, SPEAK_ID) }
         }
-        viewModelScope.launch { speaker.speak(text, s.answerLanguage, settings.settings.first().speechRate.rate, SPEAK_ID) }
     }
 
     /** Dismisses the banner, whichever message it shows (AI error or speech notice). */

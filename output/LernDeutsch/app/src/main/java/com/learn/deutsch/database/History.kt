@@ -48,6 +48,23 @@ interface HistoryDao {
     @Insert
     suspend fun insert(entry: HistoryEntry): Long
 
+    /** The saved entry for this exact text (ignoring surrounding spaces and ASCII case), if any. */
+    @Query("SELECT * FROM history WHERE sourceLang = :source AND TRIM(original) = :original COLLATE NOCASE LIMIT 1")
+    suspend fun findSame(source: Language, original: String): HistoryEntry?
+
+    /**
+     * One-time cleanup of copies saved before duplicates were prevented: per text keeps one entry,
+     * a favourite if there is one, otherwise the newest.
+     */
+    @Query(
+        """DELETE FROM history WHERE id NOT IN (
+             SELECT (SELECT h2.id FROM history h2
+                     WHERE h2.sourceLang = h.sourceLang AND TRIM(h2.original) = TRIM(h.original) COLLATE NOCASE
+                     ORDER BY h2.favorite DESC, h2.timestamp DESC LIMIT 1)
+             FROM history h)"""
+    )
+    suspend fun removeDuplicates()
+
     @Query("UPDATE history SET original = :original, english = :english, german = :german, nepali = :nepali, timestamp = :timestamp WHERE id = :id")
     suspend fun updateTexts(id: Long, original: String, english: String, german: String, nepali: String, timestamp: Long)
 
@@ -61,8 +78,9 @@ interface HistoryDao {
     suspend fun deleteAll()
 }
 
-/** Schema version 1. When [HistoryEntry] changes, bump the version and add a Migration. */
-@Database(entities = [HistoryEntry::class], version = 1, exportSchema = false)
+/** Schema version 2 (v2 added [VocabCard]). When an entity changes, bump the version and add a Migration. */
+@Database(entities = [HistoryEntry::class, VocabCard::class], version = 2, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun historyDao(): HistoryDao
+    abstract fun vocabDao(): VocabDao
 }

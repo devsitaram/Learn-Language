@@ -1,0 +1,328 @@
+package com.learn.deutsch.presentation.game
+
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.learn.deutsch.R
+import com.learn.deutsch.presentation.components.AppTextField
+import com.learn.deutsch.presentation.components.rememberMicPermissionGate
+import com.learn.deutsch.ui.theme.LernDeutschTheme
+
+@Composable
+fun GameRoute(vm: GameViewModel) {
+    val state by vm.state.collectAsStateWithLifecycle()
+    val speech by vm.speechState.collectAsStateWithLifecycle()
+    val withMic = rememberMicPermissionGate()
+    GameScreen(
+        state = state,
+        listening = speech.listening != null,
+        onMode = vm::setMode,
+        onAnswer = vm::answer,
+        onNext = vm::next,
+        onRestart = vm::restart,
+        onSpeak = { vm.speak(it) },
+        onMic = { withMic { vm.toggleMic() } },
+        onHeard = vm::setHeard,
+    )
+}
+
+/** Mini language games, 10 rounds per session. Random mix picks a different game each round. */
+@Composable
+fun GameScreen(
+    state: GameUiState,
+    listening: Boolean,
+    onMode: (GameType?) -> Unit,
+    onAnswer: (Boolean) -> Unit,
+    onNext: () -> Unit,
+    onRestart: () -> Unit,
+    onSpeak: (String) -> Unit,
+    onMic: () -> Unit,
+    onHeard: (String) -> Unit,
+) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(state.mode == null, onClick = { onMode(null) }, label = { Text(stringResource(R.string.game_random)) })
+            GameType.entries.forEach { t ->
+                FilterChip(state.mode == t, onClick = { onMode(t) }, label = { Text(stringResource(t.labelRes)) })
+            }
+        }
+        if (state.finished) {
+            Results(state, onRestart)
+            return@Column
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.game_progress, state.roundNo, ROUNDS_PER_GAME, state.score),
+                Modifier.weight(1f),
+                style = MaterialTheme.typography.labelLarge,
+            )
+            if (state.streak > 1) Text(stringResource(R.string.game_streak, state.streak), style = MaterialTheme.typography.labelLarge)
+        }
+        Text(
+            stringResource(state.round.type.labelRes),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        val answered = state.correct != null
+        when (val r = state.round) {
+            is Round.Choice -> ChoiceRound(r, answered, onAnswer, onSpeak)
+            is Round.Say -> SayRound(r, state.heard, answered, listening, onAnswer, onMic, onHeard)
+            is Round.Match -> MatchRound(r, answered, onAnswer)
+            is Round.Sentence -> SentenceRound(r, answered, onAnswer)
+        }
+        state.correct?.let { correct ->
+            Text(
+                if (correct) stringResource(R.string.game_correct) else stringResource(R.string.game_wrong, state.round.answer),
+                style = MaterialTheme.typography.titleMedium,
+                color = if (correct) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                modifier = Modifier.testTag("game_feedback"),
+            )
+            Button(onClick = onNext, modifier = Modifier.fillMaxWidth().testTag("game_next"), shape = MaterialTheme.shapes.small) {
+                Text(stringResource(if (state.roundNo >= ROUNDS_PER_GAME) R.string.game_results else R.string.game_next))
+            }
+        }
+    }
+}
+
+@Composable
+private fun Hint(text: Int) = Text(stringResource(text), color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+@Composable
+private fun BigEmoji(emoji: String) =
+    Text(emoji, Modifier.fillMaxWidth(), fontSize = 72.sp, textAlign = TextAlign.Center)
+
+/** Der/Die/Das, Picture and Listen: tap one option; the right one turns primary, a wrong pick red. */
+@Composable
+private fun ChoiceRound(r: Round.Choice, answered: Boolean, onAnswer: (Boolean) -> Unit, onSpeak: (String) -> Unit) {
+    var picked by remember(r) { mutableStateOf<String?>(null) }
+    Hint(
+        when (r.type) {
+            GameType.ARTICLE -> R.string.game_article_hint
+            GameType.LISTEN -> R.string.game_listen_hint
+            else -> R.string.game_picture_hint
+        }
+    )
+    if (r.spoken != null) {
+        FilledTonalButton(onClick = { onSpeak(r.spoken) }, modifier = Modifier.fillMaxWidth().testTag("game_play")) {
+            Icon(Icons.AutoMirrored.Filled.VolumeUp, null)
+            Text(stringResource(R.string.action_listen), Modifier.padding(start = 8.dp))
+        }
+    } else {
+        BigEmoji(r.emoji)
+    }
+    if (r.prompt.isNotBlank()) {
+        Text(r.prompt, Modifier.fillMaxWidth(), style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
+    }
+    r.options.chunked(2).forEach { row ->
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            row.forEach { option ->
+                val colors = MaterialTheme.colorScheme
+                val container = when {
+                    answered && option == r.answer -> colors.primary
+                    answered && option == picked -> colors.error
+                    else -> Color.Transparent
+                }
+                OutlinedButton(
+                    onClick = {
+                        picked = option
+                        onAnswer(option == r.answer)
+                    },
+                    enabled = !answered,
+                    modifier = Modifier.weight(1f).testTag("game_option"),
+                    shape = MaterialTheme.shapes.small,
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = container,
+                        disabledContainerColor = container,
+                        disabledContentColor = if (container == Color.Transparent) colors.onSurfaceVariant else colors.surface,
+                    ),
+                ) { Text(option) }
+            }
+        }
+    }
+}
+
+/** Say it: picture + English; type the German word or say it with the microphone, then Check. */
+@Composable
+private fun SayRound(
+    r: Round.Say,
+    heard: String,
+    answered: Boolean,
+    listening: Boolean,
+    onAnswer: (Boolean) -> Unit,
+    onMic: () -> Unit,
+    onHeard: (String) -> Unit,
+) {
+    Hint(R.string.game_say_hint)
+    BigEmoji(r.noun.emoji)
+    Text(r.noun.english, Modifier.fillMaxWidth(), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+    AppTextField(
+        value = heard,
+        onValueChange = onHeard,
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth().testTag("game_say_input"),
+        placeholder = { Text(stringResource(R.string.game_say_placeholder)) },
+        trailingIcon = {
+            IconButton(onClick = onMic, enabled = !answered) {
+                if (listening) Icon(Icons.Default.Stop, stringResource(R.string.cd_stop_listening), tint = MaterialTheme.colorScheme.error)
+                else Icon(Icons.Default.Mic, stringResource(R.string.cd_mic, stringResource(R.string.lang_german)))
+            }
+        },
+    )
+    Button(
+        onClick = { onAnswer(isSaidCorrectly(heard, r.noun)) },
+        enabled = !answered && heard.isNotBlank(),
+        modifier = Modifier.fillMaxWidth().testTag("game_check"),
+        shape = MaterialTheme.shapes.small,
+    ) { Text(stringResource(R.string.game_check)) }
+}
+
+/** Word Match: tap a German word, then its meaning. Done when all pairs match; perfect = no mistakes. */
+@Composable
+private fun MatchRound(r: Round.Match, answered: Boolean, onAnswer: (Boolean) -> Unit) {
+    var selected by remember(r) { mutableStateOf<Noun?>(null) }
+    val matched = remember(r) { mutableStateListOf<Noun>() }
+    var mistakes by remember(r) { mutableIntStateOf(0) }
+    Hint(R.string.game_match_hint)
+    r.pairs.zip(r.english).forEach { (noun, english) ->
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val germanDone = noun in matched
+            MatchButton(noun.word, done = germanDone, selected = selected == noun, enabled = !answered && !germanDone) {
+                selected = noun
+            }
+            val englishDone = matched.any { it.english == english }
+            MatchButton(english, done = englishDone, selected = false, enabled = !answered && !englishDone && selected != null) {
+                val pick = selected ?: return@MatchButton
+                if (pick.english == english) matched += pick else mistakes++
+                selected = null
+                if (matched.size == r.pairs.size) onAnswer(mistakes == 0)
+            }
+        }
+    }
+}
+
+@Composable
+private fun androidx.compose.foundation.layout.RowScope.MatchButton(
+    text: String,
+    done: Boolean,
+    selected: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val container = when {
+        done -> colors.primaryContainer
+        selected -> colors.secondary
+        else -> Color.Transparent
+    }
+    OutlinedButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.weight(1f).testTag("game_match"),
+        shape = MaterialTheme.shapes.small,
+        colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = container,
+            contentColor = if (selected) colors.onSecondary else colors.onSurface,
+            disabledContainerColor = container,
+            disabledContentColor = if (done) colors.onPrimaryContainer else colors.onSurfaceVariant,
+        ),
+    ) { Text(text) }
+}
+
+/** Sentence Builder: tap words to append them; tap a placed word to take it back. */
+@Composable
+private fun SentenceRound(r: Round.Sentence, answered: Boolean, onAnswer: (Boolean) -> Unit) {
+    val placed = remember(r) { mutableStateListOf<Int>() } // indexes into r.words (words can repeat)
+    Hint(R.string.game_sentence_hint)
+    Text(r.english, style = MaterialTheme.typography.titleMedium)
+    Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
+        FlowRow(Modifier.padding(8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            placed.toList().forEach { i ->
+                Button(onClick = { placed -= i }, enabled = !answered, shape = MaterialTheme.shapes.small) { Text(r.words[i]) }
+            }
+            if (placed.isEmpty()) Text("…", Modifier.padding(12.dp))
+        }
+    }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        r.words.indices.filter { it !in placed }.forEach { i ->
+            OutlinedButton(
+                onClick = {
+                    placed += i
+                    if (placed.size == r.words.size) onAnswer(placed.joinToString(" ") { r.words[it] } == r.german)
+                },
+                enabled = !answered,
+                shape = MaterialTheme.shapes.small,
+                modifier = Modifier.testTag("game_word"),
+            ) { Text(r.words[i]) }
+        }
+    }
+}
+
+@Composable
+private fun Results(state: GameUiState, onRestart: () -> Unit) {
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("🎉", fontSize = 64.sp)
+        Text(
+            stringResource(R.string.game_done, state.score, ROUNDS_PER_GAME),
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Text(stringResource(R.string.game_best_streak, state.bestStreak))
+        Button(onClick = onRestart, shape = MaterialTheme.shapes.small, modifier = Modifier.testTag("game_again")) {
+            Text(stringResource(R.string.game_play_again))
+        }
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun GameScreenPreview() = LernDeutschTheme {
+    Surface {
+        GameScreen(
+            state = GameUiState(round = Round.Choice(GameType.ARTICLE, "Apfel", "🍎", null, listOf("der", "die", "das"), "der"), streak = 3),
+            listening = false,
+            onMode = {}, onAnswer = {}, onNext = {}, onRestart = {}, onSpeak = {}, onMic = {}, onHeard = {},
+        )
+    }
+}

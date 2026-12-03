@@ -168,6 +168,20 @@ class TranslateViewModelTest {
     }
 
     @Test
+    fun sameTextTranslatedAgainIsNotSavedTwice() = runVm {
+        vm.onTextChanged(ENGLISH, "Good morning, how are you?")
+        advanceUntilIdle()
+        dao.toggleFavorite(dao.rows.value.single().id)
+        vm.clear(ENGLISH)
+        advanceUntilIdle()
+        // A new session with the same sentence (e.g. the example chip tapped again).
+        vm.onTextChanged(ENGLISH, "Good morning, how are you?")
+        advanceUntilIdle()
+        val row = dao.rows.value.single()
+        assertTrue("the ★ is kept", row.favorite)
+    }
+
+    @Test
     fun loadFromHistoryFillsAllFieldsWithoutTranslating() = runVm {
         dao.insert(com.learn.deutsch.database.HistoryEntry(original = "x", sourceLang = GERMAN, english = "e", german = "x", nepali = "n", timestamp = 0))
         vm.load(dao.rows.value.single())

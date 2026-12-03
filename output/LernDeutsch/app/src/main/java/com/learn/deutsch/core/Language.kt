@@ -33,7 +33,7 @@ enum class Language(val tag: String, @StringRes val nameRes: Int, val flag: Stri
  * Like [runCatching], but rethrows coroutine cancellation.
  *
  * A plain `catch (e: Exception)` would also swallow [kotlinx.coroutines.CancellationException],
- * which keeps a cancelled (outdated) translation running and lets it overwrite a newer result.
+ * which keeps a canceled (outdated) translation running and lets it overwrite a newer result.
  */
 inline fun <T> catchingNonCancel(block: () -> T): Result<T> = try {
     Result.success(block())

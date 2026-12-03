@@ -34,7 +34,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Forum
-import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.Wifi
@@ -47,6 +47,7 @@ import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffo
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldDefaults
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -65,10 +66,19 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.learn.deutsch.core.AppLocale
 import com.learn.deutsch.data.SettingsRepository
+import com.learn.deutsch.presentation.components.LocalPlayback
+import com.learn.deutsch.presentation.components.LocalSpokenWord
+import com.learn.deutsch.presentation.components.Playback
+import com.learn.deutsch.speech.SpeechInput
+import com.learn.deutsch.presentation.components.SpokenWord
+import com.learn.deutsch.tts.Speaker
 import com.learn.deutsch.data.ThemeMode
 import com.learn.deutsch.presentation.assistant.AssistantRoute
 import com.learn.deutsch.presentation.conversation.ConversationRoute
-import com.learn.deutsch.presentation.history.HistoryRoute
+import com.learn.deutsch.presentation.vocabulary.VocabularyViewModel
+import com.learn.deutsch.presentation.vocabulary.WordsRoute
+import com.learn.deutsch.core.Language
+import android.widget.Toast
 import com.learn.deutsch.presentation.settings.SettingsRoute
 import com.learn.deutsch.presentation.translate.TranslateRoute
 import com.learn.deutsch.presentation.translate.TranslateViewModel
@@ -88,6 +98,21 @@ import javax.inject.Inject
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     @Inject lateinit var settings: SettingsRepository
+    @Inject lateinit var speaker: Speaker
+    @Inject lateinit var speechInput: SpeechInput
+
+    /** Reading is paused (its ▶ button continues it) and the microphone is stopped. */
+    private fun pauseVoice() {
+        speaker.pause()
+        speechInput.stop()
+    }
+
+    // App sent to the background or screen turned off. A rotation or language switch also stops
+    // the activity, but only to recreate it at once, so it keeps reading.
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) pauseVoice()
+    }
 
     // Settings → App language: every screen's text comes from this localized context.
     override fun attachBaseContext(newBase: Context) = super.attachBaseContext(AppLocale.wrap(newBase))
@@ -112,7 +137,16 @@ class MainActivity : ComponentActivity() {
                 enableEdgeToEdge(statusBarStyle = onPrimaryBars, navigationBarStyle = onPrimaryBars)
                 onDispose {}
             }
-            LernDeutschTheme(darkTheme = dark) { LinguaAiApp() }
+            // The word being read aloud, for the karaoke-style highlight on every screen.
+            val tts by speaker.state.collectAsStateWithLifecycle()
+            // While paused, the word it will continue from stays highlighted.
+            val spokenWord = (tts.speakingId ?: tts.pausedId)?.let { id -> tts.spokenRange?.let { SpokenWord(id, it) } }
+            LernDeutschTheme(darkTheme = dark) {
+                CompositionLocalProvider(
+                    LocalSpokenWord provides spokenWord,
+                    LocalPlayback provides Playback(tts.speakingId, tts.pausedId),
+                ) { LinguaAiApp(onLeaveTab = ::pauseVoice) }
+            }
         }
     }
 }
@@ -121,7 +155,7 @@ enum class Tab(@StringRes val labelRes: Int, val icon: ImageVector) {
     TRANSLATE(R.string.tab_translate, Icons.Default.Translate),
     CONVERSATION(R.string.tab_conversation, Icons.Default.Forum),
     ASSISTANT(R.string.tab_assistant, Icons.Default.AutoAwesome),
-    HISTORY(R.string.tab_history, Icons.Default.History),
+    WORDS(R.string.tab_words, Icons.AutoMirrored.Filled.MenuBook),
     SETTINGS(R.string.tab_settings, Icons.Default.Settings),
 }
 
@@ -130,7 +164,7 @@ enum class Tab(@StringRes val labelRes: Int, val icon: ImageVector) {
  * desktop windows (NavigationSuiteScaffold picks automatically from the window size).
  */
 @Composable
-fun LinguaAiApp() {
+fun LinguaAiApp(onLeaveTab: () -> Unit = {}) {
     var tab by rememberSaveable { mutableStateOf(Tab.TRANSLATE) }
     // Activity-scoped, so History can hand an entry over to the Translate screen.
     val translateVm: TranslateViewModel = hiltViewModel()
@@ -145,7 +179,7 @@ fun LinguaAiApp() {
                 .weight(1f)
                 .consumeWindowInsets(if (!isImeVisible) WindowInsets.navigationBars else WindowInsets(0, 0, 0, 0))
         ) {
-            AppScaffold(tab, onTab = { tab = it }, translateVm, isImeVisible)
+            AppScaffold(tab, onTab = { if (it != tab) onLeaveTab(); tab = it }, translateVm, isImeVisible)
         }
         // Primary-colored strip behind the system gesture / 3-button navigation area.
         // Hidden when IME is open so it does not add unwanted empty gap above the keyboard.
@@ -258,11 +292,19 @@ private fun rememberIsOnline(): Boolean {
 /** The screen for the selected [tab]. [onTab] switches tabs (History → Translate on reuse). */
 @Composable
 private fun TabContent(tab: Tab, translateVm: TranslateViewModel, onTab: (Tab) -> Unit) {
+    // Activity-scoped, so a word saved on Translate / AI Assistant finishes its AI lookup anywhere.
+    val vocabVm: VocabularyViewModel = hiltViewModel()
+    val context = LocalContext.current
+    val savedText = stringResource(R.string.vocab_saved)
+    val saveWord: (String, Language, String) -> Unit = { word, language, meaning ->
+        vocabVm.save(word, language, meaning)
+        Toast.makeText(context, savedText, Toast.LENGTH_SHORT).show()
+    }
     when (tab) {
-        Tab.TRANSLATE -> TranslateRoute(translateVm)
-        Tab.CONVERSATION -> ConversationRoute(hiltViewModel(), hiltViewModel())
-        Tab.ASSISTANT -> AssistantRoute(hiltViewModel())
-        Tab.HISTORY -> HistoryRoute(hiltViewModel()) { entry ->
+        Tab.TRANSLATE -> TranslateRoute(translateVm, saveWord)
+        Tab.CONVERSATION -> ConversationRoute(hiltViewModel(), hiltViewModel(), hiltViewModel(), hiltViewModel())
+        Tab.ASSISTANT -> AssistantRoute(hiltViewModel(), saveWord)
+        Tab.WORDS -> WordsRoute(vocabVm, hiltViewModel()) { entry ->
             translateVm.load(entry)
             onTab(Tab.TRANSLATE)
         }

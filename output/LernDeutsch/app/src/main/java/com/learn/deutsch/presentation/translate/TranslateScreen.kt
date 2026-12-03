@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.BookmarkAdd
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Mic
@@ -54,10 +54,12 @@ import com.learn.deutsch.presentation.components.clearTextIcon
 import com.learn.deutsch.presentation.components.label
 import com.learn.deutsch.presentation.components.rememberCopyToClipboard
 import com.learn.deutsch.presentation.components.rememberMicPermissionGate
+import com.learn.deutsch.presentation.components.SpeakIcon
+import com.learn.deutsch.presentation.components.spokenWordTransformation
 import com.learn.deutsch.ui.theme.LernDeutschTheme
 
 @Composable
-fun TranslateRoute(vm: TranslateViewModel) {
+fun TranslateRoute(vm: TranslateViewModel, onSaveWord: (String, Language, String) -> Unit = { _, _, _ -> }) {
     val state by vm.state.collectAsStateWithLifecycle()
     val speech by vm.speechState.collectAsStateWithLifecycle()
     val tts by vm.ttsState.collectAsStateWithLifecycle()
@@ -72,6 +74,11 @@ fun TranslateRoute(vm: TranslateViewModel) {
         onMic = { l -> withMic { vm.toggleMic(l) } },
         onSpeak = vm::toggleSpeak,
         onCopy = { l -> copy(state.texts.getValue(l)) },
+        // Meaning: the English text, or the German one for an English card.
+        onSave = { l ->
+            val meaning = if (l == Language.ENGLISH) Language.GERMAN else Language.ENGLISH
+            onSaveWord(state.texts.getValue(l), l, state.texts.getValue(meaning))
+        },
         onClear = vm::clear,
         onDismissMessage = vm::dismissMessages,
     )
@@ -93,6 +100,7 @@ fun TranslateScreen(
     onCopy: (Language) -> Unit,
     onClear: (Language) -> Unit,
     onDismissMessage: () -> Unit,
+    onSave: (Language) -> Unit = {},
 ) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         val wide = maxWidth >= 840.dp
@@ -143,6 +151,7 @@ fun TranslateScreen(
                         onMic = { onMic(lang) },
                         onSpeak = { onSpeak(lang) },
                         onCopy = { onCopy(lang) },
+                        onSave = { onSave(lang) },
                         onClear = { onClear(lang) },
                         onMoveTo = { target -> onTextChange(target, state.texts.getValue(lang)) },
                         modifier = m,
@@ -193,6 +202,7 @@ fun LanguageCard(
     onClear: () -> Unit,
     onMoveTo: (Language) -> Unit,
     modifier: Modifier = Modifier,
+    onSave: () -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
     val border = when {
@@ -261,7 +271,9 @@ fun LanguageCard(
                     "clear_${language.tag}",
                     onClear
                 ),
-                minLines = 3,
+                minLines = 2,
+                // While this card is read aloud, the word being spoken is highlighted.
+                visualTransformation = spokenWordTransformation(TranslateViewModel.speakId(language)),
                 // A little larger than body text: these are the sentences being learned.
                 textStyle = MaterialTheme.typography.bodyLarge.copy(
                     fontSize = 18.sp,
@@ -302,17 +314,12 @@ fun LanguageCard(
                     enabled = text.isNotBlank(),
                     modifier = Modifier.testTag("speak_${language.tag}")
                 ) {
-                    if (speaking) Icon(
-                        Icons.Default.Stop,
-                        stringResource(R.string.cd_stop_speaking),
-                        tint = colors.primary
-                    )
-                    else Icon(
-                        Icons.AutoMirrored.Filled.VolumeUp,
-                        stringResource(R.string.cd_listen_in, name)
-                    )
+                    SpeakIcon(TranslateViewModel.speakId(language), stringResource(R.string.cd_listen_in, name))
                 }
                 Spacer(Modifier.weight(1f))
+                IconButton(onClick = onSave, enabled = text.isNotBlank(), modifier = Modifier.testTag("save_${language.tag}")) {
+                    Icon(Icons.Default.BookmarkAdd, stringResource(R.string.vocab_save))
+                }
                 IconButton(onClick = onCopy, enabled = text.isNotBlank()) {
                     Icon(Icons.Default.ContentCopy, stringResource(R.string.cd_copy, name))
                 }

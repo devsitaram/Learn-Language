@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.learn.deutsch.R
 import com.learn.deutsch.ai.AiAssistant
-import com.learn.deutsch.ai.AiException
 import com.learn.deutsch.core.Language
 import com.learn.deutsch.core.UiText
 import com.learn.deutsch.core.catchingNonCancel
@@ -14,17 +13,17 @@ import com.learn.deutsch.network.ChatMessage
 import com.learn.deutsch.speech.SpeechInput
 import com.learn.deutsch.speech.SpeechListener
 import com.learn.deutsch.tts.Speaker
+import com.learn.deutsch.tts.toggle
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
-import kotlin.time.Duration.Companion.seconds
 
 data class AiChatMessage(
     val id: Long,
@@ -33,6 +32,11 @@ data class AiChatMessage(
     val language: Language,
     val translation: String = "",
     val correction: String = "",
+    /** Speaking Coach feedback on the user's previous turn (empty / null in Talk with AI). */
+    val better: String = "",
+    val pronunciationTips: List<String> = emptyList(),
+    val fluency: Int? = null,
+    val pronunciationScore: Int? = null,
     val loading: Boolean = false,
     val error: UiText? = null,
 )
@@ -45,11 +49,10 @@ data class AiConversationUiState(
     val listening: Boolean = false,
     val autoSpeak: Boolean = true,
     val sending: Boolean = false,
-    val cooldownSeconds: Int = 0,
 )
 
 @HiltViewModel
-class AiConversationViewModel @Inject constructor(
+open class AiConversationViewModel @Inject constructor(
     private val assistant: AiAssistant,
     private val speech: SpeechInput,
     private val speaker: Speaker,
@@ -60,9 +63,9 @@ class AiConversationViewModel @Inject constructor(
     val speechState = speech.state
     val ttsState = speaker.state
 
-    private var nextId = 0L
+    /** Speaking Coach mode: the AI also scores and corrects every spoken turn. */
+    protected open val coach = false
     private var requestJob: Job? = null
-    private var cooldownJob: Job? = null
 
     fun setPracticeLanguage(language: Language) = _state.update {
         it.copy(practiceLanguage = language, micLanguage = language)
@@ -72,30 +75,40 @@ class AiConversationViewModel @Inject constructor(
 
     fun setAutoSpeak(enabled: Boolean) = _state.update { it.copy(autoSpeak = enabled) }
 
+    /**
+     * Voice turn: listens until the user has been silent for a moment (1.5 s at Fast listening
+     * speed, 2 s at Normal and Slow; short pauses mid-sentence are fine), then sends everything
+     * that was said. Tapping stop sends what was heard so far; silence alone sends nothing.
+     */
     fun toggleListening() {
         val s = _state.value
         if (speech.state.value.listening != null && s.listening) {
+            val heard = s.partial
             speech.stop()
             _state.update { it.copy(listening = false, partial = "") }
+            send(heard)
             return
         }
-        if (s.sending || s.cooldownSeconds > 0) return
+        if (s.sending) return
         speaker.stop()
         speech.clearError()
         _state.update { it.copy(listening = true, partial = "") }
-        speech.start(s.micLanguage, object : SpeechListener {
-            override fun onPartial(text: String) = _state.update { it.copy(partial = text) }
-            override fun onFinal(text: String) {
-                _state.update { it.copy(listening = false, partial = "") }
-                send(text)
-            }
-        })
+        viewModelScope.launch {
+            val silenceMs = settings.settings.first().speechRate.silenceMs
+            speech.start(s.micLanguage, object : SpeechListener {
+                override fun onPartial(text: String) = _state.update { it.copy(partial = text) }
+                override fun onFinal(text: String) {
+                    _state.update { it.copy(listening = false, partial = "") }
+                    send(text)
+                }
+            }, silenceMs)
+        }
     }
 
     fun send(text: String) {
         val input = text.trim()
         val s = _state.value
-        if (input.isEmpty() || s.sending || s.cooldownSeconds > 0) return
+        if (input.isEmpty() || s.sending) return
 
         speaker.stop()
         val history = s.messages
@@ -103,12 +116,12 @@ class AiConversationViewModel @Inject constructor(
             .map { m -> ChatMessage(if (m.fromUser) "user" else "assistant", m.text) }
 
         val userMsg = AiChatMessage(
-            id = nextId++,
+            id = nextId(),
             fromUser = true,
             text = input,
             language = s.micLanguage,
         )
-        val aiMsgId = nextId++
+        val aiMsgId = nextId()
         val pendingAiMsg = AiChatMessage(
             id = aiMsgId,
             fromUser = false,
@@ -119,13 +132,17 @@ class AiConversationViewModel @Inject constructor(
         _state.update { it.copy(messages = it.messages + userMsg + pendingAiMsg, sending = true) }
 
         requestJob = viewModelScope.launch {
-            catchingNonCancel { assistant.converse(history, s.practiceLanguage, input) }
+            catchingNonCancel { assistant.converse(history, s.practiceLanguage, input, coach) }
                 .onSuccess { reply ->
                     updateMessage(aiMsgId) {
                         it.copy(
                             text = reply.reply,
                             translation = reply.translation,
                             correction = reply.correction,
+                            better = reply.better,
+                            pronunciationTips = reply.pronunciation.filter(String::isNotBlank),
+                            fluency = reply.fluency?.coerceIn(0, 100),
+                            pronunciationScore = reply.pronunciationScore?.coerceIn(0, 100),
                             loading = false,
                         )
                     }
@@ -142,10 +159,6 @@ class AiConversationViewModel @Inject constructor(
                     }
                 }
                 .onFailure { e ->
-                    val retrySeconds = (e as? AiException)?.retryAfterSeconds
-                    if (retrySeconds != null && retrySeconds > 0) {
-                        startCooldown(retrySeconds)
-                    }
                     updateMessage(aiMsgId) {
                         it.copy(
                             loading = false,
@@ -160,19 +173,17 @@ class AiConversationViewModel @Inject constructor(
     fun speak(message: AiChatMessage) {
         if (message.text.isBlank()) return
         val id = speakId(message)
-        if (speaker.state.value.speakingId == id) {
-            speaker.stop()
-            return
-        }
-        viewModelScope.launch {
-            speaker.speak(message.text, message.language, settings.settings.first().speechRate.rate, id)
+        speaker.toggle(id, message.text) {
+            viewModelScope.launch {
+                speaker.speak(message.text, message.language, settings.settings.first().speechRate.rate, id)
+            }
         }
     }
 
     /** Stops the microphone and speaker, which are shared with the interpreter tab, whoever started them. */
     fun stopActiveVoice() {
         speech.stop()
-        speaker.stop()
+        speaker.pause() // whichever tab was reading; its ▶ button continues it later
         _state.update { it.copy(listening = false, partial = "") }
     }
 
@@ -188,28 +199,31 @@ class AiConversationViewModel @Inject constructor(
         speaker.clearNotice()
     }
 
-    private fun startCooldown(seconds: Int) {
-        cooldownJob?.cancel()
-        cooldownJob = viewModelScope.launch {
-            for (remaining in seconds downTo 1) {
-                _state.update { it.copy(cooldownSeconds = remaining) }
-                delay(1.seconds)
-            }
-            _state.update { it.copy(cooldownSeconds = 0) }
-        }
-    }
-
     private fun updateMessage(id: Long, transform: (AiChatMessage) -> AiChatMessage) =
         _state.update { s -> s.copy(messages = s.messages.map { if (it.id == id) transform(it) else it }) }
 
     override fun onCleared() {
         requestJob?.cancel()
-        cooldownJob?.cancel()
         speech.stop()
         speaker.stop()
     }
 
     companion object {
         fun speakId(m: AiChatMessage) = "ai_chat:${m.id}"
+
+        /** Shared by Talk with AI and the Coach, so their read-aloud ids never collide. */
+        private val ids = AtomicLong()
+        private fun nextId() = ids.getAndIncrement()
     }
+}
+
+/** Speaking Coach: the same voice conversation, but every turn is corrected and scored. */
+@HiltViewModel
+class CoachViewModel @Inject constructor(
+    assistant: AiAssistant,
+    speech: SpeechInput,
+    speaker: Speaker,
+    settings: SettingsRepository,
+) : AiConversationViewModel(assistant, speech, speaker, settings) {
+    override val coach = true
 }

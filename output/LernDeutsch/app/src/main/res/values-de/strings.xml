@@ -11,7 +11,7 @@
     <string name="tab_translate">Übersetzen</string>
     <string name="tab_conversation">Gespräch</string>
     <string name="tab_assistant">KI-Assistent</string>
-    <string name="tab_history">Verlauf</string>
+    <string name="tab_words">Wörter</string>
     <string name="tab_settings">Einstellungen</string>
     <string name="status_online">Online</string>
     <string name="status_offline">Offline</string>
@@ -27,6 +27,10 @@
     <string name="action_dismiss">Schließen</string>
     <string name="action_stop">Stopp</string>
     <string name="action_listen">Anhören</string>
+    <string name="action_pause">Pause</string>
+    <string name="action_resume">Weiter</string>
+    <string name="action_close">Schließen</string>
+    <string name="action_done">Fertig</string>
     <string name="copied">Kopiert</string>
     <string name="mic_permission_needed">Für die Spracheingabe wird die Mikrofonberechtigung benötigt.</string>
     <string name="not_supported_on_device">Auf diesem Gerät nicht unterstützt.</string>
@@ -60,8 +64,6 @@
     <string name="error_mlkit_language">%1$s wird von der Offline-Übersetzung von ML Kit nicht unterstützt.</string>
     <string name="error_mlkit_pair">Offline-Übersetzung für %1$s → %2$s ist nicht verfügbar (ML Kit hat kein Nepali-Modell).</string>
     <string name="error_mlkit_model_missing">Offline-Modell nicht heruntergeladen. Lade es in den Einstellungen herunter.</string>
-    <string name="error_ai_rate_limit">Die kostenlose KI antwortet etwa alle 45 Sekunden. Bitte warte kurz und frag erneut.</string>
-    <string name="error_ai_rate_limit_seconds">Die kostenlose KI antwortet alle 45 Sekunden. Bitte warte %1$d Sekunden und versuche es erneut.</string>
     <string name="error_ai_failed">KI-Anfrage fehlgeschlagen.</string>
     <string name="error_ai_empty">Die KI hat eine leere Antwort geliefert.</string>
     <string name="error_ai_format">Die KI-Antwort hatte nicht das erwartete Format.</string>
@@ -102,15 +104,46 @@
 
     <!-- Conversation screen -->
     <string name="conversation_title">Gespräch</string>
-    <string name="conversation_tab_interpreter">Zu zweit</string>
     <string name="conversation_tab_ai">Mit KI sprechen</string>
-    <string name="conversation_auto_speak">Übersetzungen vorlesen</string>
-    <string name="conversation_empty">Wähle die beiden Sprachen. Dann tippt jede Person auf das Mikrofon ihrer eigenen Sprache und spricht. Die Worte werden in die andere Sprache übersetzt und vorgelesen.</string>
     <string name="conversation_listening">Hört zu (%1$s)… %2$s</string>
-    <string name="conversation_input">Oder eine Nachricht eingeben…</string>
-    <string name="conversation_send">Senden %1$s</string>
-    <string name="conversation_bubble_header">%1$s → %2$s</string>
-    <string name="cd_play_translation">Übersetzung abspielen</string>
+
+    <!-- Spiele -->
+    <string name="conversation_tab_game">Spiele</string>
+    <string name="game_random">🎲 Zufallsmix</string>
+    <string name="game_article">Der/Die/Das</string>
+    <string name="game_picture">Bild</string>
+    <string name="game_listen">Hören &amp; wählen</string>
+    <string name="game_say">Sag es</string>
+    <string name="game_match">Wörter zuordnen</string>
+    <string name="game_sentence">Satzbau</string>
+    <string name="game_article_hint">Welcher Artikel ist richtig?</string>
+    <string name="game_picture_hint">Was ist das auf Deutsch?</string>
+    <string name="game_listen_hint">Hör zu und wähle die Bedeutung.</string>
+    <string name="game_say_hint">Schreib es oder sag es auf Deutsch.</string>
+    <string name="game_say_placeholder">Deutsches Wort…</string>
+    <string name="game_match_hint">Tippe ein deutsches Wort, dann seine Bedeutung.</string>
+    <string name="game_sentence_hint">Tippe die Wörter in der richtigen Reihenfolge.</string>
+    <string name="game_check">Prüfen</string>
+    <string name="game_progress">Runde %1$d/%2$d · Punkte %3$d</string>
+    <string name="game_streak">🔥 %1$d in Folge</string>
+    <string name="game_correct">✓ Richtig!</string>
+    <string name="game_wrong">✗ Lösung: %1$s</string>
+    <string name="game_next">Weiter</string>
+    <string name="game_results">Ergebnis</string>
+    <string name="game_done">Punkte: %1$d / %2$d</string>
+    <string name="game_best_streak">Beste Serie: %1$d</string>
+    <string name="game_play_again">Nochmal spielen</string>
+
+    <!-- AI Stories -->
+    <string name="conversation_tab_story">KI-Vortrag</string>
+    <string name="story_intro">Tippe oder sag ein beliebiges Thema. Nach 2 Sekunden Pause erklärt die KI die echten Fakten wie eine kurze Dokumentation und liest sie vor.</string>
+    <string name="speech_language">Sprache des Vortrags</string>
+    <string name="story_topic_hint">Thema, z. B. Danphe</string>
+    <string name="story_background">Hintergrundmusik</string>
+    <string name="cd_play_story">Vorlesen</string>
+    <string name="story_image_credit">Foto: Wikipedia</string>
+    <string name="story_tap_word">Tipp: Tippe auf ein Wort, um dort anzuhalten, dann auf ▶ daneben, um weiterzulesen.</string>
+    <string name="story_recent">Zuletzt:</string>
 
     <!-- Talk with AI (voice conversation) -->
     <string name="ai_chat_practice_label">Üben:</string>
@@ -131,7 +164,6 @@
     <string name="assistant_translate_into">Übersetzen in</string>
     <string name="assistant_placeholder">z. B. Wie sagt man \"Ich gehe zur Arbeit\" auf Englisch?</string>
     <string name="assistant_ask">Fragen</string>
-    <string name="assistant_wait_seconds">Warten (%1$ds)</string>
     <string name="assistant_original">Original</string>
     <string name="assistant_pronunciation">Aussprache</string>
     <string name="assistant_grammar">Grammatik</string>
@@ -186,4 +218,51 @@
     <string name="settings_ai_api_key">API-Schlüssel (optional)</string>
     <string name="settings_privacy">Datenschutz</string>
     <string name="settings_privacy_text">Sprache wird von der Spracherkennung deines Geräts in Text umgewandelt. Gesprächsaudio und Gesprächsnachrichten werden nie gespeichert. Nur Text aus dem Übersetzen-Bildschirm wird auf diesem Gerät im Verlauf gespeichert.</string>
+
+    <!-- Sprechtrainer (Gespräch) -->
+    <string name="conversation_tab_coach">Coach</string>
+    <string name="coach_intro">Tippe auf das Mikrofon und sprich ganz natürlich auf %1$s. Nach jedem Satz bekommst du eine Antwort, Korrekturen, eine natürlichere Formulierung, Aussprache-Tipps und Punkte für Flüssigkeit und Aussprache. Die Punkte werden anhand dessen geschätzt, was die Spracherkennung deines Handys verstanden hat.</string>
+    <string name="coach_speak">Sprechen</string>
+    <string name="coach_hint">Tippen und deutlich auf %1$s sprechen</string>
+    <string name="coach_session">Sitzung</string>
+    <string name="coach_fluency">Flüssigkeit</string>
+    <string name="coach_pronunciation">Aussprache</string>
+    <string name="coach_better">Besser: %1$s</string>
+    <string name="coach_pronunciation_tip">🗣 %1$s</string>
+
+    <!-- Vokabeln &amp; Karteikarten (Wörter) -->
+    <string name="vocab_title">Vokabeln</string>
+    <string name="vocab_stats">Wörter: %1$d · Heute fällig: %2$d</string>
+    <string name="vocab_add">Wort hinzufügen</string>
+    <string name="vocab_save">In Vokabeln speichern</string>
+    <string name="vocab_saved">In Vokabeln gespeichert</string>
+    <plurals name="vocab_review">
+        <item quantity="one">%1$d Karte wiederholen</item>
+        <item quantity="other">%1$d Karten wiederholen</item>
+    </plurals>
+    <string name="vocab_all_done">Alles erledigt – nichts zu wiederholen</string>
+    <string name="vocab_reminder">Tägliche Erinnerung (19 Uhr)</string>
+    <string name="vocab_empty">Noch keine Wörter. Tippe auf das Lesezeichen in einer Übersetzen-Karte oder in einer Antwort des KI-Assistenten, oder auf +, um ein Wort hinzuzufügen.</string>
+    <string name="vocab_plural">Plural: %1$s</string>
+    <string name="vocab_pronunciation">Aussprache: %1$s</string>
+    <string name="vocab_word_hint">Wort oder Ausdruck</string>
+    <string name="vocab_ai_fills">Die KI ergänzt Bedeutung, Artikel, Plural, Aussprache und ein Beispiel.</string>
+    <string name="vocab_review_title">Wiederholen</string>
+    <plurals name="vocab_left">
+        <item quantity="one">noch %1$d Karte</item>
+        <item quantity="other">noch %1$d Karten</item>
+    </plurals>
+    <plurals name="vocab_session_done">
+        <item quantity="one">Fertig! Du hast %1$d Karte wiederholt.</item>
+        <item quantity="other">Fertig! Du hast %1$d Karten wiederholt.</item>
+    </plurals>
+    <string name="vocab_tap_to_reveal">Tippen, um die Antwort zu zeigen</string>
+    <string name="vocab_know">Weiß ich</string>
+    <string name="vocab_dont_know">Weiß ich nicht</string>
+    <string name="vocab_reminder_channel">Wiederholungs-Erinnerungen</string>
+    <string name="vocab_reminder_title">Zeit für deine Vokabeln</string>
+    <plurals name="vocab_reminder_text">
+        <item quantity="one">%1$d Karte wartet auf dich.</item>
+        <item quantity="other">%1$d Karten warten auf dich.</item>
+    </plurals>
 </resources>

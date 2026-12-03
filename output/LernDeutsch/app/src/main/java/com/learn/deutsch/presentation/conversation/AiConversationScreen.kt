@@ -13,7 +13,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Stop
@@ -21,14 +20,10 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -37,7 +32,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -56,9 +50,11 @@ import com.learn.deutsch.presentation.components.LanguagePicker
 import com.learn.deutsch.presentation.components.SmallSwitch
 import com.learn.deutsch.presentation.components.MessageBanner
 import com.learn.deutsch.presentation.components.MicLanguageChip
+import com.learn.deutsch.presentation.components.AppTextField
+import com.learn.deutsch.presentation.components.SpeakIcon
+import com.learn.deutsch.presentation.components.spokenText
 import com.learn.deutsch.presentation.components.TypingDots
 import com.learn.deutsch.presentation.components.clearTextIcon
-import com.learn.deutsch.presentation.components.label
 import com.learn.deutsch.presentation.components.rememberMicPermissionGate
 import com.learn.deutsch.ui.theme.LernDeutschTheme
 
@@ -73,7 +69,6 @@ fun AiConversationRoute(vm: AiConversationViewModel) {
     AiConversationScreen(
         state = state,
         isListening = isListening,
-        speakingId = tts.speakingId,
         message = speech.error ?: tts.notice,
         onPracticeLanguage = vm::setPracticeLanguage,
         onMicLanguage = vm::setMicLanguage,
@@ -90,7 +85,6 @@ fun AiConversationRoute(vm: AiConversationViewModel) {
 fun AiConversationScreen(
     state: AiConversationUiState,
     isListening: Boolean,
-    speakingId: String?,
     message: UiText?,
     onPracticeLanguage: (Language) -> Unit,
     onMicLanguage: (Language) -> Unit,
@@ -109,8 +103,9 @@ fun AiConversationScreen(
         stringResource(R.string.ai_chat_starter_de_3),
     )
 
-    LaunchedEffect(state.messages.size) {
-        if (state.messages.isNotEmpty()) listState.animateScrollToItem(state.messages.lastIndex)
+    // Re-run when the AI reply fills in (same size, new content); the huge offset clamps to the bottom.
+    LaunchedEffect(state.messages.lastOrNull()) {
+        if (state.messages.isNotEmpty()) listState.animateScrollToItem(state.messages.lastIndex, Int.MAX_VALUE)
     }
 
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -174,7 +169,7 @@ fun AiConversationScreen(
                             starters.forEach { starter ->
                                 SuggestionChip(
                                     onClick = { onSend(starter) },
-                                    enabled = !state.sending && state.cooldownSeconds <= 0,
+                                    enabled = !state.sending,
                                     label = { Text(starter) },
                                 )
                             }
@@ -184,7 +179,6 @@ fun AiConversationScreen(
                 items(state.messages, key = { it.id }) { m ->
                     AiChatBubble(
                         message = m,
-                        speaking = speakingId == AiConversationViewModel.speakId(m),
                         onSpeak = { onSpeak(m) },
                     )
                 }
@@ -210,10 +204,9 @@ fun AiConversationScreen(
                     selected = state.micLanguage,
                     onSelect = onMicLanguage,
                 )
-                val waiting = state.cooldownSeconds > 0
                 Button(
                     onClick = onMic,
-                    enabled = !state.sending && (!waiting || isListening),
+                    enabled = !state.sending,
                     modifier = Modifier
                         .weight(1f)
                         .testTag("ai_chat_mic"),
@@ -227,7 +220,6 @@ fun AiConversationScreen(
                     Text(
                         text = when {
                             isListening -> stringResource(R.string.ai_chat_stop_listening)
-                            waiting -> stringResource(R.string.assistant_wait_seconds, state.cooldownSeconds)
                             else -> stringResource(R.string.ai_chat_tap_to_speak, state.micLanguage.flag)
                         },
                         modifier = Modifier.padding(start = 6.dp),
@@ -240,7 +232,7 @@ fun AiConversationScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                OutlinedTextField(
+                AppTextField(
                     value = draft,
                     onValueChange = { draft = it },
                     modifier = Modifier
@@ -255,7 +247,7 @@ fun AiConversationScreen(
                         onSend(draft)
                         draft = ""
                     },
-                    enabled = draft.isNotBlank() && !state.sending && state.cooldownSeconds <= 0,
+                    enabled = draft.isNotBlank() && !state.sending,
                     modifier = Modifier.testTag("ai_chat_send"),
                 ) {
                     Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(R.string.ai_chat_send))
@@ -266,9 +258,8 @@ fun AiConversationScreen(
 }
 
 @Composable
-private fun AiChatBubble(
+internal fun AiChatBubble(
     message: AiChatMessage,
-    speaking: Boolean,
     onSpeak: () -> Unit,
 ) {
     val fromUser = message.fromUser
@@ -310,16 +301,12 @@ private fun AiChatBubble(
                     else -> {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                text = message.text,
+                                text = spokenText(message.text, AiConversationViewModel.speakId(message)),
                                 style = MaterialTheme.typography.titleMedium,
                                 modifier = Modifier.weight(1f, fill = false),
                             )
                             IconButton(onClick = onSpeak) {
-                                if (speaking) {
-                                    Icon(Icons.Default.Stop, stringResource(R.string.action_stop))
-                                } else {
-                                    Icon(Icons.AutoMirrored.Filled.VolumeUp, stringResource(R.string.action_listen))
-                                }
+                                SpeakIcon(AiConversationViewModel.speakId(message), stringResource(R.string.action_listen))
                             }
                         }
                         if (message.translation.isNotBlank()) {
@@ -337,11 +324,56 @@ private fun AiChatBubble(
                                 color = MaterialTheme.colorScheme.primary,
                             )
                         }
+                        CoachFeedback(message)
                     }
                 }
             }
         }
         if (!fromUser) Spacer(Modifier.weight(0.15f))
+    }
+}
+
+/** Speaking Coach part of a reply: scores, a more natural sentence and pronunciation tips. */
+@Composable
+private fun CoachFeedback(m: AiChatMessage) {
+    if (m.fluency != null || m.pronunciationScore != null) {
+        Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            m.fluency?.let { ScoreBadge(stringResource(R.string.coach_fluency), it) }
+            m.pronunciationScore?.let { ScoreBadge(stringResource(R.string.coach_pronunciation), it) }
+        }
+    }
+    if (m.better.isNotBlank()) {
+        Text(
+            stringResource(R.string.coach_better, m.better),
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.Medium,
+        )
+    }
+    m.pronunciationTips.forEach { tip ->
+        Text(
+            stringResource(R.string.coach_pronunciation_tip, tip),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
+        )
+    }
+}
+
+/** "Fluency 82": green-ish (primary) from 80, tertiary from 50, red below. */
+@Composable
+internal fun ScoreBadge(label: String, score: Int) {
+    val colors = MaterialTheme.colorScheme
+    val color = when {
+        score >= 80 -> colors.primary
+        score >= 50 -> colors.tertiary
+        else -> colors.error
+    }
+    // Surface picks the matching text color (onPrimary, onTertiary, onError).
+    Surface(shape = MaterialTheme.shapes.small, color = color) {
+        Text(
+            "$label $score",
+            Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+            style = MaterialTheme.typography.labelMedium,
+        )
     }
 }
 
@@ -364,7 +396,6 @@ private fun AiConversationScreenPreview() = LernDeutschTheme {
                 ),
             ),
             isListening = false,
-            speakingId = null,
             message = null,
             onPracticeLanguage = {},
             onMicLanguage = {},

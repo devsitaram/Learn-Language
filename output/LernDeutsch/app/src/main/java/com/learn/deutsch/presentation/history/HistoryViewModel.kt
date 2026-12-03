@@ -28,6 +28,11 @@ class HistoryViewModel @Inject constructor(private val dao: HistoryDao) : ViewMo
     val query = MutableStateFlow("")
     val favoritesOnly = MutableStateFlow(false)
 
+    init {
+        // Copies saved by older versions of the app; new saves never duplicate (TranslateViewModel).
+        viewModelScope.launch { runCatching { dao.removeDuplicates() } }
+    }
+
     val entries: StateFlow<List<HistoryEntry>?> = combine(query, favoritesOnly, ::Pair)
         .flatMapLatest { (q, fav) -> dao.search(q.trim(), fav) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)

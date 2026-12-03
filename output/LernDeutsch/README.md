@@ -1,16 +1,106 @@
 # LinguaAI – English · German · Nepali translator
 
-Type or speak in any of three fields (🇬🇧 English, 🇩🇪 German, 🇳🇵 Nepali). The other two fields update automatically. You can listen to every field, hold two-person voice conversations, and ask an AI tutor for grammar explanations.
+Type or speak in any of three fields (🇬🇧 English, 🇩🇪 German, 🇳🇵 Nepali). The other two fields update automatically. You can listen to every field, practise speaking with an AI tutor and coach, play language games, and ask an AI tutor for grammar explanations.
 
 ## Features
 
-| Screen | What it does |
+Navigation: bottom bar on phones, side rail on tablets/foldables/desktop. Tabs: **Translate · Conversation · AI Assistant · Words · Settings**.
+
+### App-wide
+
+| Feature | Details |
 |---|---|
-| **Translate** | Three editable cards. The field you edit is the source; the other two are translated after a 500 ms debounce. Outdated requests are cancelled. Each card has mic, speaker, copy and clear buttons, plus a loading indicator. Speech speed: Normal / Slow / Very slow. If you type in the wrong card (e.g. Devanagari in the English card), the app suggests moving the text. |
-| **Conversation** | Person A and Person B each pick a language (any pair of en/de/ne). Each person has a microphone; what they say is translated and spoken in the partner's language. Typed input works as a fallback. History is kept in memory only and can be cleared. |
-| **AI Assistant** | Ask in any of the three languages. Shows the translation, the original, grammar, word-by-word meaning, formal/informal forms, examples and pronunciation, and can speak the translation. |
-| **History** | Room database. Search, favourites, delete one or all, and tap an entry to load it back into Translate. |
-| **Settings** | Translation provider, proxy URL, offline fallback, ML Kit model downloads, voice availability and install, AI endpoint. |
+| Online / Offline badge | Top-right of every screen, live from the system network (only "online" when the connection is validated). |
+| Language dropdowns | Rectangular buttons. The closed button shows flag + code (`🇩🇪 DE ▾`); the open menu lists full names (`🇩🇪 German`). |
+| Read-aloud highlight | The word being spoken is highlighted (karaoke style) on every screen. ⏸ pauses, ▶ continues from the same word. |
+| Auto-pause | Switching tabs or sending the app to the background pauses reading and stops the microphone. Rotation does not. |
+| Tap outside to hide keyboard | Tapping empty space clears focus and closes the keyboard. On phones the bottom bar hides while typing. |
+| Mic permission | Asked the first time a mic button is tapped. |
+| Theme | System / Light / Dark (Settings). |
+| App language | English or Deutsch UI (Settings), applied immediately. |
+
+### 1. Translate
+
+- Three editable cards (EN, DE, NE). The card you edit is the **source**; the other two translate automatically after a 500 ms pause in typing. Outdated requests are cancelled.
+- Each card: 🎤 voice input, 🔊 listen, 🔖 save to Vocabulary, copy, clear (×), loading indicator, "Source" label.
+- **Wrong-card detection:** e.g. Devanagari typed in the English card shows "Looks like Nepali – move to Nepali".
+- **Examples:** one-tap example sentence per language.
+- **Provider chip** shows which engine translated: MyMemory (online), Google Cloud (proxy) or ML Kit (offline fallback).
+- Translations are saved to **History**.
+- Wide windows show the three cards side by side.
+
+### 2. Conversation (4 sub-tabs: Talk with AI · Coach · AI Speech · Games)
+
+**Games** (offline, built-in word list; 10 rounds per session, score and streak)
+- **🎲 Random mix** (default): a different game each round, never the same one twice in a row. Or pick one game:
+- **Der/Die/Das** – a noun and its picture; tap the right article.
+- **Picture** – an emoji picture; pick the German word from 4.
+- **Listen & choose** – the word is read aloud; pick its meaning from 4.
+- **Say it** – picture + English; type the German word or say it with the 🎤 (article optional, case/punctuation ignored).
+- **Word match** – 4 German words and 4 meanings; tap a word, then its meaning. Perfect = no wrong taps.
+- **Sentence builder** – tap shuffled words in the right order (tap a placed word to take it back).
+- After each answer: ✓ Correct! or ✗ with the right answer, then **Next**. At the end: score, best streak, **Play again**.
+
+**Talk with AI (voice tutor)**
+- **Practice:** pick the language to practise (`🇩🇪 DE ▾`); the mic language follows it, or set **Mic:** separately.
+- Tap the mic and speak; it sends after you stop talking (1.5 s silence at Fast listening speed, 2 s at Normal/Slow). Tap stop to send immediately.
+- AI replies include a translation and a **Tip** (correction of your sentence) when needed.
+- **Speak AI replies** toggle reads replies aloud automatically.
+- Starter phrases for a quick start; typed input also works.
+
+**Coach (real-time speaking coach)**
+- Speak only (big mic button). Pick the **Practice** language; you speak in it.
+- After each sentence the AI replies to keep the conversation going and gives feedback:
+  correction with a short explanation, **Better:** a more natural sentence, 🗣 pronunciation tips for words that were probably mispronounced, and **Fluency** / **Pronunciation** scores (0–100, colour-coded).
+- **Session** row shows the average scores so far.
+- Pronunciation is estimated from the speech recognizer's transcript (words it misheard). Android gives no phoneme-level audio scoring.
+
+**AI Speech (documentary stories)**
+- Type or say any topic; after a 2-second pause the AI explains the real facts like a short documentary and reads them aloud. Tapping a suggestion chip starts at once.
+- **Speech language** dropdown picks the story language; **Mic** picks the language you speak the topic in.
+- Shows a related **Wikipedia photo** (credited).
+- **Background music** toggle: ambient sound whose mood the AI picks for the topic; plays only while reading.
+- Tap any word to stop there, then ▶ next to it to continue.
+- **Recent:** your last 5 topics as chips.
+
+### 3. AI Assistant
+
+- Ask a question in any language and pick **Translate into** (`🇩🇪 DE ▾`).
+- Type, or use the 🎤 inside the field (tap again to stop); **Mic:** dropdown sets the spoken language.
+- Sample questions (one per language) shown while the field is empty.
+- Answer card: translation (🔊 listen, 🔖 save), original, pronunciation, grammar, word-by-word meaning (🔖 save each word), formal / informal forms, examples.
+- **Ask** shows a skeleton card while waiting; **Cancel** stops the request.
+- **Pull down to refresh** re-asks the same question — shows only the pull spinner (no skeleton) and keeps the old answer visible until the new one arrives.
+
+### 4. Words (2 sub-tabs)
+
+**Vocabulary & flashcards**
+- Save words with 🔖 on Translate cards and AI Assistant answers, or **+** to add one by hand (pick the language).
+- After saving, the AI fills in meaning, article (der/die/das), plural, pronunciation and an example. If the AI is busy (free rate limit), the card keeps what it has.
+- Header: number of words and cards due today; **Review N cards** button.
+- Strength grid: one square per card, darker = better known.
+- **Flashcards:** word (with article) + 🔊; tap the card to reveal meaning, plural, pronunciation and example; then **Know** / **Don't know**. Back arrow or system back ends the session.
+- **Spaced repetition (Leitner):** Know moves the card up a box and schedules it 1, 2, 4, 8, 16, 32, then 64 days later; Don't know resets it and it comes back at the end of the session.
+- **Daily review reminder (7 pm):** notification with the number of due cards (only when some are due). Asks for notification permission on Android 13+. Survives reboots.
+
+**History**
+- All Translate-screen translations, saved on the device (Room database).
+- Search, ★ favourites filter, delete one, **Delete all** (with confirmation).
+- Tap an entry to load it back into Translate.
+
+### 5. Settings
+
+| Section | Options |
+|---|---|
+| Appearance | System / Light / Dark. |
+| App language | `🇬🇧 EN` / `🇩🇪 DE` dropdown; the app restarts its screen in the new language. |
+| Listening speed | Normal / Fast / Slow — used by every read-aloud and by the AI voice chat's silence timeout. |
+| Translation provider | Free online (MyMemory, default) · Google Cloud via your proxy (+ proxy URL) · Offline only (ML Kit, EN↔DE only). |
+| Offline fallback | "Use offline model when online fails". |
+| Offline translation | Download / delete ML Kit models per language (Nepali not supported offline). |
+| Voices & speech | Speech-recognition availability, voice status per language, **Install voice data**, **TTS settings**, Refresh. |
+| AI Assistant | AI base URL, Model, optional API key. Empty = free Pollinations.ai default (≈1 answer / 45 s). |
+| Privacy | Speech is recognised on the device's recognizer; conversation audio/messages are never stored; only Translate text goes to History. |
 
 ## Architecture
 
@@ -28,9 +118,9 @@ translation/   TranslationProvider interface
 ai/            AiAssistant – OpenAI-compatible chat client, separate from translation
 speech/        SpeechInput interface + AndroidSpeechInput (SpeechRecognizer)
 tts/           Speaker interface + AndroidSpeaker (TextToSpeech), resolveVoice() fallback logic
-database/      Room entity/DAO/database for history
+database/      Room entities/DAOs: history, vocab (+ SRS scheduling, migration 1→2)
 di/            Hilt modules
-presentation/  translate · conversation · assistant · history · settings (ViewModel + Compose screen each)
+presentation/  translate · conversation (incl. coach) · assistant · vocabulary · history · settings (ViewModel + Compose screen each)
 backend/       worker.js – reference proxy (Cloudflare Worker)
 ```
 
@@ -57,7 +147,7 @@ When an online request fails and "Use offline model when online fails" is on, En
 
 Out of the box the AI Assistant uses **Pollinations.ai** (`https://text.pollinations.ai/openai`, model `openai`). It's an OpenAI-compatible endpoint that runs OpenAI GPT models with no account and no key.
 
-- **Limit:** about **1 answer every 45 seconds per IP address**. Going over returns HTTP 402, and the app shows "The free AI answers about once every 45 seconds…".
+- **Limit:** about **1 answer every 45 seconds per IP address**. The app has no countdown for this: a request over the limit simply fails with "AI request failed".
 - **Speed:** an answer usually takes 10–20 seconds.
 - **Privacy:** questions are sent to Pollinations.ai.
 - **Defaults:** set by `DEFAULT_AI_BASE_URL` / `DEFAULT_AI_MODEL` in `data/SettingsRepository.kt`. Clearing the AI fields in Settings switches back to them.
@@ -122,12 +212,15 @@ The unit tests cover:
 - source-language detection
 - TTS voice fallback
 - speech error messages
-- AI response parsing
+- AI response parsing (incl. coach scores and word details)
+- spaced-repetition scheduling
 - MyMemory exact-match selection and byte-limit chunking
 
 ## Known limits
 
 - MyMemory is a free development provider. Its quality varies and its quota is limited. Use the proxy in production.
 - The en/de part of `LanguageDetector` is a keyword heuristic. It is only used for the "move to field" suggestion.
-- Database migrations: schema version 1, no migrations yet.
+- Database: schema version 2 (v2 added `vocab`; history is kept on upgrade). Schemas are not exported, so migrations are written by hand.
+- Speaking Coach pronunciation scores are AI estimates from the recognizer transcript, not acoustic analysis.
+- The review reminder uses an inexact daily alarm, so it can arrive somewhat after 7 pm.
 - `assembleRelease` builds with R8 but **unsigned**. Add a `signingConfig` (or use Play App Signing) before distributing.

@@ -21,6 +21,7 @@ import com.learn.deutsch.tts.VoiceChoice
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
+import kotlin.time.Duration.Companion.milliseconds
 
 /** The example sentences from the spec, in all three languages. */
 val PHRASES: List<Map<Language, String>> = listOf(
@@ -43,7 +44,7 @@ class FakeProvider(
 
     override suspend fun translate(text: String, from: Language, to: Language): String {
         calls += Triple(text, from, to)
-        if (delayMs > 0) kotlinx.coroutines.delay(delayMs)
+        if (delayMs > 0) kotlinx.coroutines.delay(delayMs.milliseconds)
         failures.removeFirstOrNull()?.let { throw it }
         return PHRASES.firstOrNull { it[from] == text }?.get(to) ?: "[$to] $text"
     }
@@ -56,11 +57,17 @@ class FakeHistoryDao : HistoryDao {
         rows.map { list -> list.filter { (query.isEmpty() || query in it.original) && (!favoritesOnly || it.favorite) } }
     override suspend fun insert(entry: HistoryEntry): Long {
         val id = nextId++
-        rows.value = rows.value + entry.copy(id = id)
+        rows.value += entry.copy(id = id)
         return id
     }
     override suspend fun updateTexts(id: Long, original: String, english: String, german: String, nepali: String, timestamp: Long) {
         rows.value = rows.value.map { if (it.id == id) it.copy(original = original, english = english, german = german, nepali = nepali, timestamp = timestamp) else it }
+    }
+    override suspend fun findSame(source: Language, original: String) =
+        rows.value.firstOrNull { it.sourceLang == source && it.original.trim().equals(original, ignoreCase = true) }
+    override suspend fun removeDuplicates() {
+        rows.value = rows.value.groupBy { it.sourceLang to it.original.trim().lowercase() }
+            .map { (_, same) -> same.sortedWith(compareByDescending<HistoryEntry> { it.favorite }.thenByDescending { it.timestamp }).first() }
     }
     override suspend fun toggleFavorite(id: Long) { rows.value = rows.value.map { if (it.id == id) it.copy(favorite = !it.favorite) else it } }
     override suspend fun delete(id: Long) { rows.value = rows.value.filter { it.id != id } }
@@ -71,10 +78,21 @@ class FakeSpeech : SpeechInput {
     override val state = MutableStateFlow(SpeechState())
     override var isAvailable = true
     var listener: SpeechListener? = null
-    override fun start(language: Language, listener: SpeechListener) {
+    var lastSilenceMs: Long? = null
+    override fun start(
+        language: Language,
+        listener: SpeechListener,
+        silenceMs: Long?
+    ) {
         this.listener = listener
         state.value = SpeechState(listening = language)
+        this.lastSilenceMs = silenceMs
     }
+
+//    override fun start(language: Language, listener: SpeechListener, untilSilence: Boolean) {
+//        this.listener = listener
+//        state.value = SpeechState(listening = language)
+//    }
     override fun stop() { state.value = state.value.copy(listening = null) }
     override fun clearError() { state.value = state.value.copy(error = null) }
 }
@@ -82,11 +100,16 @@ class FakeSpeech : SpeechInput {
 class FakeSpeaker : Speaker {
     override val state = MutableStateFlow(TtsState(ready = true))
     val spoken = mutableListOf<Triple<String, Language, Float>>()
-    override fun speak(text: String, language: Language, rate: Float, id: String) {
-        spoken += Triple(text, language, rate)
-        state.value = state.value.copy(speakingId = id)
+    private var lastText = ""
+    override fun canResume(id: String, text: String) = state.value.pausedId == id && lastText == text
+    override fun speak(text: String, language: Language, rate: Float, id: String, from: Int) {
+        lastText = text
+        spoken += Triple(text.substring(from), language, rate)
+        state.value = state.value.copy(speakingId = id, pausedId = null)
     }
-    override fun stop() { state.value = state.value.copy(speakingId = null) }
+    override fun pause() { state.value = state.value.copy(speakingId = null, pausedId = state.value.speakingId) }
+    override fun resume() { state.value = state.value.copy(speakingId = state.value.pausedId, pausedId = null) }
+    override fun stop() { state.value = state.value.copy(speakingId = null, pausedId = null) }
     override fun clearNotice() { state.value = state.value.copy(notice = null) }
     override fun voiceStatus(): Map<Language, VoiceChoice> = emptyMap()
 }

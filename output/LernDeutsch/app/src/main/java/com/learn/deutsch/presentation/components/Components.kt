@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -94,6 +95,22 @@ fun TypingDots(modifier: Modifier = Modifier) {
 @Composable
 @ReadOnlyComposable
 fun Language.label(): String = "$flag ${stringResource(nameRes)}"
+
+/** Flag plus the code, e.g. "🇩🇪 DE": the compact form shown on a dropdown once selected. */
+val Language.short: String get() = "$flag ${tag.uppercase()}"
+
+/** Rectangular "text ▾" button that opens a dropdown; shared by every dropdown in the app. */
+@Composable
+fun DropdownButton(text: String, onClick: () -> Unit) {
+    OutlinedButton(
+        onClick = onClick,
+        shape = MaterialTheme.shapes.small,
+        contentPadding = PaddingValues(start = 12.dp, end = 4.dp),
+    ) {
+        Text(text)
+        Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+    }
+}
 
 /** Error / notice banner. It is hidden while [message] is null. */
 @Composable
@@ -196,10 +213,7 @@ fun clearTextIcon(
 fun MicLanguageChip(selected: Language, onSelect: (Language) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
-        OutlinedButton(onClick = { open = true }) {
-            Text(stringResource(R.string.ai_chat_mic_lang, selected.flag))
-            Icon(Icons.Default.ArrowDropDown, contentDescription = null)
-        }
+        DropdownButton(stringResource(R.string.ai_chat_mic_lang, selected.short)) { open = true }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             Language.entries.forEach { l ->
                 DropdownMenuItem(
@@ -230,10 +244,7 @@ fun LanguagePicker(
         Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Text(stringResource(R.string.assistant_translate_into))
             Box(modifier) {
-                OutlinedButton(onClick = { open = true }) {
-                    Text(selected.label())
-                    Icon(Icons.Default.ArrowDropDown, contentDescription = null)
-                }
+                DropdownButton(selected.short) { open = true }
                 DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
                     Language.entries.forEach { l ->
                         DropdownMenuItem(
@@ -245,10 +256,7 @@ fun LanguagePicker(
         }
     } else {
         Box(modifier) {
-            OutlinedButton(onClick = { open = true }) {
-                Text(selected.label())
-                Icon(Icons.Default.ArrowDropDown, contentDescription = null)
-            }
+            DropdownButton(selected.short) { open = true }
             DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
                 Language.entries.forEach { l ->
                     DropdownMenuItem(

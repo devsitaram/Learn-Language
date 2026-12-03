@@ -12,7 +12,7 @@
     <string name="tab_translate">Translate</string>
     <string name="tab_conversation">Conversation</string>
     <string name="tab_assistant">AI Assistant</string>
-    <string name="tab_history">History</string>
+    <string name="tab_words">Words</string>
     <string name="tab_settings">Settings</string>
     <string name="status_online">Online</string>
     <string name="status_offline">Offline</string>
@@ -28,6 +28,10 @@
     <string name="action_dismiss">Dismiss</string>
     <string name="action_stop">Stop</string>
     <string name="action_listen">Listen</string>
+    <string name="action_pause">Pause</string>
+    <string name="action_resume">Continue</string>
+    <string name="action_close">Close</string>
+    <string name="action_done">Done</string>
     <string name="copied">Copied</string>
     <string name="mic_permission_needed">Microphone permission is needed for voice input.</string>
     <string name="not_supported_on_device">Not supported on this device.</string>
@@ -61,8 +65,6 @@
     <string name="error_mlkit_language">%1$s is not supported by ML Kit offline translation.</string>
     <string name="error_mlkit_pair">Offline translation for %1$s → %2$s is not available (ML Kit has no Nepali model).</string>
     <string name="error_mlkit_model_missing">Offline model not downloaded. Download it in Settings.</string>
-    <string name="error_ai_rate_limit">The free AI answers about once every 45 seconds. Please wait a moment and ask again.</string>
-    <string name="error_ai_rate_limit_seconds">The free AI answers once every 45 seconds. Please wait %1$d seconds and try again.</string>
     <string name="error_ai_failed">AI request failed.</string>
     <string name="error_ai_empty">AI returned an empty response.</string>
     <string name="error_ai_format">AI response was not in the expected format.</string>
@@ -107,17 +109,46 @@
 
     <!-- Conversation screen -->
     <string name="conversation_title">Conversation</string>
-    <string name="conversation_tab_interpreter">Two-Person</string>
     <string name="conversation_tab_ai">Talk with AI</string>
-    <string name="conversation_auto_speak">Speak translations aloud</string>
-    <string name="conversation_empty">Pick the two languages, then each person taps the microphone of their own language and speaks. The words are translated into the other language and read aloud.</string>
     <string name="conversation_listening">Listening (%1$s)… %2$s</string>
-    <string name="conversation_input">Or type a message…</string>
-    <!-- Send button: "Send <flag of the sender's language>", e.g. "Send 🇬🇧" -->
-    <string name="conversation_send">Send %1$s</string>
-    <!-- Bubble header: "<from flag> → <to flag>" -->
-    <string name="conversation_bubble_header">%1$s → %2$s</string>
-    <string name="cd_play_translation">Play translation</string>
+
+    <!-- Games (Conversation tab) -->
+    <string name="conversation_tab_game">Games</string>
+    <string name="game_random">🎲 Random mix</string>
+    <string name="game_article">Der/Die/Das</string>
+    <string name="game_picture">Picture</string>
+    <string name="game_listen">Listen &amp; choose</string>
+    <string name="game_say">Say it</string>
+    <string name="game_match">Word match</string>
+    <string name="game_sentence">Sentence builder</string>
+    <string name="game_article_hint">Which article is right?</string>
+    <string name="game_picture_hint">What is this in German?</string>
+    <string name="game_listen_hint">Listen, then choose the meaning.</string>
+    <string name="game_say_hint">Type it or say it in German.</string>
+    <string name="game_say_placeholder">German word…</string>
+    <string name="game_match_hint">Tap a German word, then its meaning.</string>
+    <string name="game_sentence_hint">Tap the words in the right order.</string>
+    <string name="game_check">Check</string>
+    <string name="game_progress">Round %1$d/%2$d · Score %3$d</string>
+    <string name="game_streak">🔥 %1$d in a row</string>
+    <string name="game_correct">✓ Correct!</string>
+    <string name="game_wrong">✗ Answer: %1$s</string>
+    <string name="game_next">Next</string>
+    <string name="game_results">See result</string>
+    <string name="game_done">Score: %1$d / %2$d</string>
+    <string name="game_best_streak">Best streak: %1$d</string>
+    <string name="game_play_again">Play again</string>
+
+    <!-- AI Stories (Conversation tab): the AI explains a topic documentary-style and reads it aloud -->
+    <string name="conversation_tab_story">AI Speech</string>
+    <string name="story_intro">Type or say any topic. After a 2-second pause, the AI explains the real facts like a short documentary and reads them aloud.</string>
+    <string name="speech_language">Speech language</string>
+    <string name="story_topic_hint">Topic, e.g. Daphne</string>
+    <string name="story_background">Background music</string>
+    <string name="cd_play_story">Read it aloud</string>
+    <string name="story_image_credit">Photo: Wikipedia</string>
+    <string name="story_tap_word">Tip: tap a word to stop there, then ▶ next to it to continue.</string>
+    <string name="story_recent">Recent:</string>
 
     <!-- Talk with AI (voice conversation) -->
     <string name="ai_chat_practice_label">Practice:</string>
@@ -141,7 +172,6 @@
     <string name="assistant_translate_into">Translate into</string>
     <string name="assistant_placeholder">e.g. How do I say \"I am going to work\" in German?</string>
     <string name="assistant_ask">Ask</string>
-    <string name="assistant_wait_seconds">Wait (%1$ds)</string>
     <string name="assistant_original">Original</string>
     <string name="assistant_pronunciation">Pronunciation</string>
     <string name="assistant_grammar">Grammar</string>
@@ -204,4 +234,51 @@
     <string name="settings_ai_api_key">API Key (optional)</string>
     <string name="settings_privacy">Privacy</string>
     <string name="settings_privacy_text">Speech is converted to text by your device\'s recognizer. Conversation audio and conversation messages are never stored. Only Translate-screen text is saved to History on this device.</string>
+
+    <!-- Speaking Coach (Conversation tab) -->
+    <string name="conversation_tab_coach">Coach</string>
+    <string name="coach_intro">Tap the microphone and speak naturally in %1$s. After each sentence you get a reply, corrections, a more natural way to say it, pronunciation tips and fluency / pronunciation scores. Scores are estimated from what your phone\'s speech recognizer heard.</string>
+    <string name="coach_speak">Start speaking</string>
+    <string name="coach_hint">Tap and speak clearly in %1$s</string>
+    <string name="coach_session">Session</string>
+    <string name="coach_fluency">Fluency</string>
+    <string name="coach_pronunciation">Pronunciation</string>
+    <string name="coach_better">Better: %1$s</string>
+    <string name="coach_pronunciation_tip">🗣 %1$s</string>
+
+    <!-- Vocabulary & flashcards (Words tab) -->
+    <string name="vocab_title">Vocabulary</string>
+    <string name="vocab_stats">Words: %1$d · Due today: %2$d</string>
+    <string name="vocab_add">Add word</string>
+    <string name="vocab_save">Save to vocabulary</string>
+    <string name="vocab_saved">Saved to vocabulary</string>
+    <plurals name="vocab_review">
+        <item quantity="one">Review %1$d card</item>
+        <item quantity="other">Review %1$d cards</item>
+    </plurals>
+    <string name="vocab_all_done">All caught up – nothing to review</string>
+    <string name="vocab_reminder">Daily review reminder (7 pm)</string>
+    <string name="vocab_empty">No words yet. Tap the bookmark on a Translate card or in an AI Assistant answer, or tap + to add a word.</string>
+    <string name="vocab_plural">Plural: %1$s</string>
+    <string name="vocab_pronunciation">Say: %1$s</string>
+    <string name="vocab_word_hint">Word or phrase</string>
+    <string name="vocab_ai_fills">The AI adds meaning, article, plural, pronunciation and an example.</string>
+    <string name="vocab_review_title">Review</string>
+    <plurals name="vocab_left">
+        <item quantity="one">%1$d card left</item>
+        <item quantity="other">%1$d cards left</item>
+    </plurals>
+    <plurals name="vocab_session_done">
+        <item quantity="one">Done! You reviewed %1$d card.</item>
+        <item quantity="other">Done! You reviewed %1$d cards.</item>
+    </plurals>
+    <string name="vocab_tap_to_reveal">Tap to show the answer</string>
+    <string name="vocab_know">Know</string>
+    <string name="vocab_dont_know">Don\'t know</string>
+    <string name="vocab_reminder_channel">Review reminders</string>
+    <string name="vocab_reminder_title">Time for your vocabulary review</string>
+    <plurals name="vocab_reminder_text">
+        <item quantity="one">%1$d card is waiting for you.</item>
+        <item quantity="other">%1$d cards are waiting for you.</item>
+    </plurals>
 </resources>

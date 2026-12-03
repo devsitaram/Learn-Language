@@ -3,6 +3,8 @@ package com.learn.deutsch.speech
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
@@ -30,8 +32,15 @@ interface SpeechInput {
     val state: StateFlow<SpeechState>
     val isAvailable: Boolean
 
-    /** Must be called on the main thread after RECORD_AUDIO is granted. */
-    fun start(language: Language, listener: SpeechListener)
+    /**
+     * Must be called on the main thread after RECORD_AUDIO is granted.
+     *
+     * With [silenceMs] ("listen until silence"), short pauses don't end the input: listening goes
+     * on, the words are joined, and [SpeechListener.onFinal] comes only after [silenceMs] without
+     * speech. Nothing heard at all ends quietly, without an error and without onFinal. Without it,
+     * one sentence is recognized, ending at the recognizer's own pause.
+     */
+    fun start(language: Language, listener: SpeechListener, silenceMs: Long? = null)
     fun stop()
     fun clearError()
 }
@@ -63,10 +72,16 @@ class AndroidSpeechInput @Inject constructor(@ApplicationContext private val con
     private val _state = MutableStateFlow(SpeechState())
     override val state: StateFlow<SpeechState> = _state.asStateFlow()
     private var recognizer: SpeechRecognizer? = null
+    private val main = Handler(Looper.getMainLooper())
+
+    /** Pending "user went silent" check of an untilSilence session. */
+    private var silenceCheck: Runnable? = null
 
     override val isAvailable: Boolean get() = SpeechRecognizer.isRecognitionAvailable(context)
 
-    override fun start(language: Language, listener: SpeechListener) {
+    override fun start(language: Language, listener: SpeechListener, silenceMs: Long?) {
+        val untilSilence = silenceMs != null
+        val silence = silenceMs ?: 0L
         stop()
         if (!isAvailable) {
             _state.value = SpeechState(error = uiText(R.string.speech_unavailable))
@@ -74,40 +89,87 @@ class AndroidSpeechInput @Inject constructor(@ApplicationContext private val con
         }
         val r = SpeechRecognizer.createSpeechRecognizer(context)
         recognizer = r
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, language.locale.toLanguageTag())
+            .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+            // Hints only: many recognizers ignore them, which is why untilSilence also restarts.
+            .apply {
+                if (untilSilence) {
+                    putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, silence)
+                    putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, silence)
+                }
+            }
+
+        // untilSilence: text of the finished recognizer sessions, joined.
+        var heard = ""
+        fun withHeard(more: String) = listOf(heard, more).filter { it.isNotBlank() }.joinToString(" ")
+        fun complete() {
+            if (recognizer !== r) return // stopped or restarted meanwhile
+            val text = heard
+            finish(null)
+            if (text.isNotBlank()) listener.onFinal(text)
+        }
+        val check = Runnable { complete() }
+
         r.setRecognitionListener(object : RecognitionListener {
             // Bundles are declared nullable: some recognizer services pass null here.
             override fun onPartialResults(partialResults: Bundle?) {
-                partialResults?.firstResult()?.let(listener::onPartial)
+                val text = partialResults?.firstResult() ?: return
+                main.removeCallbacks(check) // still talking
+                listener.onPartial(if (untilSilence) withHeard(text) else text)
+            }
+
+            override fun onBeginningOfSpeech() {
+                main.removeCallbacks(check)
             }
 
             override fun onResults(results: Bundle?) {
-                results?.firstResult()?.let(listener::onFinal)
-                finish(null)
+                val text = results?.firstResult()
+                if (!untilSilence) {
+                    text?.let(listener::onFinal)
+                    finish(null)
+                    return
+                }
+                // The recognizer stopped at a short pause: keep listening, and complete only
+                // if no new speech starts within silenceMs.
+                if (text != null) heard = withHeard(text)
+                listener.onPartial(heard)
+                r.startListening(intent)
+                main.postDelayed(check, silence)
             }
 
-            override fun onError(error: Int) = finish(speechErrorMessage(error, language))
+            override fun onError(error: Int) {
+                main.removeCallbacks(check)
+                val silence = error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT
+                // untilSilence: silence (or a hiccup after some words) completes quietly; nothing
+                // heard at all just ends, without "Didn't catch that".
+                if (untilSilence && (silence || heard.isNotBlank())) complete()
+                else finish(speechErrorMessage(error, language))
+            }
+
             override fun onReadyForSpeech(params: Bundle?) {}
-            override fun onBeginningOfSpeech() {}
             override fun onRmsChanged(rmsdB: Float) {}
             override fun onBufferReceived(buffer: ByteArray?) {}
             override fun onEndOfSpeech() {}
             override fun onEvent(eventType: Int, params: Bundle?) {}
         })
-        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, language.locale.toLanguageTag())
-            .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+        silenceCheck = check
         _state.value = SpeechState(listening = language)
         r.startListening(intent)
     }
 
     private fun finish(error: UiText?) {
+        silenceCheck?.let(main::removeCallbacks)
+        silenceCheck = null
         recognizer?.destroy()
         recognizer = null
         _state.value = SpeechState(error = error)
     }
 
     override fun stop() {
+        silenceCheck?.let(main::removeCallbacks)
+        silenceCheck = null
         recognizer?.let {
             it.stopListening()
             it.destroy()

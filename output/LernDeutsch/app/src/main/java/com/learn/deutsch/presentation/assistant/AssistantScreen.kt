@@ -22,7 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.BookmarkAdd
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.Button
@@ -32,7 +32,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -59,28 +58,33 @@ import com.learn.deutsch.presentation.components.LanguagePicker
 import com.learn.deutsch.presentation.components.MessageBanner
 import com.learn.deutsch.presentation.components.MicLanguageChip
 import com.learn.deutsch.presentation.components.rememberMicPermissionGate
+import com.learn.deutsch.presentation.components.AppTextField
+import com.learn.deutsch.presentation.components.SpeakIcon
+import com.learn.deutsch.presentation.components.spokenText
+import androidx.compose.ui.text.buildAnnotatedString
 import com.learn.deutsch.presentation.components.clearTextIcon
 import com.learn.deutsch.ui.theme.LernDeutschTheme
 
 @Composable
-fun AssistantRoute(vm: AssistantViewModel) {
+fun AssistantRoute(vm: AssistantViewModel, onSaveWord: (String, Language, String) -> Unit = { _, _, _ -> }) {
     val state by vm.state.collectAsStateWithLifecycle()
     val tts by vm.ttsState.collectAsStateWithLifecycle()
     val speech by vm.speechState.collectAsStateWithLifecycle()
     val withMic = rememberMicPermissionGate()
     AssistantScreen(
         state = state,
-        speaking = tts.speakingId == AssistantViewModel.SPEAK_ID,
         notice = speech.error ?: tts.notice,
         listening = speech.listening != null,
         onMic = { withMic { vm.toggleMic() } },
         onMicLanguage = vm::setMicLanguage,
         onQuestion = vm::setQuestion,
         onTarget = vm::setTarget,
-        onAsk = vm::ask,
+        onAsk = { vm.ask() },
+        onRefresh = { vm.ask(refresh = true) },
         onCancel = vm::cancel,
         onSpeak = vm::speakTranslation,
         onDismissMessage = vm::dismissMessages,
+        onSave = { word, meaning -> onSaveWord(word, state.answerLanguage, meaning) },
     )
 }
 
@@ -91,7 +95,6 @@ fun AssistantRoute(vm: AssistantViewModel) {
 @Composable
 fun AssistantScreen(
     state: AssistantUiState,
-    speaking: Boolean,
     notice: UiText?,
     listening: Boolean = false,
     onMic: () -> Unit = {},
@@ -99,9 +102,11 @@ fun AssistantScreen(
     onQuestion: (String) -> Unit,
     onTarget: (Language) -> Unit,
     onAsk: () -> Unit,
+    onRefresh: () -> Unit = onAsk,
     onCancel: () -> Unit,
     onSpeak: () -> Unit,
     onDismissMessage: () -> Unit,
+    onSave: (word: String, meaning: String) -> Unit = { _, _ -> },
 ) {
     val samples = listOf(
         stringResource(R.string.assistant_sample_en),
@@ -109,8 +114,8 @@ fun AssistantScreen(
         stringResource(R.string.assistant_sample_ne),
     )
     PullToRefreshBox(
-        isRefreshing = state.loading,
-        onRefresh = onAsk,
+        isRefreshing = state.loading && state.refreshing,
+        onRefresh = onRefresh,
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter,
     ) {
@@ -131,10 +136,9 @@ fun AssistantScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             LanguagePicker(selected = state.target, onSelect = onTarget, isAssistant = true)
-            OutlinedTextField(
+            AppTextField(
                 value = state.question,
                 onValueChange = onQuestion,
-                minLines = 1,
                 maxLines = 6,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -178,30 +182,25 @@ fun AssistantScreen(
                 } else {
                     Button(
                         onClick = onAsk,
-                        enabled = state.question.isNotBlank() && state.cooldownSeconds <= 0,
+                        enabled = state.question.isNotBlank(),
                         modifier = Modifier.testTag("assistant_ask")
                     ) {
-                        Text(
-                            if (state.cooldownSeconds > 0)
-                                stringResource(R.string.assistant_wait_seconds, state.cooldownSeconds)
-                            else
-                                stringResource(R.string.assistant_ask)
-                        )
+                        Text(stringResource(R.string.assistant_ask))
                     }
                 }
             }
             MessageBanner(state.error ?: notice, onDismissMessage)
-            if (state.loading) {
+            if (state.loading && !state.refreshing) {
                 AssistantSkeletonCard()
             } else {
-                state.answer?.let { AnswerCard(it, state.answerLanguage, speaking, onSpeak) }
+                state.answer?.let { AnswerCard(it, state.answerLanguage, onSpeak, onSave) }
             }
         }
     }
 }
 
 @Composable
-private fun AnswerCard(a: AiAnswer, language: Language, speaking: Boolean, onSpeak: () -> Unit) {
+private fun AnswerCard(a: AiAnswer, language: Language, onSpeak: () -> Unit, onSave: (String, String) -> Unit) {
     Card(
         Modifier
             .fillMaxWidth()
@@ -209,32 +208,44 @@ private fun AnswerCard(a: AiAnswer, language: Language, speaking: Boolean, onSpe
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                // Only the translation is spoken; the flag in front is kept out of the highlight.
+                val spoken = spokenText(a.translation, AssistantViewModel.SPEAK_ID)
                 Text(
-                    "${language.flag} ${a.translation}",
+                    buildAnnotatedString { append("${language.flag} "); append(spoken) },
                     style = MaterialTheme.typography.headlineSmall,
                     modifier = Modifier.weight(1f)
                 )
                 IconButton(onClick = onSpeak) {
-                    if (speaking) Icon(Icons.Default.Stop, stringResource(R.string.action_stop))
-                    else Icon(
-                        Icons.AutoMirrored.Filled.VolumeUp,
-                        stringResource(R.string.action_listen)
-                    )
+                    SpeakIcon(AssistantViewModel.SPEAK_ID, stringResource(R.string.action_listen))
+                }
+                IconButton(onClick = { onSave(a.translation, a.original) }, enabled = a.translation.isNotBlank()) {
+                    Icon(Icons.Default.BookmarkAdd, stringResource(R.string.vocab_save))
                 }
             }
             Section(R.string.assistant_original, a.original)
             Section(R.string.assistant_pronunciation, a.pronunciation)
             Section(R.string.assistant_grammar, a.grammar)
-            Section(
-                R.string.assistant_word_by_word,
-                body = a.wordByWord.map {
-                    stringResource(
-                        R.string.assistant_word_meaning,
-                        it.word,
-                        it.meaning
-                    )
-                }.joinToString("\n"),
-            )
+            // Word by word, each with its own save button.
+            if (a.wordByWord.isNotEmpty()) {
+                HorizontalDivider()
+                Text(
+                    stringResource(R.string.assistant_word_by_word),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                a.wordByWord.forEach { w ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            stringResource(R.string.assistant_word_meaning, w.word, w.meaning),
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.weight(1f),
+                        )
+                        IconButton(onClick = { onSave(w.word, w.meaning) }, modifier = Modifier.size(36.dp)) {
+                            Icon(Icons.Default.BookmarkAdd, stringResource(R.string.vocab_save), Modifier.size(20.dp))
+                        }
+                    }
+                }
+            }
             Section(R.string.assistant_formal, a.formal)
             Section(R.string.assistant_informal, a.informal)
             Section(
@@ -277,7 +288,6 @@ private fun AssistantScreenPreview() = LernDeutschTheme {
                     pronunciation = "ikh GAY-uh tsoor AR-bite",
                 ),
             ),
-            speaking = false,
             notice = null,
             onQuestion = {},
             onTarget = {},

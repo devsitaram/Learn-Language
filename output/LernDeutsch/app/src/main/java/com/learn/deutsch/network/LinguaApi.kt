@@ -77,13 +77,17 @@ data class ProxyTranslateRequest(val q: String, val source: String, val target: 
 @Serializable
 data class ProxyTranslateResponse(val translatedText: String)
 
-/** OpenAI-compatible chat request. `response_format` asks the model for a pure JSON reply. */
+/**
+ * OpenAI-compatible chat request. `response_format` asks the model for a pure JSON reply; null
+ * leaves it out for plain-text replies (providers such as Groq reject JSON mode unless the prompt
+ * asks for JSON).
+ */
 @Serializable
 data class ChatRequest(
     val model: String,
     val messages: List<ChatMessage>,
     val temperature: Double = 0.3,
-    @SerialName("response_format") val responseFormat: ResponseFormat = ResponseFormat(),
+    @SerialName("response_format") val responseFormat: ResponseFormat? = ResponseFormat(),
 )
 
 @Serializable

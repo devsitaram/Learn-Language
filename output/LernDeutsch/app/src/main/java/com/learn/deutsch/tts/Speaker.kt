@@ -18,18 +18,48 @@ import javax.inject.Singleton
 
 /**
  * Text-to-speech state. [speakingId] identifies the UI element being read aloud, so it can be
- * highlighted; [notice] is a message for the user, e.g. that a fallback voice is used.
+ * highlighted; [spokenRange] is the word being spoken right now, as character positions in that
+ * text (Android 8+, when the voice engine reports it). [pausedId] is the text paused by
+ * [Speaker.pause]; [spokenRange] then keeps the word it will continue from. [notice] is a message
+ * for the user, e.g. that a fallback voice is used.
  */
-data class TtsState(val ready: Boolean = false, val speakingId: String? = null, val notice: UiText? = null)
+data class TtsState(
+    val ready: Boolean = false,
+    val speakingId: String? = null,
+    val spokenRange: IntRange? = null,
+    val pausedId: String? = null,
+    val notice: UiText? = null,
+)
 
 interface Speaker {
     val state: StateFlow<TtsState>
-    fun speak(text: String, language: Language, rate: Float, id: String)
+
+    /** Reads [text] aloud, starting at character [from] (e.g. a word the user tapped). */
+    fun speak(text: String, language: Language, rate: Float, id: String, from: Int = 0)
+
+    /** Pauses the text being read; [resume] continues from the word it had reached. */
+    fun pause()
+    fun resume()
+
+    /** True when [text] under [id] is paused, unchanged since, so [resume] would continue it. */
+    fun canResume(id: String, text: String): Boolean
+
+    /** Stops reading and forgets any paused text. */
     fun stop()
     fun clearNotice()
 
     /** Voice availability per language, shown in Settings. */
     fun voiceStatus(): Map<Language, VoiceChoice>
+}
+
+/**
+ * A read-aloud button for [id] showing [text]: pauses it while it is spoken, resumes it when
+ * paused, else [start]s it. A paused text that was edited since starts over instead.
+ */
+fun Speaker.toggle(id: String, text: String, start: () -> Unit) = when {
+    state.value.speakingId == id -> pause()
+    canResume(id, text) -> resume()
+    else -> start()
 }
 
 sealed interface VoiceChoice {
@@ -70,6 +100,10 @@ class AndroidSpeaker @Inject constructor(@ApplicationContext context: Context) :
     override val state: StateFlow<TtsState> = _state.asStateFlow()
     private var pending: (() -> Unit)? = null
 
+    /** The text being read, or paused; [from] is where the engine's part of it starts. */
+    private data class Utterance(val text: String, val language: Language, val rate: Float, val id: String, val from: Int)
+    @Volatile private var current: Utterance? = null
+
     /** True when the device has no usable TTS engine; every speak() then explains that again. */
     private var engineMissing = false
 
@@ -89,6 +123,13 @@ class AndroidSpeaker @Inject constructor(@ApplicationContext context: Context) :
             override fun onDone(utteranceId: String?) = clearIfCurrent(utteranceId)
             override fun onStop(utteranceId: String?, interrupted: Boolean) = clearIfCurrent(utteranceId)
 
+            /** Android 8+: the engine is about to speak text[start, end). Never called on older versions. */
+            override fun onRangeStart(utteranceId: String?, start: Int, end: Int, frame: Int) {
+                // The engine counts from the start of the part it was given; the UI wants the full text.
+                val from = current?.takeIf { it.id == utteranceId }?.from ?: 0
+                _state.update { if (it.speakingId == utteranceId) it.copy(spokenRange = from + start until from + end) else it }
+            }
+
             override fun onError(utteranceId: String?, errorCode: Int) {
                 clearIfCurrent(utteranceId)
                 _state.update { it.copy(notice = uiText(R.string.tts_play_failed)) }
@@ -100,13 +141,15 @@ class AndroidSpeaker @Inject constructor(@ApplicationContext context: Context) :
         })
     }
 
-    private fun clearIfCurrent(id: String?) = _state.update { if (it.speakingId == id) it.copy(speakingId = null) else it }
+    private fun clearIfCurrent(id: String?) =
+        _state.update { if (it.speakingId == id) it.copy(speakingId = null, spokenRange = null) else it }
 
-    override fun speak(text: String, language: Language, rate: Float, id: String) {
-        if (text.isBlank()) return
+    override fun speak(text: String, language: Language, rate: Float, id: String, from: Int) {
+        val start = from.coerceIn(0, text.length)
+        if (text.substring(start).isBlank()) return
         if (!_state.value.ready) {
             if (engineMissing) _state.update { it.copy(notice = uiText(R.string.tts_no_engine)) }
-            else pending = { speak(text, language, rate, id) }
+            else pending = { speak(text, language, rate, id, start) }
             return
         }
         when (val voice = resolveVoice(language, tts::isLanguageAvailable)) {
@@ -121,18 +164,39 @@ class AndroidSpeaker @Inject constructor(@ApplicationContext context: Context) :
             is VoiceChoice.Native -> tts.language = voice.locale
         }
         tts.setSpeechRate(rate)
-        _state.update { it.copy(speakingId = id) }
+        current = Utterance(text, language, rate, id, start)
+        _state.update { it.copy(speakingId = id, spokenRange = null, pausedId = null) }
         // speak() rejects text above the engine limit and then sends no callback at all, which
         // would leave "Speaking…" stuck on screen. Cap the length, and reset the state on failure.
-        val result = tts.speak(text.take(TextToSpeech.getMaxSpeechInputLength()), TextToSpeech.QUEUE_FLUSH, null, id)
+        val part = text.substring(start).take(TextToSpeech.getMaxSpeechInputLength())
+        val result = tts.speak(part, TextToSpeech.QUEUE_FLUSH, null, id)
         if (result != TextToSpeech.SUCCESS) {
             _state.update { it.copy(speakingId = null, notice = uiText(R.string.tts_play_failed)) }
         }
     }
 
+    override fun pause() {
+        val u = current ?: return
+        val s = _state.value
+        if (s.speakingId != u.id) return
+        // Continue from the start of the word being spoken (or where this part began).
+        current = u.copy(from = s.spokenRange?.first ?: u.from)
+        _state.update { it.copy(speakingId = null, pausedId = u.id) } // spokenRange stays: shows where it stopped
+        tts.stop()
+    }
+
+    override fun resume() {
+        val u = current ?: return
+        if (_state.value.pausedId == u.id) speak(u.text, u.language, u.rate, u.id, u.from)
+    }
+
+    override fun canResume(id: String, text: String) =
+        _state.value.pausedId == id && current?.let { it.id == id && it.text == text } == true
+
     override fun stop() {
         tts.stop()
-        _state.update { it.copy(speakingId = null) }
+        current = null
+        _state.update { it.copy(speakingId = null, spokenRange = null, pausedId = null) }
     }
 
     override fun clearNotice() = _state.update { it.copy(notice = null) }
