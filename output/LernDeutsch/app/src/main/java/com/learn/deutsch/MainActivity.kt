@@ -37,10 +37,15 @@ import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Translate
-import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.SnackbarVisuals
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
@@ -59,6 +64,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -66,20 +72,26 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.learn.deutsch.core.AppLocale
 import com.learn.deutsch.data.SettingsRepository
+import com.learn.deutsch.presentation.components.AppSnackbarMessage
+import com.learn.deutsch.presentation.components.AppSnackbarShower
+import com.learn.deutsch.presentation.components.LocalAppSnackbar
+import com.learn.deutsch.presentation.components.LocalOpenOfflineAi
 import com.learn.deutsch.presentation.components.LocalPlayback
 import com.learn.deutsch.presentation.components.LocalSpokenWord
 import com.learn.deutsch.presentation.components.Playback
+import com.learn.deutsch.presentation.components.SnackbarTone
+import com.learn.deutsch.presentation.components.rememberSnackbarDispatcher
 import com.learn.deutsch.speech.SpeechInput
 import com.learn.deutsch.presentation.components.SpokenWord
 import com.learn.deutsch.tts.Speaker
 import com.learn.deutsch.data.ThemeMode
-import com.learn.deutsch.presentation.assistant.AssistantRoute
+import com.learn.deutsch.presentation.assistant.AssistantTabsRoute
 import com.learn.deutsch.presentation.conversation.ConversationRoute
 import com.learn.deutsch.presentation.vocabulary.VocabularyViewModel
 import com.learn.deutsch.presentation.vocabulary.WordsRoute
 import com.learn.deutsch.core.Language
-import android.widget.Toast
 import com.learn.deutsch.presentation.settings.SettingsRoute
+import com.learn.deutsch.presentation.settings.SettingsViewModel
 import com.learn.deutsch.presentation.translate.TranslateRoute
 import com.learn.deutsch.presentation.translate.TranslateViewModel
 import com.learn.deutsch.ui.theme.CaptionText
@@ -168,6 +180,22 @@ fun LinguaAiApp(onLeaveTab: () -> Unit = {}) {
     var tab by rememberSaveable { mutableStateOf(Tab.TRANSLATE) }
     // Activity-scoped, so History can hand an entry over to the Translate screen.
     val translateVm: TranslateViewModel = hiltViewModel()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val showSnackbar = remember(snackbarHostState) {
+        AppSnackbarShower { msg ->
+            snackbarHostState.currentSnackbarData?.dismiss()
+            val result = snackbarHostState.showSnackbar(
+                AppSnackbarVisuals(
+                    message = msg.text,
+                    actionLabel = msg.actionLabel,
+                    withDismissAction = msg.actionLabel == null && msg.tone == SnackbarTone.ERROR,
+                    duration = msg.duration,
+                    tone = msg.tone,
+                )
+            )
+            if (result == SnackbarResult.ActionPerformed) msg.onAction?.invoke()
+        }
+    }
     val colors = MaterialTheme.colorScheme
     val isImeVisible = WindowInsets.isImeVisible
 
@@ -179,7 +207,20 @@ fun LinguaAiApp(onLeaveTab: () -> Unit = {}) {
                 .weight(1f)
                 .consumeWindowInsets(if (!isImeVisible) WindowInsets.navigationBars else WindowInsets(0, 0, 0, 0))
         ) {
-            AppScaffold(tab, onTab = { if (it != tab) onLeaveTab(); tab = it }, translateVm, isImeVisible)
+            val onTab: (Tab) -> Unit = { if (it != tab) onLeaveTab(); tab = it }
+            // Activity-scoped: the same instance the Settings tab uses.
+            val settingsVm: SettingsViewModel = hiltViewModel()
+            // "Download offline AI" on an AI error: Settings, with that section expanded and in view.
+            val openOfflineAi = {
+                settingsVm.focusOfflineAi.value = true
+                onTab(Tab.SETTINGS)
+            }
+            CompositionLocalProvider(
+                LocalOpenOfflineAi provides openOfflineAi,
+                LocalAppSnackbar provides showSnackbar,
+            ) {
+                AppScaffold(tab, onTab, translateVm, isImeVisible, snackbarHostState)
+            }
         }
         // Primary-colored strip behind the system gesture / 3-button navigation area.
         // Hidden when IME is open so it does not add unwanted empty gap above the keyboard.
@@ -200,6 +241,7 @@ private fun AppScaffold(
     onTab: (Tab) -> Unit,
     translateVm: TranslateViewModel,
     isImeVisible: Boolean,
+    snackbarHostState: SnackbarHostState,
 ) {
     val colors = MaterialTheme.colorScheme
     val adaptiveInfo = currentWindowAdaptiveInfoV2()
@@ -252,21 +294,52 @@ private fun AppScaffold(
                 TabContent(tab, translateVm, onTab)
                 // Top-right, level with each screen's title.
                 NetworkStatus(Modifier.align(Alignment.TopEnd).padding(top = 20.dp, end = 16.dp))
+                AppSnackbarHost(
+                    snackbarHostState,
+                    Modifier.align(Alignment.BottomCenter).padding(8.dp).testTag("app_snackbar"),
+                )
             }
         }
     }
 }
 
-/** "Online" / "Offline" badge, live from the system's default network. */
+private class AppSnackbarVisuals(
+    override val message: String,
+    override val actionLabel: String?,
+    override val withDismissAction: Boolean,
+    override val duration: SnackbarDuration,
+    val tone: SnackbarTone,
+) : SnackbarVisuals
+
+@Composable
+private fun AppSnackbarHost(hostState: SnackbarHostState, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    SnackbarHost(hostState = hostState, modifier = modifier) { data ->
+        val tone = (data.visuals as? AppSnackbarVisuals)?.tone ?: SnackbarTone.INFO
+        val (container, content, actionColor) = when (tone) {
+            SnackbarTone.ERROR -> Triple(colors.errorContainer, colors.onErrorContainer, colors.error)
+            SnackbarTone.SUCCESS -> Triple(colors.primaryContainer, colors.onPrimaryContainer, colors.primary)
+            SnackbarTone.INFO -> Triple(colors.inverseSurface, colors.inverseOnSurface, colors.inversePrimary)
+        }
+        Snackbar(
+            snackbarData = data,
+            containerColor = container,
+            contentColor = content,
+            actionColor = actionColor,
+            dismissActionContentColor = content,
+        )
+    }
+}
+
+/** "Offline" badge, shown only while there is no internet (live from the system's default network). */
 @Composable
 private fun NetworkStatus(modifier: Modifier = Modifier) {
-    val online = rememberIsOnline()
-    val color = if (online) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary
+    if (rememberIsOnline()) return
+    val color = MaterialTheme.colorScheme.primary
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        Icon(if (online) Icons.Default.Wifi else Icons.Default.WifiOff, null, Modifier.size(16.dp), tint = color)
+        Icon(Icons.Default.WifiOff, null, Modifier.size(16.dp), tint = color)
         Spacer(Modifier.width(4.dp))
-        Text(stringResource(if (online) R.string.status_online else R.string.status_offline),
-            style = MaterialTheme.typography.labelMedium, color = color)
+        Text(stringResource(R.string.status_offline), style = MaterialTheme.typography.labelMedium, color = color)
     }
 }
 
@@ -294,16 +367,16 @@ private fun rememberIsOnline(): Boolean {
 private fun TabContent(tab: Tab, translateVm: TranslateViewModel, onTab: (Tab) -> Unit) {
     // Activity-scoped, so a word saved on Translate / AI Assistant finishes its AI lookup anywhere.
     val vocabVm: VocabularyViewModel = hiltViewModel()
-    val context = LocalContext.current
+    val showSnackbar = rememberSnackbarDispatcher()
     val savedText = stringResource(R.string.vocab_saved)
     val saveWord: (String, Language, String) -> Unit = { word, language, meaning ->
         vocabVm.save(word, language, meaning)
-        Toast.makeText(context, savedText, Toast.LENGTH_SHORT).show()
+        showSnackbar(AppSnackbarMessage(savedText, SnackbarTone.SUCCESS))
     }
     when (tab) {
         Tab.TRANSLATE -> TranslateRoute(translateVm, saveWord)
-        Tab.CONVERSATION -> ConversationRoute(hiltViewModel(), hiltViewModel(), hiltViewModel(), hiltViewModel())
-        Tab.ASSISTANT -> AssistantRoute(hiltViewModel(), saveWord)
+        Tab.CONVERSATION -> ConversationRoute(hiltViewModel(), hiltViewModel(), hiltViewModel())
+        Tab.ASSISTANT -> AssistantTabsRoute(hiltViewModel(), hiltViewModel(), saveWord)
         Tab.WORDS -> WordsRoute(vocabVm, hiltViewModel()) { entry ->
             translateVm.load(entry)
             onTab(Tab.TRANSLATE)

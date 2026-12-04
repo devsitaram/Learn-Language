@@ -37,6 +37,8 @@ data class AiChatMessage(
     val pronunciationTips: List<String> = emptyList(),
     val fluency: Int? = null,
     val pronunciationScore: Int? = null,
+    /** Answered by the on-device model (no internet). */
+    val offline: Boolean = false,
     val loading: Boolean = false,
     val error: UiText? = null,
 )
@@ -132,8 +134,24 @@ open class AiConversationViewModel @Inject constructor(
         _state.update { it.copy(messages = it.messages + userMsg + pendingAiMsg, sending = true) }
 
         requestJob = viewModelScope.launch {
-            catchingNonCancel { assistant.converse(history, s.practiceLanguage, input, coach) }
+            // On-device model: the reply appears while it is written and is read aloud as soon as
+            // it is complete, instead of after the translation and tips are written too.
+            var spoken = false
+            var finished = false
+            val onReply = { text: String, complete: Boolean ->
+                viewModelScope.launch {
+                    if (finished) return@launch
+                    if (text.isNotBlank()) updateMessage(aiMsgId) { it.copy(text = text, loading = false) }
+                    if (complete && !spoken && _state.value.autoSpeak && text.isNotBlank()) {
+                        spoken = true
+                        speak(AiChatMessage(id = aiMsgId, fromUser = false, text = text, language = s.practiceLanguage))
+                    }
+                }
+                Unit
+            }
+            catchingNonCancel { assistant.converse(history, s.practiceLanguage, input, coach, onReply) }
                 .onSuccess { reply ->
+                    finished = true
                     updateMessage(aiMsgId) {
                         it.copy(
                             text = reply.reply,
@@ -143,11 +161,12 @@ open class AiConversationViewModel @Inject constructor(
                             pronunciationTips = reply.pronunciation.filter(String::isNotBlank),
                             fluency = reply.fluency?.coerceIn(0, 100),
                             pronunciationScore = reply.pronunciationScore?.coerceIn(0, 100),
+                            offline = reply.offline,
                             loading = false,
                         )
                     }
                     _state.update { it.copy(sending = false) }
-                    if (_state.value.autoSpeak && reply.reply.isNotBlank()) {
+                    if (!spoken && _state.value.autoSpeak && reply.reply.isNotBlank()) {
                         speak(
                             AiChatMessage(
                                 id = aiMsgId,
@@ -159,6 +178,7 @@ open class AiConversationViewModel @Inject constructor(
                     }
                 }
                 .onFailure { e ->
+                    finished = true
                     updateMessage(aiMsgId) {
                         it.copy(
                             loading = false,

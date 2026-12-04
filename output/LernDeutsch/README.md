@@ -1,6 +1,6 @@
 # LinguaAI – English · German · Nepali translator
 
-Type or speak in any of three fields (🇬🇧 English, 🇩🇪 German, 🇳🇵 Nepali). The other two fields update automatically. You can listen to every field, practise speaking with an AI tutor and coach, play language games, and ask an AI tutor for grammar explanations.
+Type or speak in any of three fields (🇬🇧 English, 🇩🇪 German, 🇳🇵 Nepali). The other two fields update automatically. You can listen to every field, practise speaking with an AI tutor and coach, play language quizzes, and ask an AI tutor for grammar explanations.
 
 ## Features
 
@@ -10,7 +10,7 @@ Navigation: bottom bar on phones, side rail on tablets/foldables/desktop. Tabs: 
 
 | Feature | Details |
 |---|---|
-| Online / Offline badge | Top-right of every screen, live from the system network (only "online" when the connection is validated). |
+| Offline badge | Top-right of every screen, shown only while there is no internet (live from the system network; a connection counts as online only when validated). Nothing is shown when online. |
 | Language dropdowns | Rectangular buttons. The closed button shows flag + code (`🇩🇪 DE ▾`); the open menu lists full names (`🇩🇪 German`). |
 | Read-aloud highlight | The word being spoken is highlighted (karaoke style) on every screen. ⏸ pauses, ▶ continues from the same word. |
 | Auto-pause | Switching tabs or sending the app to the background pauses reading and stops the microphone. Rotation does not. |
@@ -25,13 +25,14 @@ Navigation: bottom bar on phones, side rail on tablets/foldables/desktop. Tabs: 
 - Each card: 🎤 voice input, 🔊 listen, 🔖 save to Vocabulary, copy, clear (×), loading indicator, "Source" label.
 - **Wrong-card detection:** e.g. Devanagari typed in the English card shows "Looks like Nepali – move to Nepali".
 - **Examples:** one-tap example sentence per language.
-- **Provider chip** shows which engine translated: MyMemory (online), Google Cloud (proxy) or ML Kit (offline fallback).
+- **Provider chip** shows which engine translated: MyMemory (online), Google Cloud (proxy), ML Kit (offline fallback) or AI (last resort).
+- **Junk filter:** MyMemory mixes in crowd-sourced entries; some just copy the input back ("Ich bin müde" de→en = "Ich bin müde"). A result of 2+ words identical to the input is never shown as a translation (single words like "Hotel" may stay the same), and entries differing only by a final "."/"!"/"?" still count. If MyMemory has nothing usable, ML Kit (when downloaded) and then the free AI translate it instead.
 - Translations are saved to **History**.
 - Wide windows show the three cards side by side.
 
-### 2. Conversation (4 sub-tabs: Talk with AI · Coach · AI Speech · Games)
+### 2. Conversation (3 sub-tabs: Talk with AI · Coach · Quiz)
 
-**Games** (offline, built-in word list; 10 rounds per session, score and streak)
+**Quiz** (offline, built-in word list; 10 rounds per session, score and streak)
 - **🎲 Random mix** (default): a different game each round, never the same one twice in a row. Or pick one game:
 - **Der/Die/Das** – a noun and its picture; tap the right article.
 - **Picture** – an emoji picture; pick the German word from 4.
@@ -43,10 +44,13 @@ Navigation: bottom bar on phones, side rail on tablets/foldables/desktop. Tabs: 
 
 **Talk with AI (voice tutor)**
 - **Practice:** pick the language to practise (`🇩🇪 DE ▾`); the mic language follows it, or set **Mic:** separately.
-- Tap the mic and speak; it sends after you stop talking (1.5 s silence at Fast listening speed, 2 s at Normal/Slow). Tap stop to send immediately.
+- Tap the mic and speak; it sends after you stop talking (1 s silence at Very fast listening speed, 1.5 s at Fast, 2 s at Normal/Slow). Tap stop to send immediately.
 - AI replies include a translation and a **Tip** (correction of your sentence) when needed.
 - **Speak AI replies** toggle reads replies aloud automatically.
 - Starter phrases for a quick start; typed input also works.
+- **On-device fallback (all AI features):** with no internet, or when the online AI fails (server error, rate limit, timeout), the downloaded on-device model (Gemma 4 E2B via LiteRT-LM) answers instead, with the same prompts: AI Assistant, Talk with AI, Coach, AI Speech and Vocabulary word details. Chat replies are marked "Offline AI". Without the model and without internet, the app says where to download it; if only the online AI fails, its error is shown.
+- **Offline speed:** the GPU is used when the phone has OpenCL (otherwise the CPU; remembered in `files/litertlm_no_gpu`). The model is loaded and run once in the background as soon as the phone has no internet, so the first answer doesn't wait for it. A chat stays in the model's memory between turns (re-started every 8 turns), so only the new message is read. Talk with AI / Coach show the reply while it is written and read it aloud as soon as the reply sentence is complete. `LocalAi` logs load / read / write times (logcat tag `LocalAi`).
+- **Offline voice input:** without internet the mic uses Android's on-device speech recognizer (Android 12+). Its language pack is requested automatically the first time the mic is used with internet (Android 13+). If it's missing, the message says to use the mic once online.
 
 **Coach (real-time speaking coach)**
 - Speak only (big mic button). Pick the **Practice** language; you speak in it.
@@ -55,16 +59,18 @@ Navigation: bottom bar on phones, side rail on tablets/foldables/desktop. Tabs: 
 - **Session** row shows the average scores so far.
 - Pronunciation is estimated from the speech recognizer's transcript (words it misheard). Android gives no phoneme-level audio scoring.
 
+### 3. AI Assistant (2 sub-tabs: AI Assistant · AI Speech)
+
 **AI Speech (documentary stories)**
-- Type or say any topic; after a 2-second pause the AI explains the real facts like a short documentary and reads them aloud. Tapping a suggestion chip starts at once.
+- Type or say any topic or question; after a 2-second pause the AI explains the real facts like a short documentary and reads them aloud. Tapping a suggestion chip starts at once.
+- Uses the **LinguaAI knowledge-assistant prompt** (`ai/KnowledgePrompt.kt`): any subject, most important facts first, accuracy over confidence. The screen's own rules come last and win: the answer is plain spoken text (no headings/lists) in the Speech language, 150-350 words. No web search: answers about changing facts say up to when they apply.
 - **Speech language** dropdown picks the story language; **Mic** picks the language you speak the topic in.
-- Shows a related **Wikipedia photo** (credited).
+- **Photos** (up to 5, `network/TopicPhotos.kt`): first the photos of the topic's English Wikipedia article, then openly licensed photos from other sites found by Openverse (Flickr, Wikimedia Commons, museums...; free, no key, 1,000 searches/day per device), duplicates skipped. Under the collage: the sites used; in the full-screen viewer: each photo's full credit (creator · site · license). The first photo is right under the title; up to three more after the text as a collage (one large, two stacked, a photo-count badge when there are more). Tap any photo for a full-screen viewer: swipe left / right, "2 / 5" counter, ✕ or Back to close.
 - **Background music** toggle: ambient sound whose mood the AI picks for the topic; plays only while reading.
 - Tap any word to stop there, then ▶ next to it to continue.
 - **Recent:** your last 5 topics as chips.
 
-### 3. AI Assistant
-
+**AI Assistant**
 - Ask a question in any language and pick **Translate into** (`🇩🇪 DE ▾`).
 - Type, or use the 🎤 inside the field (tap again to stop); **Mic:** dropdown sets the spoken language.
 - Sample questions (one per language) shown while the field is empty.
@@ -94,9 +100,10 @@ Navigation: bottom bar on phones, side rail on tablets/foldables/desktop. Tabs: 
 |---|---|
 | Appearance | System / Light / Dark. |
 | App language | `🇬🇧 EN` / `🇩🇪 DE` dropdown; the app restarts its screen in the new language. |
-| Listening speed | Normal / Fast / Slow — used by every read-aloud and by the AI voice chat's silence timeout. |
+| Listening speed | Normal (1×) / Fast (1.5×) / Very fast (2×) / Slow (0.7×) — used by every read-aloud and by the AI voice chat's silence timeout. |
 | Translation provider | Free online (MyMemory, default) · Google Cloud via your proxy (+ proxy URL) · Offline only (ML Kit, EN↔DE only). |
 | Offline fallback | "Use offline model when online fails". |
+| Offline AI chat | Reached directly from the **Download offline AI** button that appears under the "No internet, and the offline AI is not ready yet" error (banner or chat bubble, on every AI screen): the app opens Settings with this section expanded and scrolled into view. The on-device fallback model for every AI feature (2.6 GB) downloads by itself in the background when the app is opened on Wi-Fi with at least 1 GB to spare; an interrupted download continues where it stopped. On mobile data, start it here. Progress, Cancel and Delete; after Cancel or Delete it is not downloaded again by itself. Stored in the app's files, never in the APK. |
 | Offline translation | Download / delete ML Kit models per language (Nepali not supported offline). |
 | Voices & speech | Speech-recognition availability, voice status per language, **Install voice data**, **TTS settings**, Refresh. |
 | AI Assistant | AI base URL, Model, optional API key. Empty = free Pollinations.ai default (≈1 answer / 45 s). |

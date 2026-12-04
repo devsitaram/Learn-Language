@@ -13,7 +13,6 @@
     <string name="tab_assistant">KI-Assistent</string>
     <string name="tab_words">Wörter</string>
     <string name="tab_settings">Einstellungen</string>
-    <string name="status_online">Online</string>
     <string name="status_offline">Offline</string>
     <string name="action_expand">Aufklappen</string>
     <string name="action_collapse">Zuklappen</string>
@@ -45,11 +44,13 @@
     <string name="rate_normal">Normal</string>
     <string name="rate_slow">Langsam</string>
     <string name="rate_fast">Schnell</string>
+    <string name="rate_very_fast">Sehr schnell</string>
 
     <!-- Provider chip on the Translate screen -->
     <string name="provider_label_my_memory">MyMemory (online)</string>
     <string name="provider_label_proxy">Google Cloud (Proxy)</string>
     <string name="provider_label_mlkit">ML Kit (offline)</string>
+    <string name="provider_label_ai">KI</string>
 
     <!-- Errors -->
     <string name="error_generic">Etwas ist schiefgelaufen. Bitte versuche es erneut.</string>
@@ -60,6 +61,7 @@
     <string name="error_mymemory_quota">Das kostenlose MyMemory-Kontingent ist für heute aufgebraucht. Richte in den Einstellungen einen Proxy ein.</string>
     <string name="error_mymemory_details">MyMemory-Fehler: %1$s</string>
     <string name="error_mymemory_status">MyMemory-Fehler (Status %1$d).</string>
+    <string name="error_no_translation">Für diesen Text wurde keine Übersetzung gefunden.</string>
     <string name="error_proxy_not_set">Proxy-URL nicht festgelegt. Öffne die Einstellungen oder wechsle zum kostenlosen Anbieter.</string>
     <string name="error_mlkit_language">%1$s wird von der Offline-Übersetzung von ML Kit nicht unterstützt.</string>
     <string name="error_mlkit_pair">Offline-Übersetzung für %1$s → %2$s ist nicht verfügbar (ML Kit hat kein Nepali-Modell).</string>
@@ -77,6 +79,7 @@
     <string name="speech_error_busy">Die Spracherkennung ist beschäftigt. Versuche es gleich noch einmal.</string>
     <string name="speech_error_audio">Audiofehler des Mikrofons.</string>
     <string name="speech_error_language">Spracherkennung für %1$s ist auf diesem Gerät nicht verfügbar. Installiere die Sprache in den Spracheingabe-Einstellungen deines Geräts oder tippe stattdessen.</string>
+    <string name="speech_error_offline">Die Offline-Spracheingabe für %1$s ist auf diesem Handy noch nicht bereit. Nutze das Mikrofon einmal mit Internet, damit Android sie herunterlädt, oder tippe stattdessen.</string>
     <string name="speech_error_generic">Spracherkennung fehlgeschlagen (Code %1$d).</string>
 
     <!-- Text-to-speech -->
@@ -108,7 +111,7 @@
     <string name="conversation_listening">Hört zu (%1$s)… %2$s</string>
 
     <!-- Spiele -->
-    <string name="conversation_tab_game">Spiele</string>
+    <string name="conversation_tab_game">Quiz</string>
     <string name="game_random">🎲 Zufallsmix</string>
     <string name="game_article">Der/Die/Das</string>
     <string name="game_picture">Bild</string>
@@ -138,10 +141,11 @@
     <string name="conversation_tab_story">KI-Vortrag</string>
     <string name="story_intro">Tippe oder sag ein beliebiges Thema. Nach 2 Sekunden Pause erklärt die KI die echten Fakten wie eine kurze Dokumentation und liest sie vor.</string>
     <string name="speech_language">Sprache des Vortrags</string>
-    <string name="story_topic_hint">Thema, z. B. Danphe</string>
+    <string name="speech">Thema</string>
     <string name="story_background">Hintergrundmusik</string>
     <string name="cd_play_story">Vorlesen</string>
-    <string name="story_image_credit">Foto: Wikipedia</string>
+    <string name="story_image_credit">Foto: %1$s</string>
+    <string name="story_image_sources">Fotos: %1$s · tippe auf ein Foto für die vollständige Quellenangabe</string>
     <string name="story_tap_word">Tipp: Tippe auf ein Wort, um dort anzuhalten, dann auf ▶ daneben, um weiterzulesen.</string>
     <string name="story_recent">Zuletzt:</string>
 
@@ -202,6 +206,14 @@
     <string name="settings_offline_download">Herunterladen</string>
     <string name="settings_model_ready">Offline-Modell für %1$s ist bereit.</string>
     <string name="settings_download_failed">Download fehlgeschlagen: %1$s</string>
+    <string name="offline_ai_title">Offline-KI-Chat</string>
+    <string name="offline_ai_hint">Ohne Internet, oder wenn die Online-KI ausfällt oder ausgelastet ist, antwortet ein Modell auf dem Gerät (Gemma 4 E2B): KI-Assistent, Mit KI sprechen, Coach, KI-Vortrag und Wortdetails. Es wird beim ersten Öffnen der App im WLAN automatisch heruntergeladen (2,6 GB); mit mobilen Daten hier starten. Seine Antworten sind langsamer und einfacher.</string>
+    <string name="offline_ai_download">Herunterladen (2,6 GB)</string>
+    <string name="offline_ai_downloading">Wird heruntergeladen… %1$d %%</string>
+    <string name="offline_ai_ready">Heruntergeladen · Löschen</string>
+    <string name="offline_ai_needed">Kein Internet und die Offline-KI ist noch nicht bereit. Sie lädt im WLAN automatisch herunter, oder starte sie in den Einstellungen.</string>
+    <string name="offline_ai_open">Offline-KI herunterladen</string>
+    <string name="offline_ai_label">Offline-KI</string>
     <string name="settings_voices">Stimmen &amp; Sprache</string>
     <string name="settings_speech_available">Spracherkennung: verfügbar</string>
     <string name="settings_speech_unavailable">Spracherkennung: auf diesem Gerät nicht verfügbar</string>

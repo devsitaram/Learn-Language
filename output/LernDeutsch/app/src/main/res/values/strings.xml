@@ -14,7 +14,6 @@
     <string name="tab_assistant">AI Assistant</string>
     <string name="tab_words">Words</string>
     <string name="tab_settings">Settings</string>
-    <string name="status_online">Online</string>
     <string name="status_offline">Offline</string>
     <string name="action_expand">Expand</string>
     <string name="action_collapse">Collapse</string>
@@ -46,11 +45,13 @@
     <string name="rate_normal">Normal</string>
     <string name="rate_slow">Slow</string>
     <string name="rate_fast">Fast</string>
+    <string name="rate_very_fast">Very fast</string>
 
     <!-- Provider chip on the Translate screen -->
     <string name="provider_label_my_memory">MyMemory (online)</string>
     <string name="provider_label_proxy">Google Cloud (proxy)</string>
     <string name="provider_label_mlkit">ML Kit (offline)</string>
+    <string name="provider_label_ai">AI</string>
 
     <!-- Errors -->
     <string name="error_generic">Something went wrong. Please try again.</string>
@@ -61,6 +62,7 @@
     <string name="error_mymemory_quota">Free MyMemory quota used up for today. Configure a proxy in Settings.</string>
     <string name="error_mymemory_details">MyMemory error: %1$s</string>
     <string name="error_mymemory_status">MyMemory error (status %1$d).</string>
+    <string name="error_no_translation">No translation found for this text.</string>
     <string name="error_proxy_not_set">Proxy URL not set. Open Settings or switch to the free provider.</string>
     <string name="error_mlkit_language">%1$s is not supported by ML Kit offline translation.</string>
     <string name="error_mlkit_pair">Offline translation for %1$s → %2$s is not available (ML Kit has no Nepali model).</string>
@@ -78,6 +80,7 @@
     <string name="speech_error_busy">Speech recognizer is busy. Try again in a moment.</string>
     <string name="speech_error_audio">Microphone audio error.</string>
     <string name="speech_error_language">%1$s speech recognition isn\'t available on this device. Install the language in your device\'s voice-typing settings, or type instead.</string>
+    <string name="speech_error_offline">Offline voice input for %1$s isn\'t ready on this phone yet. Use the microphone once with internet so Android downloads it, or type instead.</string>
     <string name="speech_error_generic">Speech recognition failed (code %1$d).</string>
 
     <!-- Text-to-speech -->
@@ -113,7 +116,7 @@
     <string name="conversation_listening">Listening (%1$s)… %2$s</string>
 
     <!-- Games (Conversation tab) -->
-    <string name="conversation_tab_game">Games</string>
+    <string name="conversation_tab_game">Quiz</string>
     <string name="game_random">🎲 Random mix</string>
     <string name="game_article">Der/Die/Das</string>
     <string name="game_picture">Picture</string>
@@ -143,10 +146,11 @@
     <string name="conversation_tab_story">AI Speech</string>
     <string name="story_intro">Type or say any topic. After a 2-second pause, the AI explains the real facts like a short documentary and reads them aloud.</string>
     <string name="speech_language">Speech language</string>
-    <string name="story_topic_hint">Topic, e.g. Daphne</string>
+    <string name="speech">Topic</string>
     <string name="story_background">Background music</string>
     <string name="cd_play_story">Read it aloud</string>
-    <string name="story_image_credit">Photo: Wikipedia</string>
+    <string name="story_image_credit">Photo: %1$s</string>
+    <string name="story_image_sources">Photos: %1$s · tap a photo for its full credit</string>
     <string name="story_tap_word">Tip: tap a word to stop there, then ▶ next to it to continue.</string>
     <string name="story_recent">Recent:</string>
 
@@ -162,9 +166,6 @@
     <string name="ai_chat_tutor">AI Tutor</string>
     <string name="ai_chat_tip">Tip: %1$s</string>
     <string name="ai_chat_mic_lang">Mic: %1$s</string>
-    <string name="ai_chat_starter_de_1" translatable="false">Hallo! Wie geht es dir?</string>
-    <string name="ai_chat_starter_de_2" translatable="false">Ich möchte einen Kaffee bestellen.</string>
-    <string name="ai_chat_starter_de_3" translatable="false">Kannst du mir beim Deutschlernen helfen?</string>
 
     <!-- AI assistant screen -->
     <string name="assistant_title">AI Language Assistant</string>
@@ -181,10 +182,6 @@
     <string name="assistant_examples">Examples</string>
     <string name="assistant_word_meaning">• %1$s – %2$s</string>
     <string name="assistant_bullet">• %1$s</string>
-    <!-- One sample question per language, each written in that language. -->
-    <string name="assistant_sample_en" translatable="false">How do I say \"I am going to work\" in German?</string>
-    <string name="assistant_sample_de" translatable="false">Wie sagt man \"Ich habe Hunger\" auf Nepali?</string>
-    <string name="assistant_sample_ne" translatable="false">\"म विद्यार्थी हुँ\" लाई अंग्रेजीमा कसरी भनिन्छ?</string>
 
     <!-- History screen -->
     <string name="history_title">History</string>
@@ -217,6 +214,14 @@
     <string name="settings_offline_download">Download</string>
     <string name="settings_model_ready">%1$s offline model ready.</string>
     <string name="settings_download_failed">Download failed: %1$s</string>
+    <string name="offline_ai_title">Offline AI chat</string>
+    <string name="offline_ai_hint">When there is no internet, or the online AI fails or is busy, an on-device model (Gemma 4 E2B) answers instead: AI Assistant, Talk with AI, Coach, AI Speech and word details. It downloads by itself (2.6 GB) the first time the app is opened on Wi-Fi; on mobile data, start it here. Its answers are slower and simpler.</string>
+    <string name="offline_ai_download">Download (2.6 GB)</string>
+    <string name="offline_ai_downloading">Downloading… %1$d%%</string>
+    <string name="offline_ai_ready">Downloaded · Delete</string>
+    <string name="offline_ai_needed">No internet, and the offline AI is not ready yet. It downloads by itself on Wi-Fi, or start it in Settings.</string>
+    <string name="offline_ai_open">Download offline AI</string>
+    <string name="offline_ai_label">Offline AI</string>
     <string name="settings_voices">Voices &amp; speech</string>
     <string name="settings_speech_available">Speech recognition: available</string>
     <string name="settings_speech_unavailable">Speech recognition: not available on this device</string>

@@ -11,7 +11,7 @@ import com.learn.deutsch.network.LinguaApi
 import com.learn.deutsch.network.MyMemoryResponse
 import com.learn.deutsch.network.ProxyTranslateRequest
 import com.learn.deutsch.network.ProxyTranslateResponse
-import com.learn.deutsch.network.WikiImages
+import com.learn.deutsch.network.TopicPhotos
 import com.learn.deutsch.presentation.conversation.StoryViewModel
 import com.learn.deutsch.presentation.conversation.StoryViewModel.Companion.AUTO_TELL_MS
 import kotlinx.coroutines.Dispatchers
@@ -53,7 +53,7 @@ class StoryViewModelTest {
         val json = AppModule.json()
         vm = StoryViewModel(
             AiAssistant(api, SettingsRepository(FakeDataStore()), json),
-            WikiImages(OkHttpClient(), json),
+            TopicPhotos(OkHttpClient(), json),
             FakeSpeech(),
             speaker,
             SettingsRepository(FakeDataStore()),

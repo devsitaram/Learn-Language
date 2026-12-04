@@ -3,7 +3,6 @@ package com.learn.deutsch.presentation.components
 import android.Manifest
 import android.content.ClipData
 import android.content.pm.PackageManager
-import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -18,6 +17,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,23 +25,28 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
@@ -112,48 +117,126 @@ fun DropdownButton(text: String, onClick: () -> Unit) {
     }
 }
 
-/** Error / notice banner. It is hidden while [message] is null. */
+/** Tone for app-wide Snackbars so errors and successes use distinct Material 3 colors. */
+enum class SnackbarTone { INFO, SUCCESS, ERROR }
+
+data class AppSnackbarMessage(
+    val text: String,
+    val tone: SnackbarTone = SnackbarTone.INFO,
+    val actionLabel: String? = null,
+    val duration: SnackbarDuration = SnackbarDuration.Short,
+    val onAction: (() -> Unit)? = null,
+)
+
+fun interface AppSnackbarShower {
+    suspend fun show(message: AppSnackbarMessage)
+}
+
+/** App-wide Snackbar dispatcher provided in [com.learn.deutsch.LinguaAiApp]. */
+val LocalAppSnackbar = staticCompositionLocalOf<AppSnackbarShower?> { null }
+
+/** Dispatches a Snackbar message asynchronously from non-suspend UI callbacks. */
+@Composable
+fun rememberSnackbarDispatcher(): (AppSnackbarMessage) -> Unit {
+    val shower = LocalAppSnackbar.current
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    return { msg ->
+        if (shower != null) {
+            scope.launch { shower.show(msg) }
+        } else {
+            Toast.makeText(context, msg.text, Toast.LENGTH_SHORT).show()
+        }
+    }
+}
+
+/** Opens Settings at the "Offline AI chat" section (expanded, scrolled into view). Set in MainActivity. */
+val LocalOpenOfflineAi = staticCompositionLocalOf<() -> Unit> { {} }
+
+/**
+ * "Download offline AI" button, shown only for the "no internet, offline AI not ready" error,
+ * wherever that error appears (banner or chat bubble).
+ */
+@Composable
+fun OfflineAiButton(message: UiText?) {
+    if ((message as? UiText.Res)?.id != R.string.offline_ai_needed) return
+    val open = LocalOpenOfflineAi.current
+    TextButton(onClick = open, modifier = Modifier.testTag("offline_ai_open")) {
+        Icon(Icons.Default.Download, contentDescription = null, Modifier.size(18.dp))
+        Text(stringResource(R.string.offline_ai_open), Modifier.padding(start = 6.dp))
+    }
+}
+
+/**
+ * Error / notice display. Inside the app scaffold this triggers the bottom Snackbar (with action
+ * for offline AI download when needed) and calls [onDismiss] once finished; in standalone tests
+ * or previews without [LocalAppSnackbar] it renders an inline Material 3 [Snackbar].
+ */
 @Composable
 fun MessageBanner(message: UiText?, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
     if (message == null) return
-    Card(
+    val snackbar = LocalAppSnackbar.current
+    val openOfflineAi = LocalOpenOfflineAi.current
+    val currentDismiss by rememberUpdatedState(onDismiss)
+    val text = message.asString()
+    val isOfflineAiNeeded = (message as? UiText.Res)?.id == R.string.offline_ai_needed
+    val offlineActionLabel = stringResource(R.string.offline_ai_open)
+    if (snackbar != null) {
+        LaunchedEffect(message) {
+            try {
+                snackbar.show(
+                    AppSnackbarMessage(
+                        text = text,
+                        tone = SnackbarTone.ERROR,
+                        actionLabel = if (isOfflineAiNeeded) offlineActionLabel else null,
+                        duration = if (isOfflineAiNeeded) SnackbarDuration.Long else SnackbarDuration.Short,
+                        onAction = if (isOfflineAiNeeded) openOfflineAi else null,
+                    )
+                )
+            } finally {
+                currentDismiss()
+            }
+        }
+        return
+    }
+    Snackbar(
         modifier = modifier
             .fillMaxWidth()
             .testTag("banner"),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
-    ) {
-        Row(Modifier.padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                message.asString(),
-                Modifier
-                    .weight(1f)
-                    .padding(vertical = 12.dp),
-                color = MaterialTheme.colorScheme.onErrorContainer,
-            )
+        containerColor = MaterialTheme.colorScheme.errorContainer,
+        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+        dismissActionContentColor = MaterialTheme.colorScheme.onErrorContainer,
+        dismissAction = {
             IconButton(onClick = onDismiss) {
                 Icon(
                     Icons.Default.Close,
                     contentDescription = stringResource(R.string.action_dismiss)
                 )
             }
+        },
+    ) {
+        Column {
+            Text(text)
+            OfflineAiButton(message)
         }
     }
 }
 
 /**
  * Returns a gate that runs an action only once RECORD_AUDIO is granted, asking for the
- * permission first when needed. If the user declines, a short explanation is shown and the
- * action is dropped, so voice input can never start without permission.
+ * permission first when needed. If the user declines, a short explanation is shown in a Snackbar
+ * and the action is dropped, so voice input can never start without permission.
  */
 @Composable
 fun rememberMicPermissionGate(): (() -> Unit) -> Unit {
     val context = LocalContext.current
     val deniedMessage = stringResource(R.string.mic_permission_needed)
+    val showSnackbar = rememberSnackbarDispatcher()
     var pending by remember { mutableStateOf<(() -> Unit)?>(null) }
     val launcher =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             if (granted) pending?.invoke()
-            else Toast.makeText(context, deniedMessage, Toast.LENGTH_LONG).show()
+            else showSnackbar(AppSnackbarMessage(deniedMessage, SnackbarTone.ERROR, duration = SnackbarDuration.Long))
             pending = null
         }
     return { action ->
@@ -170,21 +253,17 @@ fun rememberMicPermissionGate(): (() -> Unit) -> Unit {
     }
 }
 
-/** Copies text to the clipboard. Android 13+ confirms it itself; older versions get a toast. */
+/** Copies text to the clipboard and confirms with a success Snackbar. */
 @Composable
 fun rememberCopyToClipboard(): (String) -> Unit {
     val clipboard = LocalClipboard.current
-    val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val showSnackbar = rememberSnackbarDispatcher()
     val clipLabel = stringResource(R.string.app_name)
     val copied = stringResource(R.string.copied)
     return { text ->
         scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(clipLabel, text))) }
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) Toast.makeText(
-            context,
-            copied,
-            Toast.LENGTH_SHORT
-        ).show()
+        showSnackbar(AppSnackbarMessage(copied, SnackbarTone.SUCCESS))
     }
 }
 

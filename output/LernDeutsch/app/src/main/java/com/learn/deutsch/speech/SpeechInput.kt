@@ -2,10 +2,15 @@ package com.learn.deutsch.speech
 
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.speech.RecognitionListener
+import android.speech.RecognitionSupport
+import android.speech.RecognitionSupportCallback
+import androidx.annotation.RequiresApi
+import com.learn.deutsch.core.hasInternet
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import com.learn.deutsch.R
@@ -50,8 +55,22 @@ interface SpeechInput {
 private const val ERROR_LANGUAGE_NOT_SUPPORTED = 12
 private const val ERROR_LANGUAGE_UNAVAILABLE = 13
 
-/** Maps a SpeechRecognizer error code to a message that tells the user what to do next. */
-fun speechErrorMessage(code: Int, language: Language): UiText = when (code) {
+/** Errors that, without internet, mean "this phone has no on-device speech pack for the language (yet)". */
+private val OFFLINE_ERRORS = setOf(
+    SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT, SpeechRecognizer.ERROR_SERVER,
+    ERROR_LANGUAGE_NOT_SUPPORTED, ERROR_LANGUAGE_UNAVAILABLE,
+)
+
+/**
+ * Maps a SpeechRecognizer error code to a message that tells the user what to do next. [offline]:
+ * there was no internet, so network / language errors mean the on-device speech pack is missing.
+ */
+fun speechErrorMessage(code: Int, language: Language, offline: Boolean = false): UiText = when {
+    offline && code in OFFLINE_ERRORS -> uiText(R.string.speech_error_offline, uiText(language.nameRes))
+    else -> onlineSpeechErrorMessage(code, language)
+}
+
+private fun onlineSpeechErrorMessage(code: Int, language: Language): UiText = when (code) {
     SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> uiText(R.string.speech_error_no_match)
     SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> uiText(R.string.speech_error_permission)
     SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> uiText(R.string.speech_error_network)
@@ -87,12 +106,17 @@ class AndroidSpeechInput @Inject constructor(@ApplicationContext private val con
             _state.value = SpeechState(error = uiText(R.string.speech_unavailable))
             return
         }
-        val r = SpeechRecognizer.createSpeechRecognizer(context)
+        // The default recognizer is usually Google's cloud service, which fails without internet.
+        // Offline: Android's on-device recognizer (Android 12+), using the downloaded speech pack.
+        val offline = !context.hasInternet()
+        val onDevice = offline && Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
+        val r = if (onDevice) SpeechRecognizer.createOnDeviceSpeechRecognizer(context) else SpeechRecognizer.createSpeechRecognizer(context)
         recognizer = r
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE, language.locale.toLanguageTag())
             .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+            .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, offline)
             // Hints only: many recognizers ignore them, which is why untilSilence also restarts.
             .apply {
                 if (untilSilence) {
@@ -100,6 +124,8 @@ class AndroidSpeechInput @Inject constructor(@ApplicationContext private val con
                     putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, silence)
                 }
             }
+        // Online: make sure this language's on-device pack is downloaded, for the next time offline.
+        if (!offline && Build.VERSION.SDK_INT >= 33) prepareOffline(language, intent)
 
         // untilSilence: text of the finished recognizer sessions, joined.
         var heard = ""
@@ -145,7 +171,7 @@ class AndroidSpeechInput @Inject constructor(@ApplicationContext private val con
                 // untilSilence: silence (or a hiccup after some words) completes quietly; nothing
                 // heard at all just ends, without "Didn't catch that".
                 if (untilSilence && (silence || heard.isNotBlank())) complete()
-                else finish(speechErrorMessage(error, language))
+                else finish(speechErrorMessage(error, language, offline))
             }
 
             override fun onReadyForSpeech(params: Bundle?) {}
@@ -180,6 +206,31 @@ class AndroidSpeechInput @Inject constructor(@ApplicationContext private val con
 
     override fun clearError() {
         _state.value = _state.value.copy(error = null)
+    }
+
+    /** Languages whose on-device pack was already checked in this app session. */
+    private val prepared = mutableSetOf<Language>()
+
+    /**
+     * Asks Android to download [language]'s on-device speech pack when the phone supports it but
+     * doesn't have it yet, so voice input also works without internet later. Silent when it
+     * can't (older phones, unsupported language such as Nepali on many phones).
+     */
+    @RequiresApi(33)
+    private fun prepareOffline(language: Language, intent: Intent) {
+        if (!prepared.add(language) || !SpeechRecognizer.isOnDeviceRecognitionAvailable(context)) return
+        val tag = language.locale.toLanguageTag()
+        val checker = SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
+        checker.checkRecognitionSupport(intent, context.mainExecutor, object : RecognitionSupportCallback {
+            override fun onSupportResult(support: RecognitionSupport) {
+                val have = support.installedOnDeviceLanguages + support.pendingOnDeviceLanguages
+                if (have.none { it.equals(tag, ignoreCase = true) }) checker.triggerModelDownload(intent)
+                // Let the request reach the speech service before the client goes away.
+                main.postDelayed({ checker.destroy() }, 5_000)
+            }
+
+            override fun onError(error: Int) = checker.destroy()
+        })
     }
 
     private fun Bundle.firstResult(): String? =

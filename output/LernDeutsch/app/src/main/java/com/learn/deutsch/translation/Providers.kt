@@ -8,6 +8,7 @@ import com.google.mlkit.nl.translate.Translation
 import com.google.mlkit.nl.translate.Translator
 import com.google.mlkit.nl.translate.TranslatorOptions
 import com.learn.deutsch.R
+import com.learn.deutsch.ai.AiAssistant
 import com.learn.deutsch.core.Language
 import com.learn.deutsch.core.uiText
 import com.learn.deutsch.data.SettingsRepository
@@ -15,6 +16,7 @@ import com.learn.deutsch.network.LinguaApi
 import com.learn.deutsch.network.MyMemoryResponse
 import com.learn.deutsch.network.ProxyTranslateRequest
 import com.learn.deutsch.network.endpointUrl
+import com.learn.deutsch.utils.CommonUrl
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.tasks.await
 import kotlinx.serialization.json.JsonPrimitive
@@ -40,8 +42,8 @@ class MyMemoryProvider @Inject constructor(private val api: LinguaApi) : Transla
             if (r.quotaFinished == true) throw TranslationException(uiText(R.string.error_mymemory_quota))
             val status = (r.responseStatus as? JsonPrimitive)?.content?.toIntOrNull()
             val out = bestMatch(query, r, to)
-                ?: r.responseData?.translatedText?.let(::repairMojibake)?.takeIf { fitsScript(it, to) }
-            if (status != 200 || out.isNullOrBlank()) {
+                ?: r.responseData?.translatedText?.let(::repairMojibake)?.takeIf { fitsScript(it, to) && !isEcho(query, it) }
+            if (status != 200) {
                 val details = r.responseDetails?.takeIf { it.isNotBlank() }
                 throw TranslationException(
                     if (details != null) uiText(R.string.error_mymemory_details, details)
@@ -49,12 +51,26 @@ class MyMemoryProvider @Inject constructor(private val api: LinguaApi) : Transla
                     retryable = status == 429 || (status ?: 0) >= 500,
                 )
             }
+            // Only junk (e.g. the input copied back): TranslationRepository then tries ML Kit and the AI.
+            if (out.isNullOrBlank()) throw TranslationException(uiText(R.string.error_no_translation))
             // MyMemory often returns segments with a trailing space; keep the text fields tidy.
             out.trim()
         }.joinToString(" ")
 }
 
 private val WHITESPACE = Regex("\\s+")
+
+/** For comparing segments: lower case, single spaces, no final punctuation ("Ich bin müde." = "ich bin müde"). */
+private fun norm(s: String) =
+    s.trim().trimEnd { it.isWhitespace() || it in ".!?।,;:…\"'“”" }.lowercase().replace(WHITESPACE, " ")
+
+/**
+ * A "translation" that is just the input again, e.g. "Ich bin müde" de→en = "Ich bin müde": junk
+ * crowd entries do this, and English and German share a script, so [fitsScript] can't catch it.
+ * A single word may really stay the same (names, "Hotel", "Computer"), so only 2+ words count.
+ */
+internal fun isEcho(query: String, translation: String): Boolean =
+    norm(query).contains(' ') && norm(translation) == norm(query)
 
 /**
  * Picks the most trustworthy MyMemory match for exactly this [query], or null if none is usable.
@@ -64,16 +80,16 @@ private val WHITESPACE = Regex("\\s+")
  * returned "c/नेपाली देखि नेवारी" and "eeddd"). So, in order:
  * 1. only matches for this exact segment (its top pick can be a fuzzy hit for another sentence,
  *    e.g. "Ich möchte Deutsch lernen" → "I also speak english.");
- * 2. only text in the target language's script (see [fitsScript]);
+ *    A final ".", "!" or "?" doesn't matter: "Ich bin müde." → "I am tired." answers "Ich bin müde";
+ * 2. only text in the target language's script (see [fitsScript]) that isn't the input copied back ([isEcho]);
  * 3. machine translation first, then the highest quality.
  */
 internal fun bestMatch(query: String, r: MyMemoryResponse, target: Language): String? {
-    fun norm(s: String) = s.trim().lowercase().replace(WHITESPACE, " ")
     val q = norm(query)
     return r.matches
         .filter { norm(it.segment) == q }
         .map { it to repairMojibake(it.translation).trim() }
-        .filter { (_, text) -> text.isNotEmpty() && fitsScript(text, target) }
+        .filter { (_, text) -> text.isNotEmpty() && fitsScript(text, target) && !isEcho(query, text) }
         .maxWithOrNull(
             compareBy(
                 { (m, _) -> m.createdBy == "MT!" },
@@ -116,6 +132,20 @@ internal fun repairMojibake(text: String): String {
 }
 
 /**
+ * Last resort, used by [TranslationRepository] only when the chosen provider (and offline ML Kit)
+ * has nothing usable: the app's free AI tutor model translates the text.
+ */
+class AiTranslationProvider @Inject constructor(private val assistant: AiAssistant) : TranslationProvider {
+    override val labelRes = R.string.provider_label_ai
+    override val isOffline = false
+    override suspend fun supports(from: Language, to: Language) = true
+
+    override suspend fun translate(text: String, from: Language, to: Language): String =
+        assistant.translate(text, from, to).takeIf { it.isNotBlank() && fitsScript(it, to) && !isEcho(text, it) }
+            ?: throw TranslationException(uiText(R.string.error_no_translation))
+}
+
+/**
  * Production provider: your backend proxy forwards to Google Cloud Translation and holds the
  * API key, so the key never ships inside the APK.
  */
@@ -130,7 +160,7 @@ class ProxyTranslationProvider @Inject constructor(
     override suspend fun translate(text: String, from: Language, to: Language): String {
         val base = settings.settings.first().proxyUrl
         if (base.isBlank()) throw TranslationException(uiText(R.string.error_proxy_not_set))
-        val url = endpointUrl(base, "translate") ?: throw TranslationException(uiText(R.string.error_invalid_url, base))
+        val url = endpointUrl(base, CommonUrl.PROXY_TRANSLATE) ?: throw TranslationException(uiText(R.string.error_invalid_url, base))
         return api.proxyTranslate(url, ProxyTranslateRequest(text, from.tag, to.tag)).translatedText.trim()
     }
 }
@@ -169,8 +199,7 @@ class MlKitProvider @Inject constructor() : TranslationProvider {
     }
 
     override suspend fun supports(from: Language, to: Language): Boolean {
-        if (mlCode(from) == null || mlCode(to) == null) return false
-        return downloadedLanguages().containsAll(listOf(from, to))
+        return !(mlCode(from) == null || mlCode(to) == null) && downloadedLanguages().containsAll(listOf(from, to))
     }
 
     override suspend fun translate(text: String, from: Language, to: Language): String {

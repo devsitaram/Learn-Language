@@ -1,6 +1,7 @@
 package com.learn.deutsch
 
 import com.learn.deutsch.ai.AiAssistant
+import com.learn.deutsch.ai.partialJsonString
 import com.learn.deutsch.core.Language.GERMAN
 import com.learn.deutsch.data.DEFAULT_AI_BASE_URL
 import com.learn.deutsch.data.DEFAULT_AI_MODEL
@@ -50,6 +51,29 @@ class AiAssistantTest {
         assertEquals("Ich gehe zur Arbeit.", answer.translation)
         assertEquals("$DEFAULT_AI_BASE_URL/chat/completions", api.url)
         assertEquals(DEFAULT_AI_MODEL, api.request?.model)
+    }
+
+    @Test
+    fun aiSpeechUsesLinguaAiPromptAndKeepsItsHeaders() = runTest {
+        val api = FakeChatApi(reply = "MOOD: space\nWIKI: Mount Everest\nTITLE: Mount Everest is the highest mountain!\n\nIt is 8,849 metres high.")
+        val story = assistant(api).story("Mount Everest", GERMAN)
+        assertEquals("Mount Everest", story.wikiTitle)
+        assertEquals("It is 8,849 metres high.", story.text)
+        val system = api.request!!.messages.first().content.orEmpty()
+        assertTrue(system.contains("LinguaAI") && system.contains("AI SPEECH SCREEN"))
+        // The AI Assistant keeps its tutor prompt.
+        assistant(api).runCatching { ask("Hi", GERMAN) }
+        assertTrue(api.request!!.messages.first().content.orEmpty().contains("German language tutor"))
+    }
+
+    /** The on-device model streams JSON; the chat shows the reply while it is being written. */
+    @Test
+    fun replyIsReadFromHalfWrittenJson() {
+        assertEquals(null, partialJsonString("""{"rep""", "reply"))
+        assertEquals("Hallo! Wie" to false, partialJsonString("""{"reply": "Hallo! Wie""", "reply"))
+        assertEquals("Er sagt \"Hi\"" to true, partialJsonString("""{"reply":"Er sagt \"Hi\"","translation":"""", "reply"))
+        assertEquals("Grüß" to false, partialJsonString("""{"reply":"Grüß\""", "reply").let { it!!.first.take(4) to false })
+        assertEquals("Ab" to false, partialJsonString("""{"reply":"Ab\""", "reply")) // escape cut off: wait
     }
 
     @Test

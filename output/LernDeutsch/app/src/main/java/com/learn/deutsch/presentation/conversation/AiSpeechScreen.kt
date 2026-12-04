@@ -1,9 +1,6 @@
 package com.learn.deutsch.presentation.conversation
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.LaunchedEffect
@@ -13,7 +10,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.TextLayoutResult
 import com.learn.deutsch.presentation.components.LocalSpokenWord
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.unit.sp
@@ -99,7 +95,7 @@ fun AiSpeechRoute(vm: StoryViewModel) {
             value = s.topic,
             onValueChange = vm::setTopic,
             modifier = Modifier.fillMaxWidth().testTag("story_topic"),
-            placeholder = { Text(stringResource(R.string.story_topic_hint)) },
+            placeholder = { Text(stringResource(R.string.speech)) },
             singleLine = true,
             leadingIcon = {
                 IconButton(onClick = { withMic { vm.toggleMic() } }) {
@@ -128,6 +124,9 @@ fun AiSpeechRoute(vm: StoryViewModel) {
         MessageBanner(s.error ?: speech.error ?: tts.notice, vm::dismissMessages)
         if (s.loading) TypingDots(Modifier.padding(start = 8.dp, top = 8.dp))
         s.story?.let { story ->
+            // Index of the photo shown full screen, null when closed; reset for every new story.
+            var viewing by remember(story) { mutableStateOf<Int?>(null) }
+            viewing?.let { PhotoViewer(s.images, it) { viewing = null } }
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -146,6 +145,8 @@ fun AiSpeechRoute(vm: StoryViewModel) {
                             }
                         }
                     }
+                    // First photo right under the title; the others in the collage after the text.
+                    s.images.firstOrNull()?.let { HeroPhoto(it.image, s.storyTopic) { viewing = 0 } }
                     Text(
                         stringResource(R.string.story_tap_word),
                         style = MaterialTheme.typography.labelSmall,
@@ -212,20 +213,12 @@ fun AiSpeechRoute(vm: StoryViewModel) {
                         inlineContent = inlinePlay,
                         onTextLayout = { layout = it },
                     )
-                    // The photo comes last, after the description.
-                    s.image?.let { photo ->
-                        Image(
-                            bitmap = photo,
-                            contentDescription = s.storyTopic,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                // The photo's own shape; only very tall photos are cropped (gently).
-                                .aspectRatio((photo.width.toFloat() / photo.height).coerceIn(1.2f, 2f))
-                                .clip(RoundedCornerShape(12.dp)),
-                            contentScale = ContentScale.Crop,
-                        )
+                    // More photos after the description: up to three, tap one to swipe through all.
+                    if (s.images.isNotEmpty()) {
+                        PhotoCollage(s.images, from = 1) { viewing = it }
+                        // Which sites the photos come from; each photo's full credit is in the viewer.
                         Text(
-                            stringResource(R.string.story_image_credit),
+                            stringResource(R.string.story_image_sources, s.images.map { it.site }.distinct().joinToString(", ")),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

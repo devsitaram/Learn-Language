@@ -61,6 +61,22 @@ class TranslationRepositoryTest {
         }
     }
 
+    /** MyMemory has no usable translation and ML Kit isn't allowed: the AI translates it. */
+    @Test
+    fun aiTranslatesWhenOnlineAndOfflineCannot() = runTest {
+        val ai = FakeProvider(labelRes = 3)
+        val withAi = TranslationRepository(
+            mapOf(ProviderMode.MYMEMORY to online, ProviderMode.OFFLINE to offline), settings,
+            retryDelay = 1.milliseconds, aiFallback = ai,
+        )
+        online.failures += permanent()
+        settings.value = AppSettings(offlineFallback = false)
+        val r = withAi.translate("I want to learn German.", ENGLISH, GERMAN)
+        assertEquals(3, r.providerLabel)
+        assertEquals(1, ai.calls.size)
+        assertTrue(offline.calls.isEmpty())
+    }
+
     @Test
     fun fallsBackToOfflineWhenOnlineFails() = runTest {
         repeat(2) { online.failures += transient() }

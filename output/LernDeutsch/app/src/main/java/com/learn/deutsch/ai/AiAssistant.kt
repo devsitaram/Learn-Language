@@ -11,10 +11,12 @@ import com.learn.deutsch.network.ChatRequest
 import com.learn.deutsch.network.LinguaApi
 import com.learn.deutsch.network.ResponseFormat
 import com.learn.deutsch.network.endpointUrl
+import com.learn.deutsch.utils.CommonUrl
 import com.learn.deutsch.translation.toTranslationException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import kotlinx.serialization.json.Json
 import retrofit2.HttpException
 import javax.inject.Inject
@@ -54,6 +56,8 @@ data class AiChatReply(
     val pronunciation: List<String> = emptyList(),
     val fluency: Int? = null,
     val pronunciationScore: Int? = null,
+    /** True when the on-device model answered (no internet). */
+    @Transient val offline: Boolean = false,
 )
 
 /** Details of a saved vocabulary word. [article] and [plural] are empty for non-nouns. */
@@ -76,7 +80,7 @@ data class AiStory(val title: String, val text: String, val mood: String, val wi
 class AiException(text: UiText, cause: Throwable? = null) : AppException(text, cause)
 
 /**
- * Language tutor backed by any OpenAI-compatible `/chat/completions` endpoint. By default that is
+ * Language tutor backed by any OpenAI-compatible `/chat/completions` endpoint. By default, that is
  * the free, keyless Pollinations.ai service (see DEFAULT_AI_BASE_URL); it can be switched to your
  * own proxy (which adds the API key) or a local Ollama in Settings. It is deliberately separate
  * from the translation engine, and the app itself never holds an API key.
@@ -85,35 +89,67 @@ class AiAssistant @Inject constructor(
     private val api: LinguaApi,
     private val settings: SettingsRepository,
     private val json: Json,
+    private val localAi: LocalAi? = null,
 ) {
     suspend fun ask(question: String, target: Language): AiAnswer {
         val messages = listOf(ChatMessage("system", systemPrompt(target)), ChatMessage("user", question))
-        val content = completeChat(messages, temperature = 0.3)
-        return parseAnswer(content, json)
+        return parseAnswer(completeChat(messages, temperature = 0.3).content, json)
     }
 
-    /** Multi-turn voice/text conversation turn that keeps recent [history] for context. */
+    /**
+     * Multi-turn voice/text conversation turn that keeps recent [history] for context. While the
+     * on-device model writes, [onReply] gets the reply text so far, and `complete = true` once the
+     * reply itself is finished (the translation and tips still follow). The online AI doesn't stream.
+     */
     suspend fun converse(
         history: List<ChatMessage>,
         practiceLanguage: Language,
         userMessage: String,
         coach: Boolean = false,
+        onReply: (text: String, complete: Boolean) -> Unit = { _, _ -> },
     ): AiChatReply {
         val messages = buildList {
             add(ChatMessage("system", if (coach) coachPrompt(practiceLanguage) else conversationPrompt(practiceLanguage)))
             addAll(history.takeLast(12))
             add(ChatMessage("user", userMessage))
         }
-        val content = completeChat(messages, temperature = 0.5)
-        return parseChatReply(content, json)
+        // Every screen update takes CPU from the model, so the reply is passed on only when it
+        // changed, at most ~3 times a second, and once more when it is complete.
+        var sent = ""
+        var sentAt = 0L
+        var done = false
+        val reply = completeChat(messages, temperature = 0.5) { written ->
+            val (text, complete) = partialJsonString(written, "reply") ?: return@completeChat
+            val now = System.currentTimeMillis()
+            if (done || text == sent || (!complete && now - sentAt < 300)) return@completeChat
+            sent = text
+            sentAt = now
+            done = complete
+            onReply(text, complete)
+        }
+        return parseChatReply(reply.content, json).copy(offline = reply.local)
     }
+
+    /** Plain translation, for when the translation services have nothing usable (see AiTranslationProvider). */
+    suspend fun translate(text: String, from: Language, to: Language): String = completeChat(
+        listOf(
+            ChatMessage(
+                "system",
+                "Translate the user's text from ${from.englishName} to ${to.englishName}. " +
+                    "Reply with only the translation: no quotes, notes or explanations.",
+            ),
+            ChatMessage("user", text),
+        ),
+        temperature = 0.1,
+        jsonReply = false,
+    ).content.trim()
 
     /** Meaning, article, plural, pronunciation and an example for a word or phrase to learn. */
     suspend fun wordInfo(word: String, language: Language): WordInfo {
         val content = completeChat(
             listOf(ChatMessage("system", wordPrompt(language)), ChatMessage("user", word)),
             temperature = 0.2,
-        )
+        ).content
         val start = content.indexOf('{')
         val end = content.lastIndexOf('}')
         if (start !in 0..<end) throw AiException(uiText(R.string.error_ai_format))
@@ -127,15 +163,51 @@ class AiAssistant @Inject constructor(
     /** A short, factual documentary-style explanation of [topic] in [language], written to be read aloud. */
     suspend fun story(topic: String, language: Language): AiStory = parseStory(
         completeChat(
-            listOf(ChatMessage("system", storyPrompt(language)), ChatMessage("user", topic)),
+            listOf(ChatMessage("system", speechPrompt(language)), ChatMessage("user", topic)),
             temperature = 0.4, // facts, not fiction
             jsonReply = false,
-        )
+        ).content
     )
 
-    private suspend fun completeChat(messages: List<ChatMessage>, temperature: Double, jsonReply: Boolean = true): String {
+    /** Model output, and whether the on-device model wrote it. */
+    private class Completion(val content: String, val local: Boolean)
+
+    /**
+     * Every AI feature goes through here. Without internet, or when the online AI fails (server
+     * error, rate limit, timeout, ...), the downloaded on-device model answers instead.
+     */
+    private suspend fun completeChat(
+        messages: List<ChatMessage>,
+        temperature: Double,
+        jsonReply: Boolean = true,
+        onText: (String) -> Unit = {},
+    ): Completion {
+        val local = localAi
+        // No internet: answer on the phone at once instead of waiting for the request to fail.
+        if (local != null && !local.online()) {
+            if (!local.ready.value) throw AiException(uiText(R.string.offline_ai_needed))
+            return Completion(local.complete(messages, onText), local = true)
+        }
+        return try {
+            Completion(completeOnline(messages, temperature, jsonReply), local = false)
+        } catch (e: AiException) {
+            if (local == null || !local.ready.value) throw e
+            try {
+                Completion(local.complete(messages, onText), local = true)
+            } catch (c: CancellationException) {
+                throw c
+            } catch (_: Exception) {
+                throw e // the online error explains more than the on-device one
+            }
+        }
+    }
+
+    private suspend fun LocalAi.complete(messages: List<ChatMessage>, onText: (String) -> Unit): String =
+        chat(messages, onText).ifBlank { throw AiException(uiText(R.string.error_ai_empty)) }
+
+    private suspend fun completeOnline(messages: List<ChatMessage>, temperature: Double, jsonReply: Boolean): String {
         val s = settings.settings.first()
-        val url = endpointUrl(s.aiBaseUrl, "chat/completions")
+        val url = endpointUrl(s.aiBaseUrl, CommonUrl.CHAT_COMPLETIONS)
             ?: throw AiException(uiText(R.string.error_invalid_url, s.aiBaseUrl))
         val authHeader = s.aiApiKey.takeIf { it.isNotBlank() }?.let { "Bearer $it" }
         val request = ChatRequest(
@@ -151,7 +223,7 @@ class AiAssistant @Inject constructor(
         } catch (e: HttpException) {
             // JSON mode: Groq (and others) answer 400 when the model's output is not valid JSON.
             // Ask once more without it; the parsers still find the JSON object in plain text.
-            if (e.code() == 400 && jsonReply) return completeChat(messages, temperature, jsonReply = false)
+            if (e.code() == 400 && jsonReply) return completeOnline(messages, temperature, jsonReply = false)
             throw AiException(e.toTranslationException().text, e)
         } catch (e: Exception) {
             throw AiException(e.toTranslationException().text, e)
@@ -181,25 +253,6 @@ class AiAssistant @Inject constructor(
         "formal" and "informal" (alternatives; same sentence if no difference),
         "examples" (2-3 related example sentences in the target language, each with a translation in brackets),
         "pronunciation" (simple pronunciation guide using English-style spelling).
-    """.trimIndent()
-
-    private fun storyPrompt(language: Language) = """
-        You are a friendly documentary narrator who explains topics to language learners (A2-B1).
-        The user gives a topic: a word or short phrase in any language (a place, animal, food,
-        festival, idea, ...). Explain what it really is, like a short nature or culture documentary,
-        written in ${language.englishName}: what it is, where it is found or comes from, what makes
-        it special, and what it means to people.
-        Rules:
-        - Facts only: no invented characters, no fiction. Leave out anything you are not sure about.
-        - If the topic has a name in its own script (e.g. Nepali डाँफे), give it once in brackets.
-        - Two short paragraphs, 120-180 words in total, clear sentences that sound good read aloud.
-        - Plain text: no markdown, no lists, no emojis.
-        Start your reply with exactly these three lines, then a blank line, then the two paragraphs:
-        MOOD: the background sound that fits best: ocean, rain, forest, space or calm
-        WIKI: the title of the English Wikipedia article about the topic (e.g. Himalayan monal)
-        TITLE: one short, catchy sentence in ${language.englishName} saying what it is, ending with "!".
-        It starts with the topic's own name, plus its own-script spelling in brackets if it has one,
-        e.g. "Danphe (डाँफे) is Nepal's national bird!"
     """.trimIndent()
 
     private fun conversationPrompt(practiceLanguage: Language) = """
@@ -280,6 +333,39 @@ internal fun parseAnswer(content: String, json: Json): AiAnswer {
     } catch (e: IllegalArgumentException) { // includes SerializationException
         throw AiException(uiText(R.string.error_ai_parse), e)
     }
+}
+
+/**
+ * The string value of [key] in JSON that is still being written, e.g. `{"reply":"Hallo! Wie` →
+ * ("Hallo! Wie", false); true once its closing quote has arrived. Null before the key appears.
+ */
+internal fun partialJsonString(json: String, key: String): Pair<String, Boolean>? {
+    val start = Regex("\"" + Regex.escape(key) + "\"\\s*:\\s*\"").find(json) ?: return null
+    val out = StringBuilder()
+    var i = start.range.last + 1
+    while (i < json.length) {
+        val c = json[i]
+        when {
+            c == '"' -> return out.toString() to true
+            c != '\\' -> out.append(c)
+            i + 1 >= json.length -> break // escape cut off mid-way: wait for more
+            json[i + 1] == 'u' -> {
+                val hex = json.substring(i + 2, minOf(i + 6, json.length))
+                if (hex.length < 4) break
+                hex.toIntOrNull(16)?.let { out.append(it.toChar()) }
+                i += 4
+            }
+            else -> out.append(
+                when (val e = json[i + 1]) {
+                    'n' -> '\n'
+                    't' -> '\t'
+                    else -> e
+                }
+            )
+        }
+        i += if (c == '\\') 2 else 1
+    }
+    return out.toString() to false
 }
 
 /**

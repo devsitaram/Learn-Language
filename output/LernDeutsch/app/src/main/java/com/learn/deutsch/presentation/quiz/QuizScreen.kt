@@ -1,4 +1,4 @@
-package com.learn.deutsch.presentation.game
+package com.learn.deutsch.presentation.quiz
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -48,11 +48,11 @@ import com.learn.deutsch.presentation.components.rememberMicPermissionGate
 import com.learn.deutsch.ui.theme.LernDeutschTheme
 
 @Composable
-fun GameRoute(vm: GameViewModel) {
+fun QuizRoute(vm: QuizViewModel) {
     val state by vm.state.collectAsStateWithLifecycle()
     val speech by vm.speechState.collectAsStateWithLifecycle()
     val withMic = rememberMicPermissionGate()
-    GameScreen(
+    QuizScreen(
         state = state,
         listening = speech.listening != null,
         onMode = vm::setMode,
@@ -67,8 +67,8 @@ fun GameRoute(vm: GameViewModel) {
 
 /** Mini language games, 10 rounds per session. Random mix picks a different game each round. */
 @Composable
-fun GameScreen(
-    state: GameUiState,
+fun QuizScreen(
+    state: QuizUiState,
     listening: Boolean,
     onMode: (GameType?) -> Unit,
     onAnswer: (Boolean) -> Unit,
@@ -116,7 +116,7 @@ fun GameScreen(
             Text(
                 if (correct) stringResource(R.string.game_correct) else stringResource(R.string.game_wrong, state.round.answer),
                 style = MaterialTheme.typography.titleMedium,
-                color = if (correct) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                color = if (correct) Right else Wrong,
                 modifier = Modifier.testTag("game_feedback"),
             )
             Button(onClick = onNext, modifier = Modifier.fillMaxWidth().testTag("game_next"), shape = MaterialTheme.shapes.small) {
@@ -126,6 +126,10 @@ fun GameScreen(
     }
 }
 
+// Fixed green/red (white text) so right/wrong reads the same in light and dark theme.
+private val Right = Color(0xFF2E7D32)
+private val Wrong = Color(0xFFC62828)
+
 @Composable
 private fun Hint(text: Int) = Text(stringResource(text), color = MaterialTheme.colorScheme.onSurfaceVariant)
 
@@ -133,7 +137,7 @@ private fun Hint(text: Int) = Text(stringResource(text), color = MaterialTheme.c
 private fun BigEmoji(emoji: String) =
     Text(emoji, Modifier.fillMaxWidth(), fontSize = 72.sp, textAlign = TextAlign.Center)
 
-/** Der/Die/Das, Picture and Listen: tap one option; the right one turns primary, a wrong pick red. */
+/** Der/Die/Das, Picture and Listen: tap one option; the right one turns green, a wrong pick red. */
 @Composable
 private fun ChoiceRound(r: Round.Choice, answered: Boolean, onAnswer: (Boolean) -> Unit, onSpeak: (String) -> Unit) {
     var picked by remember(r) { mutableStateOf<String?>(null) }
@@ -160,8 +164,8 @@ private fun ChoiceRound(r: Round.Choice, answered: Boolean, onAnswer: (Boolean) 
             row.forEach { option ->
                 val colors = MaterialTheme.colorScheme
                 val container = when {
-                    answered && option == r.answer -> colors.primary
-                    answered && option == picked -> colors.error
+                    answered && option == r.answer -> Right
+                    answered && option == picked -> Wrong
                     else -> Color.Transparent
                 }
                 OutlinedButton(
@@ -175,7 +179,7 @@ private fun ChoiceRound(r: Round.Choice, answered: Boolean, onAnswer: (Boolean) 
                     colors = ButtonDefaults.outlinedButtonColors(
                         containerColor = container,
                         disabledContainerColor = container,
-                        disabledContentColor = if (container == Color.Transparent) colors.onSurfaceVariant else colors.surface,
+                        disabledContentColor = if (container == Color.Transparent) colors.onSurfaceVariant else Color.White,
                     ),
                 ) { Text(option) }
             }
@@ -224,17 +228,30 @@ private fun MatchRound(r: Round.Match, answered: Boolean, onAnswer: (Boolean) ->
     var selected by remember(r) { mutableStateOf<Noun?>(null) }
     val matched = remember(r) { mutableStateListOf<Noun>() }
     var mistakes by remember(r) { mutableIntStateOf(0) }
+    var wrong by remember(r) { mutableStateOf<String?>(null) } // last wrong meaning, red until the next tap
+    val colors = MaterialTheme.colorScheme
     Hint(R.string.game_match_hint)
     r.pairs.zip(r.english).forEach { (noun, english) ->
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val germanDone = noun in matched
-            MatchButton(noun.word, done = germanDone, selected = selected == noun, enabled = !answered && !germanDone) {
+            val german = when {
+                germanDone -> Right
+                selected == noun -> colors.secondary
+                else -> Color.Transparent
+            }
+            MatchButton(noun.word, german, enabled = !answered && !germanDone) {
                 selected = noun
+                wrong = null
             }
             val englishDone = matched.any { it.english == english }
-            MatchButton(english, done = englishDone, selected = false, enabled = !answered && !englishDone && selected != null) {
+            val meaning = when {
+                englishDone -> Right
+                wrong == english -> Wrong
+                else -> Color.Transparent
+            }
+            MatchButton(english, meaning, enabled = !answered && !englishDone && selected != null) {
                 val pick = selected ?: return@MatchButton
-                if (pick.english == english) matched += pick else mistakes++
+                if (pick.english == english) matched += pick else { mistakes++; wrong = english }
                 selected = null
                 if (matched.size == r.pairs.size) onAnswer(mistakes == 0)
             }
@@ -245,16 +262,15 @@ private fun MatchRound(r: Round.Match, answered: Boolean, onAnswer: (Boolean) ->
 @Composable
 private fun androidx.compose.foundation.layout.RowScope.MatchButton(
     text: String,
-    done: Boolean,
-    selected: Boolean,
+    container: Color,
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val container = when {
-        done -> colors.primaryContainer
-        selected -> colors.secondary
-        else -> Color.Transparent
+    val content = when (container) {
+        Color.Transparent -> colors.onSurface
+        colors.secondary -> colors.onSecondary
+        else -> Color.White
     }
     OutlinedButton(
         onClick = onClick,
@@ -263,9 +279,9 @@ private fun androidx.compose.foundation.layout.RowScope.MatchButton(
         shape = MaterialTheme.shapes.small,
         colors = ButtonDefaults.outlinedButtonColors(
             containerColor = container,
-            contentColor = if (selected) colors.onSecondary else colors.onSurface,
+            contentColor = content,
             disabledContainerColor = container,
-            disabledContentColor = if (done) colors.onPrimaryContainer else colors.onSurfaceVariant,
+            disabledContentColor = if (container == Color.Transparent) colors.onSurfaceVariant else content,
         ),
     ) { Text(text) }
 }
@@ -274,12 +290,19 @@ private fun androidx.compose.foundation.layout.RowScope.MatchButton(
 @Composable
 private fun SentenceRound(r: Round.Sentence, answered: Boolean, onAnswer: (Boolean) -> Unit) {
     val placed = remember(r) { mutableStateListOf<Int>() } // indexes into r.words (words can repeat)
+    // After answering, the built sentence turns green (right) or red (wrong).
+    val result = if (placed.joinToString(" ") { r.words[it] } == r.german) Right else Wrong
     Hint(R.string.game_sentence_hint)
     Text(r.english, style = MaterialTheme.typography.titleMedium)
     Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
         FlowRow(Modifier.padding(8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             placed.toList().forEach { i ->
-                Button(onClick = { placed -= i }, enabled = !answered, shape = MaterialTheme.shapes.small) { Text(r.words[i]) }
+                Button(
+                    onClick = { placed -= i },
+                    enabled = !answered,
+                    shape = MaterialTheme.shapes.small,
+                    colors = ButtonDefaults.buttonColors(disabledContainerColor = result, disabledContentColor = Color.White),
+                ) { Text(r.words[i]) }
             }
             if (placed.isEmpty()) Text("…", Modifier.padding(12.dp))
         }
@@ -300,7 +323,7 @@ private fun SentenceRound(r: Round.Sentence, answered: Boolean, onAnswer: (Boole
 }
 
 @Composable
-private fun Results(state: GameUiState, onRestart: () -> Unit) {
+private fun Results(state: QuizUiState, onRestart: () -> Unit) {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("🎉", fontSize = 64.sp)
         Text(
@@ -317,10 +340,10 @@ private fun Results(state: GameUiState, onRestart: () -> Unit) {
 
 @PreviewLightDark
 @Composable
-private fun GameScreenPreview() = LernDeutschTheme {
+private fun QuizScreenPreview() = LernDeutschTheme {
     Surface {
-        GameScreen(
-            state = GameUiState(round = Round.Choice(GameType.ARTICLE, "Apfel", "🍎", null, listOf("der", "die", "das"), "der"), streak = 3),
+        QuizScreen(
+            state = QuizUiState(round = Round.Choice(GameType.ARTICLE, "Apfel", "🍎", null, listOf("der", "die", "das"), "der"), streak = 3),
             listening = false,
             onMode = {}, onAnswer = {}, onNext = {}, onRestart = {}, onSpeak = {}, onMic = {}, onHeard = {},
         )

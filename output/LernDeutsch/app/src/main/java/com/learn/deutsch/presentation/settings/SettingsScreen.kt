@@ -3,7 +3,6 @@ package com.learn.deutsch.presentation.settings
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.speech.tts.TextToSpeech
-import android.widget.Toast
 import androidx.activity.compose.LocalActivity
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
@@ -28,6 +27,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import com.learn.deutsch.presentation.components.AppTextField
 import com.learn.deutsch.presentation.components.DropdownButton
@@ -35,9 +35,6 @@ import com.learn.deutsch.presentation.components.short
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -60,19 +57,29 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.learn.deutsch.R
 import com.learn.deutsch.core.AppLocale
 import com.learn.deutsch.core.Language
+import com.learn.deutsch.core.UiText
 import com.learn.deutsch.core.asString
 import com.learn.deutsch.core.uiText
 import com.learn.deutsch.data.AppSettings
 import com.learn.deutsch.data.ProviderMode
 import com.learn.deutsch.data.SpeechRate
 import com.learn.deutsch.data.ThemeMode
+import com.learn.deutsch.presentation.components.AppSnackbarMessage
+import com.learn.deutsch.presentation.components.LocalAppSnackbar
 import com.learn.deutsch.presentation.components.SmallSwitch
+import com.learn.deutsch.presentation.components.SnackbarTone
 import com.learn.deutsch.presentation.components.clearTextIcon
 import com.learn.deutsch.presentation.components.label
+import com.learn.deutsch.presentation.components.rememberSnackbarDispatcher
 import com.learn.deutsch.tts.VoiceChoice
 import com.learn.deutsch.ui.theme.LabelText
 import com.learn.deutsch.utils.noRippleClickable
+import androidx.compose.material3.SnackbarDuration
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 
 @Composable
 fun SettingsRoute(vm: SettingsViewModel) {
@@ -106,7 +113,7 @@ fun SettingsRoute(vm: SettingsViewModel) {
         ) {
             Text(
                 text = stringResource(R.string.settings_title),
-                style = MaterialTheme.typography.headlineSmall,
+                style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.SemiBold
             )
             AppearanceSection(s.themeMode, vm::setThemeMode)
@@ -114,6 +121,7 @@ fun SettingsRoute(vm: SettingsViewModel) {
             SpeechSpeedSection(s.speechRate, vm::setSpeechRate)
             ProviderSection(s, vm)
             OfflineSection(offline, vm)
+            OfflineAiSection(vm)
             VoiceSection(voices, vm.speechAvailable, vm::refreshVoices)
             AiSection(s, vm)
             Section(R.string.settings_privacy) {
@@ -126,10 +134,18 @@ fun SettingsRoute(vm: SettingsViewModel) {
     }
 }
 
-/** A card. With a [title] it starts collapsed: tapping the title row shows or hides [content]. */
+/**
+ * A card. With a [title] it starts collapsed: tapping the title row shows or hides [content].
+ * [expand] = true opens it from outside (e.g. when Settings is opened at this section).
+ */
 @Composable
-private fun Section(@StringRes title: Int? = null, content: @Composable () -> Unit) {
+private fun Section(
+    @StringRes title: Int? = null,
+    expand: Boolean = false,
+    content: @Composable () -> Unit,
+) {
     var expanded by rememberSaveable { mutableStateOf(title == null) }
+    LaunchedEffect(expand) { if (expand) expanded = true }
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             title?.let {
@@ -142,7 +158,7 @@ private fun Section(@StringRes title: Int? = null, content: @Composable () -> Un
                     Text(
                         stringResource(it),
                         Modifier.weight(1f),
-                        style = MaterialTheme.typography.titleMedium
+                        style = MaterialTheme.typography.titleSmall
                     )
                     Icon(
                         if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
@@ -178,7 +194,7 @@ private fun AppearanceSection(mode: ThemeMode, onMode: (ThemeMode) -> Unit) =
             Text(
                 text = stringResource(if (isDark) R.string.settings_dark_mode else R.string.settings_light_mode),
                 modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.titleMedium
+                style = MaterialTheme.typography.titleSmall
             )
             SmallSwitch(
                 checked = isDark,
@@ -203,7 +219,7 @@ private fun AppLanguageSection() = Section {
         Text(
             stringResource(R.string.settings_app_language),
             Modifier.weight(1f),
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleSmall,
         )
         Box {
             DropdownButton(Language.entries.first { it.tag == current }.short) { open = true }
@@ -225,17 +241,25 @@ private fun AppLanguageSection() = Section {
     }
 }
 
-/** Normal / Fast / Slow for every read-aloud in the app (Translate, Conversation, AI tutor). */
+/** Normal / Fast / Very fast / Slow for every read-aloud in the app (Translate, Conversation, AI tutor). */
 @Composable
 private fun SpeechSpeedSection(rate: SpeechRate, onRate: (SpeechRate) -> Unit) = Section {
-    Text(stringResource(R.string.translate_speed), style = MaterialTheme.typography.titleMedium)
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-        SpeechRate.entries.forEachIndexed { i, r ->
-            SegmentedButton(
-                selected = r == rate,
-                onClick = { onRate(r) },
-                shape = SegmentedButtonDefaults.itemShape(i, SpeechRate.entries.size),
-            ) { Text(stringResource(r.labelRes)) }
+    var open by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.translate_speed), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+        Box {
+            DropdownButton(stringResource(rate.labelRes)) { open = true }
+            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                SpeechRate.entries.forEach { r ->
+                    DropdownMenuItem(
+                        text = { Text(stringResource(r.labelRes)) },
+                        onClick = {
+                            open = false
+                            onRate(r)
+                        },
+                    )
+                }
+            }
         }
     }
 }
@@ -302,8 +326,80 @@ private fun OfflineSection(state: OfflineState, vm: SettingsViewModel) =
                 }
             }
         }
-        state.message?.let { Text(it.asString(), style = MaterialTheme.typography.bodySmall) }
+        state.message?.let { msg ->
+            val text = msg.asString()
+            val isSuccess = (msg as? UiText.Res)?.id == R.string.settings_model_ready
+            val snackbar = LocalAppSnackbar.current
+            if (snackbar != null) {
+                LaunchedEffect(msg) {
+                    try {
+                        snackbar.show(
+                            AppSnackbarMessage(
+                                text = text,
+                                tone = if (isSuccess) SnackbarTone.SUCCESS else SnackbarTone.ERROR,
+                            )
+                        )
+                    } finally {
+                        vm.clearOfflineMessage()
+                    }
+                }
+            } else {
+                Text(text, style = MaterialTheme.typography.bodySmall)
+            }
+        }
     }
+
+/**
+ * Download / cancel / delete the on-device model the AI features use without internet. Opened from
+ * the "Download offline AI" button on an AI error: then it expands and scrolls into view.
+ */
+@Composable
+private fun OfflineAiSection(vm: SettingsViewModel) {
+    val focus by vm.focusOfflineAi.collectAsStateWithLifecycle()
+    val requester = remember { BringIntoViewRequester() }
+    LaunchedEffect(focus) {
+        if (!focus) return@LaunchedEffect
+        delay(350.milliseconds) // after the expand animation, so the whole card scrolls into view
+        requester.bringIntoView()
+        vm.focusOfflineAi.value = false
+    }
+    Box(Modifier.bringIntoViewRequester(requester)) {
+        Section(R.string.offline_ai_title, expand = focus) { OfflineAiContent(vm) }
+    }
+}
+
+@Composable
+private fun OfflineAiContent(vm: SettingsViewModel) {
+    val ready by vm.localAiReady.collectAsStateWithLifecycle()
+    val progress by vm.localAiProgress.collectAsStateWithLifecycle()
+    val error by vm.localAiError.collectAsStateWithLifecycle()
+    Text(stringResource(R.string.offline_ai_hint), style = MaterialTheme.typography.bodySmall)
+    val p = progress
+    when {
+        p != null -> {
+            Text(stringResource(R.string.offline_ai_downloading, (p * 100).toInt()))
+            LinearProgressIndicator(progress = { p }, modifier = Modifier.fillMaxWidth())
+            TextButton(onClick = vm::cancelLocalAiDownload) { Text(stringResource(R.string.action_cancel)) }
+        }
+        ready -> TextButton(onClick = { vm.deleteLocalAi() }) { Text(stringResource(R.string.offline_ai_ready)) }
+        else -> OutlinedButton(onClick = vm::startLocalAiDownload) { Text(stringResource(R.string.offline_ai_download)) }
+    }
+    error?.let { err ->
+        val text = err.asString()
+        val snackbar = LocalAppSnackbar.current
+        if (snackbar != null) {
+            LaunchedEffect(err) {
+                try {
+                    snackbar.show(AppSnackbarMessage(text, SnackbarTone.ERROR, duration = SnackbarDuration.Long))
+                } finally {
+                    vm.clearLocalAiError()
+                }
+            }
+        } else {
+            Text(text, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
 
 @Composable
 private fun VoiceSection(
@@ -313,12 +409,13 @@ private fun VoiceSection(
 ) = Section(R.string.settings_voices) {
     val context = LocalContext.current
     val notSupported = stringResource(R.string.not_supported_on_device)
+    val showSnackbar = rememberSnackbarDispatcher()
 
     // System screens differ between devices; some have no TTS install or settings activity at all.
     fun open(intent: Intent) = try {
         context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     } catch (_: ActivityNotFoundException) {
-        Toast.makeText(context, notSupported, Toast.LENGTH_LONG).show()
+        showSnackbar(AppSnackbarMessage(notSupported, SnackbarTone.ERROR, duration = SnackbarDuration.Long))
     }
     Text(stringResource(if (speechAvailable) R.string.settings_speech_available else R.string.settings_speech_unavailable))
     Language.entries.forEach { l ->

@@ -1,4 +1,4 @@
-package com.learn.deutsch.presentation.game
+package com.learn.deutsch.presentation.quiz
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -21,7 +21,7 @@ import javax.inject.Inject
  * current round is answered. [roundNo] counts from 1 to [ROUNDS_PER_GAME]; [finished] after that.
  * [heard] is what the microphone heard for a "Say it" round.
  */
-data class GameUiState(
+data class QuizUiState(
     val mode: GameType? = null,
     val round: Round = newRound(GameType.entries.random()),
     val roundNo: Int = 1,
@@ -34,19 +34,19 @@ data class GameUiState(
 )
 
 @HiltViewModel
-class GameViewModel @Inject constructor(
+class QuizViewModel @Inject constructor(
     private val speech: SpeechInput,
     private val speaker: Speaker,
     private val settings: SettingsRepository,
 ) : ViewModel() {
-    private val _state = MutableStateFlow(GameUiState())
-    val state: StateFlow<GameUiState> = _state.asStateFlow()
+    private val _state = MutableStateFlow(QuizUiState())
+    val state: StateFlow<QuizUiState> = _state.asStateFlow()
     val speechState = speech.state
 
     /** Picks a game (null = Random mix) and starts a new session. */
     fun setMode(mode: GameType?) {
         stopVoice()
-        _state.value = GameUiState(mode = mode, round = newRound(mode ?: GameType.entries.random()))
+        _state.value = QuizUiState(mode = mode, round = newRound(mode ?: GameType.entries.random()))
         speakIfListening()
     }
 
@@ -88,7 +88,7 @@ class GameViewModel @Inject constructor(
         speaker.speak(text, Language.GERMAN, settings.settings.first().speechRate.rate, SPEAK_ID)
     }
 
-    /** "Say it": listens in German; what is heard fills [GameUiState.heard]. Tap again to stop. */
+    /** "Say it": listens in German; what is heard fills [QuizUiState.heard]. Tap again to stop. */
     fun toggleMic() {
         if (speech.state.value.listening != null) return speech.stop()
         speaker.stop()

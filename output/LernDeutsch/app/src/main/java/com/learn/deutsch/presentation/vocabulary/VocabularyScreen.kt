@@ -58,10 +58,13 @@ import com.learn.deutsch.core.Language
 import com.learn.deutsch.database.HistoryEntry
 import com.learn.deutsch.database.SRS_DAYS
 import com.learn.deutsch.database.VocabCard
+import com.learn.deutsch.presentation.components.AppSnackbarMessage
 import com.learn.deutsch.presentation.components.AppTextField
 import com.learn.deutsch.presentation.components.LanguagePicker
 import com.learn.deutsch.presentation.components.SmallSwitch
+import com.learn.deutsch.presentation.components.SnackbarTone
 import com.learn.deutsch.presentation.components.SpeakIcon
+import com.learn.deutsch.presentation.components.rememberSnackbarDispatcher
 import com.learn.deutsch.presentation.history.HistoryRoute
 import com.learn.deutsch.presentation.history.HistoryViewModel
 import com.learn.deutsch.ui.theme.LernDeutschTheme
@@ -74,7 +77,7 @@ fun WordsRoute(vocabVm: VocabularyViewModel, historyVm: HistoryViewModel, onReus
         Text(
             stringResource(R.string.tab_words),
             Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 8.dp),
-            style = MaterialTheme.typography.headlineSmall,
+            style = MaterialTheme.typography.bodyLarge,
             fontWeight = FontWeight.SemiBold,
         )
         PrimaryTabRow(selectedTabIndex = page) {
@@ -100,12 +103,17 @@ fun VocabularyRoute(vm: VocabularyViewModel) {
         BackHandler(onBack = vm::endReview)
         ReviewScreen(r, onReveal = vm::reveal, onAnswer = vm::answer, onSpeak = vm::speak, onClose = vm::endReview)
     } else {
+        val showSnackbar = rememberSnackbarDispatcher()
+        val savedText = stringResource(R.string.vocab_saved)
         VocabularyScreen(
             cards = cards,
             reminder = reminder,
             now = System.currentTimeMillis(),
             onReview = { vm.startReview() },
-            onAdd = vm::save,
+            onAdd = { word, language ->
+                vm.save(word, language)
+                showSnackbar(AppSnackbarMessage(savedText, SnackbarTone.SUCCESS))
+            },
             onDelete = { vm.delete(it) },
             onSpeak = vm::speak,
             onReminder = { on ->

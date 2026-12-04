@@ -3,6 +3,7 @@ package com.learn.deutsch
 import com.learn.deutsch.core.Language
 import com.learn.deutsch.network.LinguaApi
 import com.learn.deutsch.translation.MyMemoryProvider
+import com.learn.deutsch.utils.CommonUrl
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
@@ -21,7 +22,7 @@ class LiveTranslationTest {
     @Test
     fun allSixDirectionsAgainstRealApi() = runTest {
         assumeTrue(System.getenv("LIVE_TRANSLATION") == "1")
-        val api = Retrofit.Builder().baseUrl(LinguaApi.MY_MEMORY_BASE).client(OkHttpClient())
+        val api = Retrofit.Builder().baseUrl(CommonUrl.MY_MEMORY_BASE).client(OkHttpClient())
             .addConverterFactory(Json { ignoreUnknownKeys = true }.asConverterFactory("application/json".toMediaType()))
             .build().create(LinguaApi::class.java)
         val provider = MyMemoryProvider(api)

@@ -27,6 +27,12 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Native code (ML Kit translate ~16 MB, LiteRT-LM ~22 MB) is copied once per CPU type.
+        // arm64-v8a: practically every phone since 2019 (LiteRT-LM has no 32-bit ARM build).
+        // x86_64: Intel Chromebooks and Intel emulators. Users don't pay for both: Play delivers
+        // only the device's ABI from the app bundle, and Android Studio's Run builds only the
+        // connected device's ABI. Only a universal APK (sideloading) carries both.
+        ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
         buildConfigField("String", "GROQ_API_KEY", "\"\"")
     }
 
@@ -43,9 +49,6 @@ android {
         }
         
         release {
-            // ML Kit's translate engine is ~15 MB per CPU type. Phones are ARM; x86/x86_64 are only
-            // emulators and a few Chromebooks, so release skips them (-33 MB). Debug keeps all.
-            ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
             optimization {
                 enable = true
                 isMinifyEnabled = true
@@ -68,6 +71,9 @@ android {
 }
 
 dependencies {
+    // The Compose BOM is needed twice: here for the app, and below for androidTest, whose
+    // ui-test-junit4 has no version of its own (without it: "Could not find ui-test-junit4:").
+    // The IDE's "declared multiple times" warning on these two lines is a false positive.
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)
@@ -95,6 +101,7 @@ dependencies {
     implementation(libs.datastore.preferences)
     implementation(libs.mlkit.translate)
     implementation(libs.coroutines.play.services)
+    implementation(libs.litertlm)
 
     testImplementation(libs.junit)
     testImplementation(libs.coroutines.test)

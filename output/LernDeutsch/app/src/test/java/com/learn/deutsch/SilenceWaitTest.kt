@@ -23,7 +23,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 
-/** Voice input waits 1.5 s of silence at Fast listening speed, 2 s at Normal and Slow. */
+/** Voice input waits 1 s of silence at Very fast, 1.5 s at Fast, 2 s at Normal and Slow. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class SilenceWaitTest {
     private val dispatcher = StandardTestDispatcher()
@@ -42,7 +42,7 @@ class SilenceWaitTest {
 
     @Test
     fun waitFollowsListeningSpeed() = runTest(dispatcher) {
-        for ((rate, expected) in listOf(SpeechRate.FAST to 1_500L, SpeechRate.NORMAL to 2_000L, SpeechRate.SLOW to 2_000L)) {
+        for ((rate, expected) in listOf(SpeechRate.VERY_FAST to 1_000L, SpeechRate.FAST to 1_500L, SpeechRate.NORMAL to 2_000L, SpeechRate.SLOW to 2_000L)) {
             val settings = SettingsRepository(FakeDataStore()).apply { setSpeechRate(rate) }
             val speech = FakeSpeech()
             val vm = AiConversationViewModel(AiAssistant(unusedApi, settings, AppModule.json()), speech, FakeSpeaker(), settings)

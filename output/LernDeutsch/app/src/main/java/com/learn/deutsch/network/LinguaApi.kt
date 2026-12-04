@@ -1,5 +1,6 @@
 package com.learn.deutsch.network
 
+import com.learn.deutsch.utils.CommonUrl
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
@@ -16,8 +17,11 @@ import retrofit2.http.Url
  * by the user in Settings, so their absolute URL is passed in with @Url.
  */
 interface LinguaApi {
-    @GET("get")
-    suspend fun myMemory(@Query("q") q: String, @Query("langpair") langPair: String): MyMemoryResponse
+    @GET(CommonUrl.MY_MEMORY_GET)
+    suspend fun myMemory(
+        @Query(CommonUrl.QUERY_TEXT) q: String,
+        @Query(CommonUrl.QUERY_LANG_PAIR) langPair: String,
+    ): MyMemoryResponse
 
     @POST
     suspend fun proxyTranslate(@Url url: String, @Body body: ProxyTranslateRequest): ProxyTranslateResponse
@@ -28,16 +32,12 @@ interface LinguaApi {
         @Header("Authorization") authHeader: String?,
         @Body body: ChatRequest,
     ): ChatResponse
-
-    companion object {
-        const val MY_MEMORY_BASE = "https://api.mymemory.translated.net/"
-    }
 }
 
 /**
  * `{base}/{path}` as an absolute http(s) URL, or null when [base] isn't one.
  *
- * Retrofit resolves a relative @Url against [LinguaApi.MY_MEMORY_BASE], so without this check a
+ * Retrofit resolves a relative @Url against [CommonUrl.MY_MEMORY_BASE], so without this check a
  * typo such as "my-proxy.dev" would silently send the user's text to the wrong server.
  * A [base] that already ends in [path] (a full endpoint copied from API docs) is not doubled.
  */

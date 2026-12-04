@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.learn.deutsch.BuildConfig
+import com.learn.deutsch.utils.CommonUrl
 import com.learn.deutsch.R
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -36,6 +37,7 @@ enum class ProviderMode(@StringRes val labelRes: Int, @StringRes val description
 enum class SpeechRate(@StringRes val labelRes: Int, val rate: Float, val silenceMs: Long) {
     NORMAL(R.string.rate_normal, 1.0f, 2_000L),
     FAST(R.string.rate_fast, 1.5f, 1_500L),
+    VERY_FAST(R.string.rate_very_fast, 2.0f, 1_000L),
     SLOW(R.string.rate_slow, 0.7f, 2_000L),
 }
 
@@ -56,6 +58,8 @@ data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     /** Daily "cards to review" notification (Vocabulary). */
     val reviewReminder: Boolean = false,
+    /** Download the offline AI by itself on Wi-Fi; off once the user cancels or deletes it. */
+    val offlineAiAuto: Boolean = true,
 )
 
 /**
@@ -68,7 +72,7 @@ data class AppSettings(
 //const val DEFAULT_AI_MODEL = "openai"
 
 const val DEFAULT_AI_API_KEY = BuildConfig.GROQ_API_KEY
-val DEFAULT_AI_BASE_URL = if (DEFAULT_AI_API_KEY.isEmpty()) "https://text.pollinations.ai/openai" else "https://api.groq.com/openai/v1"
+val DEFAULT_AI_BASE_URL = if (DEFAULT_AI_API_KEY.isEmpty()) CommonUrl.POLLINATIONS_AI_BASE else CommonUrl.GROQ_AI_BASE
 val DEFAULT_AI_MODEL = if (DEFAULT_AI_API_KEY.isEmpty()) "openai-fast" else "openai/gpt-oss-120b"
 
 /**
@@ -91,6 +95,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         val THEME = stringPreferencesKey("theme_mode")
         val RECENT_TOPICS = stringPreferencesKey("recent_topics")
         val REVIEW_REMINDER = booleanPreferencesKey("review_reminder")
+        val OFFLINE_AI_AUTO = booleanPreferencesKey("offline_ai_auto")
     }
 
     /** AI Speech topics, newest first (at most [MAX_RECENT_TOPICS]), one per line. */
@@ -130,6 +135,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
                 speechRate = p[Keys.RATE].toEnum(d.speechRate),
                 themeMode = p[Keys.THEME].toEnum(d.themeMode),
                 reviewReminder = p[Keys.REVIEW_REMINDER] ?: d.reviewReminder,
+            offlineAiAuto = p[Keys.OFFLINE_AI_AUTO] ?: d.offlineAiAuto,
             )
         }
 
@@ -150,6 +156,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
     suspend fun setSpeechRate(rate: SpeechRate) = set(Keys.RATE, rate.name)
     suspend fun setThemeMode(mode: ThemeMode) = set(Keys.THEME, mode.name)
     suspend fun setReviewReminder(on: Boolean) = set(Keys.REVIEW_REMINDER, on)
+    suspend fun setOfflineAiAuto(on: Boolean) = set(Keys.OFFLINE_AI_AUTO, on)
 }
 
 const val MAX_RECENT_TOPICS = 5

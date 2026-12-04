@@ -16,10 +16,10 @@ import com.learn.deutsch.core.UiText
 import com.learn.deutsch.database.HistoryEntry
 import com.learn.deutsch.presentation.assistant.AssistantScreen
 import com.learn.deutsch.presentation.assistant.AssistantUiState
-import com.learn.deutsch.presentation.game.GameScreen
-import com.learn.deutsch.presentation.game.GameType
-import com.learn.deutsch.presentation.game.GameUiState
-import com.learn.deutsch.presentation.game.Round
+import com.learn.deutsch.presentation.quiz.QuizScreen
+import com.learn.deutsch.presentation.quiz.GameType
+import com.learn.deutsch.presentation.quiz.QuizUiState
+import com.learn.deutsch.presentation.quiz.Round
 import com.learn.deutsch.presentation.history.HistoryScreen
 import com.learn.deutsch.presentation.translate.TranslateScreen
 import com.learn.deutsch.presentation.translate.TranslateUiState
@@ -57,10 +57,10 @@ class ScreensUiTest {
     fun articleGameReportsTheAnswerAndShowsNext() {
         val answers = mutableListOf<Boolean>()
         val round = Round.Choice(GameType.ARTICLE, "Apfel", "🍎", null, listOf("der", "die", "das"), "der")
-        val state = mutableStateOf(GameUiState(round = round))
+        val state = mutableStateOf(QuizUiState(round = round))
         rule.setContent {
             LernDeutschTheme {
-                GameScreen(
+                QuizScreen(
                     state = state.value, listening = false, onMode = {},
                     onAnswer = { answers += it; state.value = state.value.copy(correct = it) },
                     onNext = {}, onRestart = {}, onSpeak = {}, onMic = {}, onHeard = {},

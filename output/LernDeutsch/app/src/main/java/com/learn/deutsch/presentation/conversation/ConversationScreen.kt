@@ -17,30 +17,28 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.learn.deutsch.R
-import com.learn.deutsch.presentation.game.GameRoute
-import com.learn.deutsch.presentation.game.GameViewModel
+import com.learn.deutsch.presentation.quiz.QuizRoute
+import com.learn.deutsch.presentation.quiz.QuizViewModel
 
-/** "Talk with AI", "Coach", "AI Speech" and "Games" tabs, under one shared title. */
+/** "Talk with AI", "Coach" and "Quiz" tabs, under one shared title. */
 @Composable
 fun ConversationRoute(
     aiVm: AiConversationViewModel,
     coachVm: CoachViewModel,
-    storyVm: StoryViewModel,
-    gameVm: GameViewModel,
+    quizVm: QuizViewModel,
 ) {
     var page by rememberSaveable { mutableIntStateOf(0) }
     Column(Modifier.fillMaxSize()) {
         Text(
             stringResource(R.string.conversation_title),
             Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 8.dp),
-            style = MaterialTheme.typography.headlineSmall,
+            style = MaterialTheme.typography.bodyLarge,
             fontWeight = FontWeight.SemiBold,
         )
         PrimaryScrollableTabRow(selectedTabIndex = page, edgePadding = 8.dp) {
             listOf(
                 R.string.conversation_tab_ai,
                 R.string.conversation_tab_coach,
-                R.string.conversation_tab_story,
                 R.string.conversation_tab_game,
             ).forEachIndexed { i, label ->
                 Tab(
@@ -50,8 +48,7 @@ fun ConversationRoute(
                         if (page != i) {
                             aiVm.stopActiveVoice()
                             coachVm.stopActiveVoice()
-                            storyVm.stopActiveVoice()
-                            gameVm.stopVoice()
+                            quizVm.stopVoice()
                         }
                         page = i
                     },
@@ -62,8 +59,7 @@ fun ConversationRoute(
         when (page) {
             0 -> AiConversationRoute(aiVm)
             1 -> CoachRoute(coachVm)
-            2 -> AiSpeechRoute(storyVm)
-            else -> GameRoute(gameVm)
+            else -> QuizRoute(quizVm)
         }
     }
 }

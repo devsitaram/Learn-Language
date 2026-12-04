@@ -11,7 +11,9 @@ import com.learn.deutsch.network.ProxyTranslateRequest
 import com.learn.deutsch.network.ProxyTranslateResponse
 import com.learn.deutsch.translation.MyMemoryProvider
 import com.learn.deutsch.translation.bestMatch
+import com.learn.deutsch.translation.TranslationException
 import com.learn.deutsch.translation.fitsScript
+import com.learn.deutsch.translation.isEcho
 import com.learn.deutsch.translation.repairMojibake
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -107,6 +109,48 @@ class MyMemoryMatchTest {
         listOf("Guten Morgen", "Schön, grüßen Sie Müller", "सुप्रभात", "à la carte").forEach {
             assertEquals(it, repairMojibake(it))
         }
+    }
+
+    /** Real response (2026-12-04) for "Ich bin müde" de→en: the top entry is the input copied back. */
+    private val echoTired = """
+        {"responseData":{"translatedText":"Ich bin müde","match":1},"responseStatus":200,
+         "matches":[
+          {"segment":"Ich bin müde","translation":"Ich bin müde","quality":0,"created-by":"Public_Corpora"},
+          {"segment":"Ich bin müde. ","translation":"I'm tired. ","quality":74,"created-by":"MateCat"},
+          {"segment":"Ich bin müde.","translation":"I am tired.","quality":74,"created-by":"MateCat"}
+         ]}
+    """.trimIndent()
+
+    /** Real response (2026-12-04) for "I like coffee" en→de: nothing but the input copied back. */
+    private val echoCoffee = """
+        {"responseData":{"translatedText":"I like Coffee","match":0.97},"responseStatus":200,
+         "matches":[
+          {"segment":"I like Coffee","translation":"I like Coffee","quality":0,"created-by":"Public_Corpora"},
+          {"segment":"I like coffee hot. ","translation":"Ich trinke meinen Kaffee gerne heiß. ","quality":0,"created-by":"MateCat"}
+         ]}
+    """.trimIndent()
+
+    /** The reported bug: German typed in the German field showed up unchanged in the English field. */
+    @Test
+    fun inputCopiedBackIsNotATranslation() {
+        // The copy is skipped; "Ich bin müde." (with a full stop) still answers "Ich bin müde".
+        assertTrue(bestMatch("Ich bin müde", parse(echoTired), ENGLISH) in listOf("I'm tired.", "I am tired."))
+        assertNull(bestMatch("I like coffee", parse(echoCoffee), GERMAN))
+        // A single word may legitimately stay the same.
+        assertFalse(isEcho("Hotel", "Hotel"))
+        assertTrue(isEcho("Ich bin müde", "ich bin müde."))
+    }
+
+    @Test
+    fun onlyCopiedBackMeansNoTranslation() = runTest {
+        val api = object : LinguaApi {
+            override suspend fun myMemory(q: String, langPair: String) = parse(echoCoffee)
+            override suspend fun proxyTranslate(url: String, body: ProxyTranslateRequest): ProxyTranslateResponse = error("unused")
+            override suspend fun chat(url: String, authHeader: String?, body: ChatRequest): ChatResponse = error("unused")
+        }
+        // Thrown (not "I like coffee" shown as German), so TranslationRepository tries ML Kit, then the AI.
+        val result = runCatching { MyMemoryProvider(api).translate("I like coffee", ENGLISH, GERMAN) }
+        assertTrue(result.exceptionOrNull() is TranslationException)
     }
 
     @Test

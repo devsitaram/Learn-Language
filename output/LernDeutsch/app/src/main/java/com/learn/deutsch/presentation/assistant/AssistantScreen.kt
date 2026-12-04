@@ -38,6 +38,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.Tab
+import com.learn.deutsch.presentation.conversation.AiSpeechRoute
+import com.learn.deutsch.presentation.conversation.StoryViewModel
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -53,6 +60,7 @@ import com.learn.deutsch.R
 import com.learn.deutsch.ai.AiAnswer
 import com.learn.deutsch.ai.WordMeaning
 import com.learn.deutsch.core.Language
+import com.learn.deutsch.core.Suggestions
 import com.learn.deutsch.core.UiText
 import com.learn.deutsch.presentation.components.LanguagePicker
 import com.learn.deutsch.presentation.components.MessageBanner
@@ -64,6 +72,34 @@ import com.learn.deutsch.presentation.components.spokenText
 import androidx.compose.ui.text.buildAnnotatedString
 import com.learn.deutsch.presentation.components.clearTextIcon
 import com.learn.deutsch.ui.theme.LernDeutschTheme
+
+/** "AI Assistant" tab: Assistant and AI Speech sub-tabs under one title. */
+@Composable
+fun AssistantTabsRoute(vm: AssistantViewModel, storyVm: StoryViewModel, onSaveWord: (String, Language, String) -> Unit) {
+    var page by rememberSaveable { mutableIntStateOf(0) }
+    Column(Modifier.fillMaxSize()) {
+        Text(
+            stringResource(R.string.assistant_title),
+            Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 8.dp),
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.SemiBold,
+        )
+        PrimaryTabRow(selectedTabIndex = page) {
+            listOf(R.string.tab_assistant, R.string.conversation_tab_story).forEachIndexed { i, label ->
+                Tab(
+                    selected = page == i,
+                    onClick = {
+                        // Both share the microphone and speaker: a hidden tab must not keep using them.
+                        if (page != i) storyVm.stopActiveVoice()
+                        page = i
+                    },
+                    text = { Text(stringResource(label)) },
+                )
+            }
+        }
+        if (page == 0) AssistantRoute(vm, onSaveWord) else AiSpeechRoute(storyVm)
+    }
+}
 
 @Composable
 fun AssistantRoute(vm: AssistantViewModel, onSaveWord: (String, Language, String) -> Unit = { _, _, _ -> }) {
@@ -108,11 +144,7 @@ fun AssistantScreen(
     onDismissMessage: () -> Unit,
     onSave: (word: String, meaning: String) -> Unit = { _, _ -> },
 ) {
-    val samples = listOf(
-        stringResource(R.string.assistant_sample_en),
-        stringResource(R.string.assistant_sample_de),
-        stringResource(R.string.assistant_sample_ne),
-    )
+    val samples = Suggestions.pick(Suggestions.assistant, state.target, state.micLanguage)
     PullToRefreshBox(
         isRefreshing = state.loading && state.refreshing,
         onRefresh = onRefresh,
@@ -125,11 +157,6 @@ fun AssistantScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                stringResource(R.string.assistant_title),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.SemiBold
-            )
             Text(
                 stringResource(R.string.assistant_subtitle),
                 style = MaterialTheme.typography.bodyMedium,
@@ -275,7 +302,7 @@ private fun AssistantScreenPreview() = LernDeutschTheme {
     Surface {
         AssistantScreen(
             state = AssistantUiState(
-                question = stringResource(R.string.assistant_sample_en),
+                question = "How do I say \"I am going to work\"?",
                 answer = AiAnswer(
                     original = "I am going to work",
                     translation = "Ich gehe zur Arbeit.",

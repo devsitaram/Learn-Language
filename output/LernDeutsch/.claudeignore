@@ -1,0 +1,17 @@
+# Exclude generated, cache, binary, and secret files from Claude context/search
+build/
+app/build/
+.gradle/
+.kotlin/
+.idea/
+captures/
+.cxx/
+.externalNativeBuild/
+local.properties
+*.apk
+*.aab
+*.jar
+*.png
+*.webp
+*.jpg
+*.so

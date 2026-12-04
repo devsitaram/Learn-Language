@@ -3,6 +3,7 @@ package com.learn.deutsch.presentation.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.learn.deutsch.R
+import com.learn.deutsch.ai.LocalAi
 import com.learn.deutsch.core.Language
 import com.learn.deutsch.core.UiText
 import com.learn.deutsch.core.catchingNonCancel
@@ -41,12 +42,21 @@ class SettingsViewModel @Inject constructor(
     private val mlKit: MlKitProvider,
     private val speaker: Speaker,
     speech: SpeechInput,
+    private val localAi: LocalAi,
 ) : ViewModel() {
     /** Null until DataStore's first read, so the screen never shows defaults that then jump. */
     val settings: StateFlow<AppSettings?> = repo.settings.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val offline = MutableStateFlow(OfflineState())
     val voices = MutableStateFlow<Map<Language, VoiceChoice>>(emptyMap())
     val speechAvailable = speech.isAvailable
+    val localAiReady = localAi.ready
+
+    /** True when Settings should open with "Offline AI chat" expanded and scrolled into view. */
+    val focusOfflineAi = MutableStateFlow(false)
+    val localAiProgress = localAi.progress
+    val localAiError: StateFlow<UiText?> = localAi.error
+        .map { e -> e?.let { uiText(R.string.settings_download_failed, it.toUiText(R.string.error_generic)) } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     init {
         // The TTS engine binds asynchronously; check the voices again once it is ready.
@@ -77,6 +87,14 @@ class SettingsViewModel @Inject constructor(
         catchingNonCancel { mlKit.delete(l) }
         refreshOffline()
     }
+
+    /** The download runs app-wide in [LocalAi], so it continues after leaving Settings. */
+    fun startLocalAiDownload() = localAi.startDownload()
+    fun cancelLocalAiDownload() = localAi.cancelDownload()
+    fun clearOfflineMessage() = offline.update { it.copy(message = null) }
+    fun clearLocalAiError() = localAi.clearError()
+
+    fun deleteLocalAi() = viewModelScope.launch { localAi.delete() }
 
     fun refreshVoices() {
         voices.value = speaker.voiceStatus()

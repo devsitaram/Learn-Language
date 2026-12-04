@@ -11,7 +11,7 @@ import com.learn.deutsch.core.UiText
 import com.learn.deutsch.core.catchingNonCancel
 import com.learn.deutsch.core.toUiText
 import com.learn.deutsch.data.SettingsRepository
-import com.learn.deutsch.network.WikiImages
+import com.learn.deutsch.network.TopicPhotos
 import com.learn.deutsch.speech.SpeechInput
 import com.learn.deutsch.speech.SpeechListener
 import com.learn.deutsch.tts.AmbientSound
@@ -37,7 +37,8 @@ import kotlin.time.Duration.Companion.milliseconds
 /**
  * [story] is exactly what is read aloud: the headline (its first [titleLength] characters), a blank
  * line, then the paragraphs. It was written in [storyLanguage], which stays fixed even if
- * [language] changes afterward. [image] is the Wikipedia photo, null until loaded or if none.
+ * [language] changes afterward. [images] are the topic's photos (Wikipedia first, then other
+ * sites), empty until loaded or if none.
  */
 data class StoryUiState(
     val topic: String = "",
@@ -47,7 +48,7 @@ data class StoryUiState(
     val loading: Boolean = false,
     val story: String? = null,
     val titleLength: Int = 0,
-    val image: ImageBitmap? = null,
+    val images: List<StoryPhoto> = emptyList(),
     val storyTopic: String = "",
     val storyLanguage: Language = Language.GERMAN,
     /** Background the AI picked for this story's topic. */
@@ -60,11 +61,14 @@ data class StoryUiState(
     val error: UiText? = null,
 )
 
+/** A topic photo ready to draw, its [site] and full [credit] (e.g. "Koshyk · Flickr · CC BY 2.0"). */
+data class StoryPhoto(val image: ImageBitmap, val site: String, val credit: String)
+
 /** "AI Stories" tab: the AI explains any topic documentary-style and reads it aloud over calm music. */
 @HiltViewModel
 class StoryViewModel @Inject constructor(
     private val assistant: AiAssistant,
-    private val images: WikiImages,
+    private val images: TopicPhotos,
     private val speech: SpeechInput,
     private val speaker: Speaker,
     private val settings: SettingsRepository,
@@ -141,7 +145,7 @@ class StoryViewModel @Inject constructor(
                             loading = false,
                             story = spoken,
                             titleLength = story.title.length,
-                            image = null,
+                            images = emptyList(),
                             storyTopic = topic,
                             storyLanguage = s.language,
                             storyMood = SoundMood.from(story.mood),
@@ -149,10 +153,10 @@ class StoryViewModel @Inject constructor(
                         )
                     }
                     launch { settings.addRecentTopic(topic) }
-                    // The photo arrives while the narration is already playing; it is optional.
+                    // The photos arrive while the narration is already playing; they are optional.
                     launch {
-                        val photo = images.leadImage(story.wikiTitle)?.asImageBitmap()
-                        _state.update { if (it.story == spoken) it.copy(image = photo) else it }
+                        val photos = images.photos(story.wikiTitle).map { StoryPhoto(it.bitmap.asImageBitmap(), it.site, it.credit) }
+                        _state.update { if (it.story == spoken) it.copy(images = photos) else it }
                     }
                     speak(spoken, s.language)
                 }

@@ -1,4 +1,4 @@
-package com.learn.deutsch.presentation.game
+package com.learn.deutsch.presentation.quiz
 
 import androidx.annotation.StringRes
 import com.learn.deutsch.R

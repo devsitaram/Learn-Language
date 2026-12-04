@@ -17,12 +17,14 @@ import com.learn.deutsch.database.VocabDao
 import com.learn.deutsch.network.LinguaApi
 import com.learn.deutsch.speech.AndroidSpeechInput
 import com.learn.deutsch.speech.SpeechInput
+import com.learn.deutsch.translation.AiTranslationProvider
 import com.learn.deutsch.translation.MlKitProvider
 import com.learn.deutsch.translation.MyMemoryProvider
 import com.learn.deutsch.translation.ProxyTranslationProvider
 import com.learn.deutsch.translation.TranslationRepository
 import com.learn.deutsch.tts.AndroidSpeaker
 import com.learn.deutsch.tts.Speaker
+import com.learn.deutsch.utils.CommonUrl
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -65,7 +67,7 @@ object AppModule {
 
     @Provides @Singleton
     fun api(client: OkHttpClient, json: Json): LinguaApi = Retrofit.Builder()
-        .baseUrl(LinguaApi.MY_MEMORY_BASE)
+        .baseUrl(CommonUrl.MY_MEMORY_BASE)
         .client(client)
         .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
         .build()
@@ -93,10 +95,12 @@ object AppModule {
         myMemory: MyMemoryProvider,
         proxy: ProxyTranslationProvider,
         mlKit: MlKitProvider,
+        ai: AiTranslationProvider,
         settings: SettingsRepository,
     ) = TranslationRepository(
         mapOf(ProviderMode.MYMEMORY to myMemory, ProviderMode.PROXY to proxy, ProviderMode.OFFLINE to mlKit),
         settings.settings,
+        aiFallback = ai,
     )
 }
 

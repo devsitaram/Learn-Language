@@ -43,6 +43,8 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.learn.deutsch.R
+import com.learn.deutsch.presentation.components.OfflineAiButton
+import com.learn.deutsch.core.Suggestions
 import com.learn.deutsch.core.Language
 import com.learn.deutsch.core.UiText
 import com.learn.deutsch.core.asString
@@ -50,8 +52,13 @@ import com.learn.deutsch.presentation.components.LanguagePicker
 import com.learn.deutsch.presentation.components.SmallSwitch
 import com.learn.deutsch.presentation.components.MessageBanner
 import com.learn.deutsch.presentation.components.MicLanguageChip
+import androidx.compose.material3.SnackbarDuration
+import com.learn.deutsch.presentation.components.AppSnackbarMessage
 import com.learn.deutsch.presentation.components.AppTextField
+import com.learn.deutsch.presentation.components.LocalAppSnackbar
+import com.learn.deutsch.presentation.components.LocalOpenOfflineAi
 import com.learn.deutsch.presentation.components.SpeakIcon
+import com.learn.deutsch.presentation.components.SnackbarTone
 import com.learn.deutsch.presentation.components.spokenText
 import com.learn.deutsch.presentation.components.TypingDots
 import com.learn.deutsch.presentation.components.clearTextIcon
@@ -97,15 +104,30 @@ fun AiConversationScreen(
 ) {
     var draft by rememberSaveable { mutableStateOf("") }
     val listState = rememberLazyListState()
-    val starters = listOf(
-        stringResource(R.string.ai_chat_starter_de_1),
-        stringResource(R.string.ai_chat_starter_de_2),
-        stringResource(R.string.ai_chat_starter_de_3),
-    )
+    val starters = Suggestions.pick(Suggestions.chat, state.practiceLanguage, state.micLanguage)
 
     // Re-run when the AI reply fills in (same size, new content); the huge offset clamps to the bottom.
     LaunchedEffect(state.messages.lastOrNull()) {
         if (state.messages.isNotEmpty()) listState.animateScrollToItem(state.messages.lastIndex, Int.MAX_VALUE)
+    }
+    val latestError = state.messages.lastOrNull { it.error != null }
+    val snackbar = LocalAppSnackbar.current
+    val openOfflineAi = LocalOpenOfflineAi.current
+    val latestErrorText = latestError?.error?.asString()
+    val offlineActionLabel = stringResource(R.string.offline_ai_open)
+    if (snackbar != null && latestError != null && latestErrorText != null) {
+        val isOfflineAiNeeded = (latestError.error as? UiText.Res)?.id == R.string.offline_ai_needed
+        LaunchedEffect(latestError.id, latestError.error) {
+            snackbar.show(
+                AppSnackbarMessage(
+                    text = latestErrorText,
+                    tone = SnackbarTone.ERROR,
+                    actionLabel = if (isOfflineAiNeeded) offlineActionLabel else null,
+                    duration = if (isOfflineAiNeeded) SnackbarDuration.Long else SnackbarDuration.Short,
+                    onAction = if (isOfflineAiNeeded) openOfflineAi else null,
+                )
+            )
+        }
     }
 
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -290,10 +312,13 @@ internal fun AiChatBubble(
                 )
                 when {
                     message.loading -> TypingDots(Modifier.padding(top = 6.dp, bottom = 4.dp))
-                    message.error != null -> Text(
-                        text = message.error.asString(),
-                        color = MaterialTheme.colorScheme.error,
-                    )
+                    message.error != null -> {
+                        Text(
+                            text = message.error.asString(),
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                        OfflineAiButton(message.error)
+                    }
                     fromUser -> Text(
                         text = message.text,
                         style = MaterialTheme.typography.bodyLarge,
@@ -325,6 +350,13 @@ internal fun AiChatBubble(
                             )
                         }
                         CoachFeedback(message)
+                        if (message.offline) {
+                            Text(
+                                stringResource(R.string.offline_ai_label),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
             }
