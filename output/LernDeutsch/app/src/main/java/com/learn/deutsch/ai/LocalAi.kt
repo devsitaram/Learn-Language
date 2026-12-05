@@ -55,6 +55,9 @@ class LocalAi @Inject constructor(
 ) {
     private val file = File(context.filesDir, MODEL_FILE)
     private val part = File(file.path + ".part")
+
+    /** Bytes the model uses on the phone: the downloaded file plus any unfinished download. */
+    fun storageBytes(): Long = file.length() + part.length()
     private val _ready = MutableStateFlow(file.length() == MODEL_BYTES)
     val ready: StateFlow<Boolean> = _ready.asStateFlow()
 
@@ -158,16 +161,25 @@ class LocalAi @Inject constructor(
     suspend fun delete() {
         job?.cancel()
         settings.setOfflineAiAuto(false)
+        unload()
         withContext(thread) {
-            conversation?.close() // the open chat before its engine
-            conversation = null
-            seenSystem = null
-            engine?.close()
-            engine = null
             file.delete()
             part.delete()
             _ready.value = false
         }
+    }
+
+    /**
+     * Frees the loaded model (memory and its open files in the cache). The model file stays; the
+     * next answer loads it again. Waits for an answer being written to finish (same thread).
+     */
+    suspend fun unload() = withContext(thread) {
+        conversation?.close() // the open chat before its engine
+        conversation = null
+        seenSystem = null
+        engine?.close()
+        engine = null
+        warm = false
     }
 
     // --- Answering -------------------------------------------------------------------------

@@ -25,6 +25,7 @@
     <string name="action_save">Save</string>
     <string name="action_clear">Clear</string>
     <string name="action_dismiss">Dismiss</string>
+    <string name="action_fix">Fix it</string>
     <string name="action_stop">Stop</string>
     <string name="action_listen">Listen</string>
     <string name="action_pause">Pause</string>
@@ -44,6 +45,7 @@
     <string name="provider_offline_desc">English ↔ German only. Nepali is not supported by ML Kit.</string>
     <string name="rate_normal">Normal</string>
     <string name="rate_slow">Slow</string>
+    <string name="rate_very_slow">Very Slow</string>
     <string name="rate_fast">Fast</string>
     <string name="rate_very_fast">Very fast</string>
 
@@ -91,7 +93,7 @@
     <string name="tts_voice_missing">No %1$s voice installed. Install voice data in Settings → Voices &amp; speech.</string>
 
     <!-- Translate screen -->
-    <string name="translate_subtitle">Type or speak in any field – the other two translate automatically.</string>
+    <string name="translate_subtitle">Type or speak in any field – the others translate automatically.</string>
     <string name="translate_speed">Listening speed</string>
     <string name="translate_examples">Try an example:</string>
     <string name="translate_placeholder">Type or speak in %1$s…</string>
@@ -157,7 +159,8 @@
     <!-- Talk with AI (voice conversation) -->
     <string name="ai_chat_practice_label">Practice:</string>
     <string name="ai_chat_auto_speak">Speak AI replies</string>
-    <string name="ai_chat_empty">Tap the microphone and speak in German, English or Nepali to start a voice conversation with your AI tutor. Replies are spoken aloud automatically.</string>
+    <string name="ai_chat_empty">Tap the microphone and speak in German or English to start a voice conversation with your AI tutor. Replies are spoken aloud automatically.</string>
+    <string name="ai_chat_empty_ne">Tap the microphone and speak in German, English or Nepali to start a voice conversation with your AI tutor. Replies are spoken aloud automatically.</string>
     <string name="ai_chat_tap_to_speak">Speak (%1$s)</string>
     <string name="ai_chat_stop_listening">Stop listening</string>
     <string name="ai_chat_input">Message AI tutor…</string>
@@ -169,7 +172,8 @@
 
     <!-- AI assistant screen -->
     <string name="assistant_title">AI Language Assistant</string>
-    <string name="assistant_subtitle">Ask in English, German or Nepali. Get the translation, grammar, word meanings and examples.</string>
+    <string name="assistant_subtitle">Ask in English or German. Get the translation, grammar, word meanings and examples.</string>
+    <string name="assistant_subtitle_ne">Ask in English, German or Nepali. Get the translation, grammar, word meanings and examples.</string>
     <string name="assistant_translate_into">Translate into</string>
     <string name="assistant_placeholder">e.g. How do I say \"I am going to work\" in German?</string>
     <string name="assistant_ask">Ask</string>
@@ -210,7 +214,7 @@
     <string name="settings_offline">Offline translation (ML Kit)</string>
     <string name="settings_offline_hint">Offline works only between downloaded languages that ML Kit supports.</string>
     <string name="settings_offline_unsupported">Not supported offline</string>
-    <string name="settings_offline_delete">Downloaded · Delete</string>
+    <string name="status_downloaded">Downloaded</string>
     <string name="settings_offline_download">Download</string>
     <string name="settings_model_ready">%1$s offline model ready.</string>
     <string name="settings_download_failed">Download failed: %1$s</string>
@@ -218,11 +222,35 @@
     <string name="offline_ai_hint">When there is no internet, or the online AI fails or is busy, an on-device model (Gemma 4 E2B) answers instead: AI Assistant, Talk with AI, Coach, AI Speech and word details. It downloads by itself (2.6 GB) the first time the app is opened on Wi-Fi; on mobile data, start it here. Its answers are slower and simpler.</string>
     <string name="offline_ai_download">Download (2.6 GB)</string>
     <string name="offline_ai_downloading">Downloading… %1$d%%</string>
-    <string name="offline_ai_ready">Downloaded · Delete</string>
     <string name="offline_ai_needed">No internet, and the offline AI is not ready yet. It downloads by itself on Wi-Fi, or start it in Settings.</string>
     <string name="offline_ai_open">Download offline AI</string>
     <string name="offline_ai_label">Offline AI</string>
     <string name="settings_voices">Voices &amp; speech</string>
+    <string name="settings_offline_speech_hint">Voice input without internet needs the phone\'s offline speech pack for each language. Download it once with internet.</string>
+    <string name="settings_offline_speech_download">Download offline voice input</string>
+    <string name="settings_offline_speech_requested">Requested. Android downloads the packs in the background (Nepali only on phones that support it).</string>
+    <string name="settings_offline_speech_needs_internet">Connect to the internet first, then try again.</string>
+    <string name="settings_voice_input">Voice input settings</string>
+    <string name="settings_storage">Storage</string>
+    <string name="settings_offline_voice">Offline &amp; voice</string>
+    <string name="settings_online">Online services</string>
+    <string name="settings_nepali">Nepali</string>
+    <string name="settings_nepali_hint">Show Nepali in Translate, all language choices, History and voices. Off: English and German only.</string>
+    <string name="storage_app">App: %1$s</string>
+    <string name="storage_model">Offline AI model: %1$s</string>
+    <string name="storage_cache">Cache (AI speed-up, temporary files): %1$s</string>
+    <string name="storage_other">Translation models, history, words &amp; settings: %1$s</string>
+    <string name="storage_total">Total: %1$s</string>
+    <string name="storage_hint">The cache and history older than 90 days (except ★ favourites) are deleted automatically when the app\'s data without the AI model passes 1 GB, or the phone has less than 1 GB free. Words are never deleted. The AI model can be deleted under Offline AI chat.</string>
+    <string name="storage_clear_cache">Clear cache</string>
+    <string name="storage_delete_history">Delete all history</string>
+    <string name="storage_delete_history_title">Delete all history?</string>
+    <string name="storage_delete_history_text">All saved translations are deleted, ★ favourites included. Words are kept. This can\'t be undone.</string>
+    <string name="storage_cache_cleared">Cache cleared.</string>
+    <plurals name="storage_history_deleted">
+        <item quantity="one">%d history entry deleted.</item>
+        <item quantity="other">%d history entries deleted.</item>
+    </plurals>
     <string name="settings_speech_available">Speech recognition: available</string>
     <string name="settings_speech_unavailable">Speech recognition: not available on this device</string>
     <string name="settings_voice_installed">Voice installed</string>

@@ -41,6 +41,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.learn.deutsch.R
+import com.learn.deutsch.presentation.components.LocalLanguages
 import com.learn.deutsch.core.Language
 import com.learn.deutsch.database.HistoryEntry
 import com.learn.deutsch.presentation.components.clearTextIcon
@@ -133,7 +134,8 @@ private fun HistoryItem(e: HistoryEntry, onReuse: (HistoryEntry) -> Unit, onTogg
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                e.sourceLang.others.forEach { l: Language ->
+                // Only the languages turned on (Nepali is hidden unless enabled in Settings).
+                e.sourceLang.others.filter { it in LocalLanguages.current }.forEach { l: Language ->
                     Text("${l.flag} ${e.textFor(l)}", style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
                 Text(

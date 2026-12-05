@@ -35,10 +35,11 @@ enum class ProviderMode(@StringRes val labelRes: Int, @StringRes val description
  * user stops speaking before it sends (Talk with AI, AI Speech). Fast users get a shorter wait.
  */
 enum class SpeechRate(@StringRes val labelRes: Int, val rate: Float, val silenceMs: Long) {
-    NORMAL(R.string.rate_normal, 1.0f, 2_000L),
-    FAST(R.string.rate_fast, 1.5f, 1_500L),
-    VERY_FAST(R.string.rate_very_fast, 2.0f, 1_000L),
-    SLOW(R.string.rate_slow, 0.7f, 2_000L),
+    NORMAL(R.string.rate_normal, 1.2f, 2_000L),
+    FAST(R.string.rate_fast, 1.6f, 1_500L),
+    VERY_FAST(R.string.rate_very_fast, 2.0f, 1_200L),
+    SLOW(R.string.rate_slow, 1.0f, 2_000L),
+    VERY_SLOW(R.string.rate_very_slow, 0.7f, 2_000L),
 }
 
 /**
@@ -60,6 +61,8 @@ data class AppSettings(
     val reviewReminder: Boolean = false,
     /** Download the offline AI by itself on Wi-Fi; off once the user cancels or deletes it. */
     val offlineAiAuto: Boolean = true,
+    /** Nepali in translation, pickers and lists. Off: the app is English and German only. */
+    val nepaliEnabled: Boolean = false,
 )
 
 /**
@@ -96,6 +99,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         val RECENT_TOPICS = stringPreferencesKey("recent_topics")
         val REVIEW_REMINDER = booleanPreferencesKey("review_reminder")
         val OFFLINE_AI_AUTO = booleanPreferencesKey("offline_ai_auto")
+        val NEPALI = booleanPreferencesKey("nepali_enabled")
     }
 
     /** AI Speech topics, newest first (at most [MAX_RECENT_TOPICS]), one per line. */
@@ -136,6 +140,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
                 themeMode = p[Keys.THEME].toEnum(d.themeMode),
                 reviewReminder = p[Keys.REVIEW_REMINDER] ?: d.reviewReminder,
             offlineAiAuto = p[Keys.OFFLINE_AI_AUTO] ?: d.offlineAiAuto,
+            nepaliEnabled = p[Keys.NEPALI] ?: d.nepaliEnabled,
             )
         }
 
@@ -157,6 +162,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
     suspend fun setThemeMode(mode: ThemeMode) = set(Keys.THEME, mode.name)
     suspend fun setReviewReminder(on: Boolean) = set(Keys.REVIEW_REMINDER, on)
     suspend fun setOfflineAiAuto(on: Boolean) = set(Keys.OFFLINE_AI_AUTO, on)
+    suspend fun setNepaliEnabled(on: Boolean) = set(Keys.NEPALI, on)
 }
 
 const val MAX_RECENT_TOPICS = 5

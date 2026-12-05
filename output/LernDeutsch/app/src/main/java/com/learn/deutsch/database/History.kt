@@ -74,8 +74,13 @@ interface HistoryDao {
     @Query("DELETE FROM history WHERE id = :id")
     suspend fun delete(id: Long)
 
+    /** Every entry, ★ favourites included (History "Delete all", Settings → Storage). Returns how many. */
     @Query("DELETE FROM history")
-    suspend fun deleteAll()
+    suspend fun deleteAll(): Int
+
+    /** Automatic storage cleanup: entries saved before [before] (epoch ms) that are not ★ favourites. Returns how many. */
+    @Query("DELETE FROM history WHERE favorite = 0 AND timestamp < :before")
+    suspend fun deleteOldNonFavorites(before: Long): Int
 }
 
 /** Schema version 2 (v2 added [VocabCard]). When an entity changes, bump the version and add a Migration. */

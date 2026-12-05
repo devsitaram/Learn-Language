@@ -43,7 +43,9 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.learn.deutsch.R
-import com.learn.deutsch.presentation.components.OfflineAiButton
+import com.learn.deutsch.presentation.components.LocalLanguages
+import com.learn.deutsch.presentation.components.MessageActionButton
+import com.learn.deutsch.presentation.components.settingsTarget
 import com.learn.deutsch.core.Suggestions
 import com.learn.deutsch.core.Language
 import com.learn.deutsch.core.UiText
@@ -56,7 +58,7 @@ import androidx.compose.material3.SnackbarDuration
 import com.learn.deutsch.presentation.components.AppSnackbarMessage
 import com.learn.deutsch.presentation.components.AppTextField
 import com.learn.deutsch.presentation.components.LocalAppSnackbar
-import com.learn.deutsch.presentation.components.LocalOpenOfflineAi
+import com.learn.deutsch.presentation.components.LocalOpenSettings
 import com.learn.deutsch.presentation.components.SpeakIcon
 import com.learn.deutsch.presentation.components.SnackbarTone
 import com.learn.deutsch.presentation.components.spokenText
@@ -112,19 +114,20 @@ fun AiConversationScreen(
     }
     val latestError = state.messages.lastOrNull { it.error != null }
     val snackbar = LocalAppSnackbar.current
-    val openOfflineAi = LocalOpenOfflineAi.current
+    val openSettings = LocalOpenSettings.current
     val latestErrorText = latestError?.error?.asString()
-    val offlineActionLabel = stringResource(R.string.offline_ai_open)
+    // "Download offline AI" when the error is that the offline AI isn't downloaded yet.
+    val target = latestError?.error.settingsTarget()
+    val actionLabel = target?.let { stringResource(it.label) }
     if (snackbar != null && latestError != null && latestErrorText != null) {
-        val isOfflineAiNeeded = (latestError.error as? UiText.Res)?.id == R.string.offline_ai_needed
         LaunchedEffect(latestError.id, latestError.error) {
             snackbar.show(
                 AppSnackbarMessage(
                     text = latestErrorText,
                     tone = SnackbarTone.ERROR,
-                    actionLabel = if (isOfflineAiNeeded) offlineActionLabel else null,
-                    duration = if (isOfflineAiNeeded) SnackbarDuration.Long else SnackbarDuration.Short,
-                    onAction = if (isOfflineAiNeeded) openOfflineAi else null,
+                    actionLabel = actionLabel,
+                    duration = if (target != null) SnackbarDuration.Long else SnackbarDuration.Short,
+                    onAction = target?.let { { openSettings(it) } },
                 )
             )
         }
@@ -184,7 +187,9 @@ fun AiConversationScreen(
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
-                                stringResource(R.string.ai_chat_empty),
+                                stringResource(
+                                    if (Language.NEPALI in LocalLanguages.current) R.string.ai_chat_empty_ne else R.string.ai_chat_empty
+                                ),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -317,7 +322,7 @@ internal fun AiChatBubble(
                             text = message.error.asString(),
                             color = MaterialTheme.colorScheme.error,
                         )
-                        OfflineAiButton(message.error)
+                        MessageActionButton(message.error)
                     }
                     fromUser -> Text(
                         text = message.text,

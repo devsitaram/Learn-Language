@@ -29,9 +29,19 @@ class SilenceWaitTest {
     private val dispatcher = StandardTestDispatcher()
 
     private val unusedApi = object : LinguaApi {
-        override suspend fun myMemory(q: String, langPair: String): MyMemoryResponse = error("unused")
-        override suspend fun proxyTranslate(url: String, body: ProxyTranslateRequest): ProxyTranslateResponse = error("unused")
-        override suspend fun chat(url: String, authHeader: String?, body: ChatRequest): ChatResponse = error("unused")
+        override suspend fun myMemory(q: String, langPair: String): MyMemoryResponse =
+            error("unused")
+
+        override suspend fun proxyTranslate(
+            url: String,
+            body: ProxyTranslateRequest
+        ): ProxyTranslateResponse = error("unused")
+
+        override suspend fun chat(
+            url: String,
+            authHeader: String?,
+            body: ChatRequest
+        ): ChatResponse = error("unused")
     }
 
     @Before
@@ -42,10 +52,21 @@ class SilenceWaitTest {
 
     @Test
     fun waitFollowsListeningSpeed() = runTest(dispatcher) {
-        for ((rate, expected) in listOf(SpeechRate.VERY_FAST to 1_000L, SpeechRate.FAST to 1_500L, SpeechRate.NORMAL to 2_000L, SpeechRate.SLOW to 2_000L)) {
+        for ((rate, expected) in listOf(
+            SpeechRate.VERY_FAST to 1_200L,
+            SpeechRate.FAST to 1_500L,
+            SpeechRate.NORMAL to 2_000L,
+            SpeechRate.SLOW to 2_000L,
+            SpeechRate.VERY_SLOW to 2_000L
+        )) {
             val settings = SettingsRepository(FakeDataStore()).apply { setSpeechRate(rate) }
             val speech = FakeSpeech()
-            val vm = AiConversationViewModel(AiAssistant(unusedApi, settings, AppModule.json()), speech, FakeSpeaker(), settings)
+            val vm = AiConversationViewModel(
+                AiAssistant(unusedApi, settings, AppModule.json()),
+                speech,
+                FakeSpeaker(),
+                settings
+            )
             vm.toggleListening()
             advanceUntilIdle()
             assertEquals("$rate", expected, speech.lastSilenceMs)

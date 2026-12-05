@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.learn.deutsch.R
 import com.learn.deutsch.core.Language
+import com.learn.deutsch.core.enabledLanguages
 import com.learn.deutsch.core.UiText
 import com.learn.deutsch.core.catchingNonCancel
 import com.learn.deutsch.core.toUiText
@@ -70,6 +71,9 @@ class TranslateViewModel @Inject constructor(
     val ttsState = speaker.state
     val speechRate = settings.settings.map { it.speechRate }.stateIn(viewModelScope, SharingStarted.Eagerly, SpeechRate.NORMAL)
 
+    /** Settings → Nepali off: Nepali is neither shown nor translated into (saves translation quota). */
+    private val nepali = settings.settings.map { it.nepaliEnabled }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
     private var translateJob: Job? = null
 
     /** History row being updated while the user keeps editing the same source text. */
@@ -90,7 +94,7 @@ class TranslateViewModel @Inject constructor(
             _state.value = TranslateUiState(texts = Language.entries.associateWith { if (it == language) text else "" })
             return
         }
-        val targets = language.others
+        val targets = language.others.filter { it in enabledLanguages(nepali.value) }
         _state.update { it.copy(texts = it.texts + (language to text), source = language, loading = targets.toSet(), error = null) }
 
         translateJob = viewModelScope.launch {

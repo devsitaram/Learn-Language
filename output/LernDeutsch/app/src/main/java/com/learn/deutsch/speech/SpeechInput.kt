@@ -48,6 +48,19 @@ interface SpeechInput {
     fun start(language: Language, listener: SpeechListener, silenceMs: Long? = null)
     fun stop()
     fun clearError()
+
+    /** Asks the phone to download [language]'s offline speech pack (needs internet; Android 13+). */
+    fun downloadOffline(language: Language) {}
+}
+
+/**
+ * The variant of [language] in [tags]: the exact one ("en-GB") or else any with the same
+ * language ("en-US"). Null when none.
+ */
+internal fun matching(language: Language, tags: List<String>): String? {
+    val wanted = language.locale.toLanguageTag()
+    return tags.firstOrNull { it.equals(wanted, ignoreCase = true) }
+        ?: tags.firstOrNull { it.substringBefore('-').substringBefore('_').equals(language.tag, ignoreCase = true) }
 }
 
 // API 31+ error codes. Named here because using the SpeechRecognizer constants on minSdk 24
@@ -98,25 +111,63 @@ class AndroidSpeechInput @Inject constructor(@ApplicationContext private val con
 
     override val isAvailable: Boolean get() = SpeechRecognizer.isRecognitionAvailable(context)
 
+    /**
+     * One listening attempt: the recognizer ([onDevice] = Android's on-device recognizer, else the
+     * phone's default speech service, e.g. Google's) and the exact language [tag] it gets.
+     */
+    private data class Attempt(val tag: String, val onDevice: Boolean, val offline: Boolean)
+
+    /** Bumped by every start / stop, so an offline lookup still running can't start listening later. */
+    private var session = 0
+
     override fun start(language: Language, listener: SpeechListener, silenceMs: Long?) {
-        val untilSilence = silenceMs != null
-        val silence = silenceMs ?: 0L
         stop()
         if (!isAvailable) {
             _state.value = SpeechState(error = uiText(R.string.speech_unavailable))
             return
         }
-        // The default recognizer is usually Google's cloud service, which fails without internet.
-        // Offline: Android's on-device recognizer (Android 12+), using the downloaded speech pack.
-        val offline = !context.hasInternet()
-        val onDevice = offline && Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
-        val r = if (onDevice) SpeechRecognizer.createOnDeviceSpeechRecognizer(context) else SpeechRecognizer.createSpeechRecognizer(context)
+        val id = ++session
+        _state.value = SpeechState(listening = language)
+        if (context.hasInternet()) {
+            listen(id, language, Attempt(language.locale.toLanguageTag(), onDevice = false, offline = false), listener, silenceMs)
+            // Make sure this language also has an offline pack, for the next time without internet.
+            if (Build.VERSION.SDK_INT >= 33) prepareOffline(language)
+        } else {
+            startOffline(id, language, listener, silenceMs)
+        }
+    }
+
+    /**
+     * Without internet. The offline pack most people download (Settings → Speech, "offline speech
+     * recognition", Gboard) belongs to the phone's default speech service, and may be another
+     * variant than ours (en-US instead of en-GB). So: ask which variant each recognizer has
+     * installed and use that; otherwise just try, "prefer offline" (Android 12- can't ask).
+     */
+    private fun startOffline(id: Int, language: Language, listener: SpeechListener, silenceMs: Long?) {
+        val guess = Attempt(language.locale.toLanguageTag(), onDevice = false, offline = true)
+        if (Build.VERSION.SDK_INT < 33) return listen(id, language, guess, listener, silenceMs)
+        findOfflinePack(language) { found -> if (id == session) listen(id, language, found ?: guess, listener, silenceMs) }
+    }
+
+    private fun intentFor(tag: String): Intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+        .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+        .putExtra(RecognizerIntent.EXTRA_LANGUAGE, tag)
+
+    private fun newRecognizer(onDevice: Boolean): SpeechRecognizer =
+        if (onDevice && Build.VERSION.SDK_INT >= 31) SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
+        else SpeechRecognizer.createSpeechRecognizer(context)
+
+    private fun onDeviceAvailable() =
+        Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
+
+    private fun listen(id: Int, language: Language, attempt: Attempt, listener: SpeechListener, silenceMs: Long?) {
+        val untilSilence = silenceMs != null
+        val silence = silenceMs ?: 0L
+        val r = newRecognizer(attempt.onDevice)
         recognizer = r
-        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, language.locale.toLanguageTag())
+        val intent = intentFor(attempt.tag)
             .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-            .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, offline)
+            .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, attempt.offline)
             // Hints only: many recognizers ignore them, which is why untilSilence also restarts.
             .apply {
                 if (untilSilence) {
@@ -124,8 +175,6 @@ class AndroidSpeechInput @Inject constructor(@ApplicationContext private val con
                     putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, silence)
                 }
             }
-        // Online: make sure this language's on-device pack is downloaded, for the next time offline.
-        if (!offline && Build.VERSION.SDK_INT >= 33) prepareOffline(language, intent)
 
         // untilSilence: text of the finished recognizer sessions, joined.
         var heard = ""
@@ -167,11 +216,20 @@ class AndroidSpeechInput @Inject constructor(@ApplicationContext private val con
 
             override fun onError(error: Int) {
                 main.removeCallbacks(check)
+                if (recognizer !== r) return // stopped or restarted meanwhile
+                if (heard.isBlank() && error in OFFLINE_ERRORS) {
+                    // "Online" but no real internet (e.g. Wi-Fi without connection): use the offline packs.
+                    if (!attempt.offline) return retry { startOffline(id, language, listener, silenceMs) }
+                    // The default service has no offline pack: try Android's on-device recognizer once.
+                    if (!attempt.onDevice && onDeviceAvailable()) {
+                        return retry { listen(id, language, attempt.copy(onDevice = true), listener, silenceMs) }
+                    }
+                }
                 val silence = error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT
                 // untilSilence: silence (or a hiccup after some words) completes quietly; nothing
                 // heard at all just ends, without "Didn't catch that".
                 if (untilSilence && (silence || heard.isNotBlank())) complete()
-                else finish(speechErrorMessage(error, language, offline))
+                else finish(speechErrorMessage(error, language, attempt.offline))
             }
 
             override fun onReadyForSpeech(params: Bundle?) {}
@@ -181,8 +239,20 @@ class AndroidSpeechInput @Inject constructor(@ApplicationContext private val con
             override fun onEvent(eventType: Int, params: Bundle?) {}
         })
         silenceCheck = check
-        _state.value = SpeechState(listening = language)
         r.startListening(intent)
+    }
+
+    /** Drops the failed recognizer (staying in "listening") and tries [next] on the next main-loop turn. */
+    private fun retry(next: () -> Unit) {
+        silenceCheck?.let(main::removeCallbacks)
+        silenceCheck = null
+        val failed = recognizer
+        recognizer = null
+        val id = session
+        main.post {
+            failed?.destroy()
+            if (id == session) next()
+        }
     }
 
     private fun finish(error: UiText?) {
@@ -194,6 +264,7 @@ class AndroidSpeechInput @Inject constructor(@ApplicationContext private val con
     }
 
     override fun stop() {
+        session++
         silenceCheck?.let(main::removeCallbacks)
         silenceCheck = null
         recognizer?.let {
@@ -208,28 +279,72 @@ class AndroidSpeechInput @Inject constructor(@ApplicationContext private val con
         _state.value = _state.value.copy(error = null)
     }
 
-    /** Languages whose on-device pack was already checked in this app session. */
+    /** Languages whose offline pack was already checked in this app session. */
     private val prepared = mutableSetOf<Language>()
 
+    override fun downloadOffline(language: Language) {
+        if (Build.VERSION.SDK_INT >= 33) {
+            prepared -= language
+            prepareOffline(language)
+        }
+    }
+
     /**
-     * Asks Android to download [language]'s on-device speech pack when the phone supports it but
-     * doesn't have it yet, so voice input also works without internet later. Silent when it
-     * can't (older phones, unsupported language such as Nepali on many phones).
+     * With internet: asks for [language]'s offline speech pack when a recognizer supports it but
+     * doesn't have it yet, preferring the phone's default service, so voice input also works
+     * without internet later. Silent when nothing supports it (e.g. Nepali on many phones).
      */
     @RequiresApi(33)
-    private fun prepareOffline(language: Language, intent: Intent) {
-        if (!prepared.add(language) || !SpeechRecognizer.isOnDeviceRecognitionAvailable(context)) return
-        val tag = language.locale.toLanguageTag()
-        val checker = SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
-        checker.checkRecognitionSupport(intent, context.mainExecutor, object : RecognitionSupportCallback {
-            override fun onSupportResult(support: RecognitionSupport) {
-                val have = support.installedOnDeviceLanguages + support.pendingOnDeviceLanguages
-                if (have.none { it.equals(tag, ignoreCase = true) }) checker.triggerModelDownload(intent)
-                // Let the request reach the speech service before the client goes away.
-                main.postDelayed({ checker.destroy() }, 5_000)
+    private fun prepareOffline(language: Language) {
+        if (!prepared.add(language)) return
+        fun tryRecognizer(onDevice: Boolean, otherwise: () -> Unit) = askSupport(onDevice, language) { r, support ->
+            val supported = support?.let { matching(language, it.supportedOnDeviceLanguages) }
+            val have = support?.let { matching(language, it.installedOnDeviceLanguages + it.pendingOnDeviceLanguages) }
+            when {
+                have != null -> r.destroy() // already there (or on its way)
+                supported != null -> {
+                    r.triggerModelDownload(intentFor(supported))
+                    // Let the request reach the speech service before the client goes away.
+                    main.postDelayed({ r.destroy() }, 5_000)
+                }
+                else -> { r.destroy(); otherwise() }
             }
+        }
+        tryRecognizer(onDevice = false) { if (onDeviceAvailable()) tryRecognizer(onDevice = true) {} }
+    }
 
-            override fun onError(error: Int) = checker.destroy()
+    /** Default service first, then the on-device recognizer: the first with an installed pack. */
+    @RequiresApi(33)
+    private fun findOfflinePack(language: Language, done: (Attempt?) -> Unit) {
+        askSupport(onDevice = false, language) { r, support ->
+            r.destroy()
+            matching(language, support?.installedOnDeviceLanguages.orEmpty())
+                ?.let { return@askSupport done(Attempt(it, onDevice = false, offline = true)) }
+            if (!onDeviceAvailable()) return@askSupport done(null)
+            askSupport(onDevice = true, language) { r2, support2 ->
+                r2.destroy()
+                done(matching(language, support2?.installedOnDeviceLanguages.orEmpty())?.let { Attempt(it, onDevice = true, offline = true) })
+            }
+        }
+    }
+
+    /**
+     * Which languages a recognizer has offline. [done] gets the recognizer (the caller destroys
+     * it) and null when it can't tell, also after 2 s, because some services never answer.
+     */
+    @RequiresApi(33)
+    private fun askSupport(onDevice: Boolean, language: Language, done: (SpeechRecognizer, RecognitionSupport?) -> Unit) {
+        val r = newRecognizer(onDevice)
+        var answered = false
+        fun answer(support: RecognitionSupport?) {
+            if (answered) return
+            answered = true
+            done(r, support)
+        }
+        main.postDelayed({ answer(null) }, 2_000)
+        r.checkRecognitionSupport(intentFor(language.locale.toLanguageTag()), context.mainExecutor, object : RecognitionSupportCallback {
+            override fun onSupportResult(support: RecognitionSupport) = answer(support)
+            override fun onError(error: Int) = answer(null)
         })
     }
 

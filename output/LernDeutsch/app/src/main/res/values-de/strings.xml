@@ -24,6 +24,7 @@
     <string name="action_save">Speichern</string>
     <string name="action_clear">Leeren</string>
     <string name="action_dismiss">Schließen</string>
+    <string name="action_fix">Beheben</string>
     <string name="action_stop">Stopp</string>
     <string name="action_listen">Anhören</string>
     <string name="action_pause">Pause</string>
@@ -43,6 +44,7 @@
     <string name="provider_offline_desc">Nur Englisch ↔ Deutsch. Nepali wird von ML Kit nicht unterstützt.</string>
     <string name="rate_normal">Normal</string>
     <string name="rate_slow">Langsam</string>
+    <string name="rate_very_slow">Sehr Langsam</string>
     <string name="rate_fast">Schnell</string>
     <string name="rate_very_fast">Sehr schnell</string>
 
@@ -90,7 +92,7 @@
     <string name="tts_voice_missing">Keine Stimme für %1$s installiert. Installiere Sprachdaten unter Einstellungen → Stimmen &amp; Sprache.</string>
 
     <!-- Translate screen -->
-    <string name="translate_subtitle">Tippe oder sprich in ein beliebiges Feld – die anderen beiden werden automatisch übersetzt.</string>
+    <string name="translate_subtitle">Tippe oder sprich in ein beliebiges Feld – die anderen werden automatisch übersetzt.</string>
     <string name="translate_speed">Sprechtempo</string>
     <string name="translate_examples">Probiere ein Beispiel:</string>
     <string name="translate_placeholder">Tippe oder sprich auf %1$s…</string>
@@ -152,7 +154,8 @@
     <!-- Talk with AI (voice conversation) -->
     <string name="ai_chat_practice_label">Üben:</string>
     <string name="ai_chat_auto_speak">KI-Antworten vorlesen</string>
-    <string name="ai_chat_empty">Tippe auf das Mikrofon und sprich Deutsch, Englisch oder Nepali, um ein Gespräch mit deinem KI-Tutor zu beginnen. Antworten werden automatisch vorgelesen.</string>
+    <string name="ai_chat_empty">Tippe auf das Mikrofon und sprich Deutsch oder Englisch, um ein Gespräch mit deinem KI-Tutor zu beginnen. Antworten werden automatisch vorgelesen.</string>
+    <string name="ai_chat_empty_ne">Tippe auf das Mikrofon und sprich Deutsch, Englisch oder Nepali, um ein Gespräch mit deinem KI-Tutor zu beginnen. Antworten werden automatisch vorgelesen.</string>
     <string name="ai_chat_tap_to_speak">Sprechen (%1$s)</string>
     <string name="ai_chat_stop_listening">Zuhören beenden</string>
     <string name="ai_chat_input">Nachricht an den KI-Tutor…</string>
@@ -164,7 +167,8 @@
 
     <!-- AI assistant screen -->
     <string name="assistant_title">KI-Sprachassistent</string>
-    <string name="assistant_subtitle">Frag auf Englisch, Deutsch oder Nepali. Du bekommst Übersetzung, Grammatik, Wortbedeutungen und Beispiele.</string>
+    <string name="assistant_subtitle">Frag auf Englisch oder Deutsch. Du bekommst Übersetzung, Grammatik, Wortbedeutungen und Beispiele.</string>
+    <string name="assistant_subtitle_ne">Frag auf Englisch, Deutsch oder Nepali. Du bekommst Übersetzung, Grammatik, Wortbedeutungen und Beispiele.</string>
     <string name="assistant_translate_into">Übersetzen in</string>
     <string name="assistant_placeholder">z. B. Wie sagt man \"Ich gehe zur Arbeit\" auf Englisch?</string>
     <string name="assistant_ask">Fragen</string>
@@ -202,7 +206,7 @@
     <string name="settings_offline">Offline-Übersetzung (ML Kit)</string>
     <string name="settings_offline_hint">Offline funktioniert nur zwischen heruntergeladenen Sprachen, die ML Kit unterstützt.</string>
     <string name="settings_offline_unsupported">Offline nicht unterstützt</string>
-    <string name="settings_offline_delete">Heruntergeladen · Löschen</string>
+    <string name="status_downloaded">Heruntergeladen</string>
     <string name="settings_offline_download">Herunterladen</string>
     <string name="settings_model_ready">Offline-Modell für %1$s ist bereit.</string>
     <string name="settings_download_failed">Download fehlgeschlagen: %1$s</string>
@@ -210,11 +214,35 @@
     <string name="offline_ai_hint">Ohne Internet, oder wenn die Online-KI ausfällt oder ausgelastet ist, antwortet ein Modell auf dem Gerät (Gemma 4 E2B): KI-Assistent, Mit KI sprechen, Coach, KI-Vortrag und Wortdetails. Es wird beim ersten Öffnen der App im WLAN automatisch heruntergeladen (2,6 GB); mit mobilen Daten hier starten. Seine Antworten sind langsamer und einfacher.</string>
     <string name="offline_ai_download">Herunterladen (2,6 GB)</string>
     <string name="offline_ai_downloading">Wird heruntergeladen… %1$d %%</string>
-    <string name="offline_ai_ready">Heruntergeladen · Löschen</string>
     <string name="offline_ai_needed">Kein Internet und die Offline-KI ist noch nicht bereit. Sie lädt im WLAN automatisch herunter, oder starte sie in den Einstellungen.</string>
     <string name="offline_ai_open">Offline-KI herunterladen</string>
     <string name="offline_ai_label">Offline-KI</string>
     <string name="settings_voices">Stimmen &amp; Sprache</string>
+    <string name="settings_offline_speech_hint">Spracheingabe ohne Internet braucht das Offline-Sprachpaket des Handys für jede Sprache. Lade es einmal mit Internet herunter.</string>
+    <string name="settings_offline_speech_download">Offline-Spracheingabe herunterladen</string>
+    <string name="settings_offline_speech_requested">Angefordert. Android lädt die Pakete im Hintergrund herunter (Nepali nur auf Handys, die es unterstützen).</string>
+    <string name="settings_offline_speech_needs_internet">Verbinde dich zuerst mit dem Internet und versuche es dann erneut.</string>
+    <string name="settings_voice_input">Spracheingabe-Einstellungen</string>
+    <string name="settings_storage">Speicher</string>
+    <string name="settings_offline_voice">Offline &amp; Sprache</string>
+    <string name="settings_online">Online-Dienste</string>
+    <string name="settings_nepali">Nepali</string>
+    <string name="settings_nepali_hint">Nepali in Übersetzen, allen Sprachauswahlen, Verlauf und Stimmen anzeigen. Aus: nur Englisch und Deutsch.</string>
+    <string name="storage_app">App: %1$s</string>
+    <string name="storage_model">Offline-KI-Modell: %1$s</string>
+    <string name="storage_cache">Cache (KI-Beschleunigung, temporäre Dateien): %1$s</string>
+    <string name="storage_other">Übersetzungsmodelle, Verlauf, Wörter &amp; Einstellungen: %1$s</string>
+    <string name="storage_total">Gesamt: %1$s</string>
+    <string name="storage_hint">Cache und Verlauf, der älter als 90 Tage ist (außer ★ Favoriten), werden automatisch gelöscht, wenn die App-Daten ohne KI-Modell 1 GB überschreiten oder weniger als 1 GB frei ist. Wörter werden nie gelöscht. Das KI-Modell kannst du unter Offline-KI-Chat löschen.</string>
+    <string name="storage_clear_cache">Cache leeren</string>
+    <string name="storage_delete_history">Gesamten Verlauf löschen</string>
+    <string name="storage_delete_history_title">Gesamten Verlauf löschen?</string>
+    <string name="storage_delete_history_text">Alle gespeicherten Übersetzungen werden gelöscht, auch ★ Favoriten. Wörter bleiben erhalten. Das kann nicht rückgängig gemacht werden.</string>
+    <string name="storage_cache_cleared">Cache geleert.</string>
+    <plurals name="storage_history_deleted">
+        <item quantity="one">%d Verlaufseintrag gelöscht.</item>
+        <item quantity="other">%d Verlaufseinträge gelöscht.</item>
+    </plurals>
     <string name="settings_speech_available">Spracherkennung: verfügbar</string>
     <string name="settings_speech_unavailable">Spracherkennung: auf diesem Gerät nicht verfügbar</string>
     <string name="settings_voice_installed">Stimme installiert</string>

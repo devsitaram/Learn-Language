@@ -71,7 +71,16 @@ class FakeHistoryDao : HistoryDao {
     }
     override suspend fun toggleFavorite(id: Long) { rows.value = rows.value.map { if (it.id == id) it.copy(favorite = !it.favorite) else it } }
     override suspend fun delete(id: Long) { rows.value = rows.value.filter { it.id != id } }
-    override suspend fun deleteAll() { rows.value = emptyList() }
+    override suspend fun deleteAll(): Int {
+        val count = rows.value.size
+        rows.value = emptyList()
+        return count
+    }
+    override suspend fun deleteOldNonFavorites(before: Long): Int {
+        val old = rows.value.filter { !it.favorite && it.timestamp < before }
+        rows.value -= old.toSet()
+        return old.size
+    }
 }
 
 class FakeSpeech : SpeechInput {

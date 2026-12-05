@@ -18,7 +18,6 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TransformedText
-import androidx.compose.ui.text.input.VisualTransformation // used below; keep, even if the IDE marks it unused
 
 /**
  * The word being read aloud right now: [id] is the id given to Speaker.speak, [range] the word's
@@ -65,13 +64,17 @@ fun highlightedText(text: String, range: IntRange?): AnnotatedString {
  * is deprecated together with the String-value TextField the Translate cards use; both go when
  * those cards move to TextFieldState (then use an OutputTransformation).
  */
+// Fully qualified on purpose: the IDE's import optimizer kept deleting the VisualTransformation import.
 @Suppress("DEPRECATION")
 @Composable
-fun spokenWordTransformation(speakId: String): VisualTransformation {
-    val word = LocalSpokenWord.current?.takeIf { it.id == speakId } ?: return VisualTransformation.None
+fun spokenWordTransformation(speakId: String): androidx.compose.ui.text.input.VisualTransformation {
+    val word = LocalSpokenWord.current?.takeIf { it.id == speakId }
+        ?: return androidx.compose.ui.text.input.VisualTransformation.None
     val style = highlightStyle()
     return remember(word, style) {
-        VisualTransformation { TransformedText(highlight(it.text, word.range, style), OffsetMapping.Identity) }
+        androidx.compose.ui.text.input.VisualTransformation {
+            TransformedText(highlight(it.text, word.range, style), OffsetMapping.Identity)
+        }
     }
 }
 

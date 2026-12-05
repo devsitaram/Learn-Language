@@ -30,6 +30,13 @@ enum class Language(val tag: String, @StringRes val nameRes: Int, val flag: Stri
 }
 
 /**
+ * The languages the app shows (translation fields, pickers, lists): English and German, plus
+ * Nepali only when it is turned on in Settings.
+ */
+fun enabledLanguages(nepali: Boolean): List<Language> =
+    if (nepali) Language.entries else Language.entries - Language.NEPALI
+
+/**
  * Like [runCatching], but rethrows coroutine cancellation.
  *
  * A plain `catch (e: Exception)` would also swallow [kotlinx.coroutines.CancellationException],

@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.learn.deutsch.R
+import com.learn.deutsch.presentation.components.LocalLanguages
 import com.learn.deutsch.core.Language
 import com.learn.deutsch.core.LanguageDetector
 import com.learn.deutsch.core.UiText
@@ -139,7 +140,7 @@ fun TranslateScreen(
             if (state.source == null) Examples(onPick = onTextChange)
 
             val cards: @Composable (Modifier) -> Unit = { m ->
-                Language.entries.forEach { lang ->
+                LocalLanguages.current.forEach { lang ->
                     LanguageCard(
                         language = lang,
                         text = state.texts.getValue(lang),
@@ -172,11 +173,12 @@ fun TranslateScreen(
 /** Shown while every field is empty, so a first-time learner can try the app with one tap. */
 @Composable
 private fun Examples(onPick: (Language, String) -> Unit) {
+    val languages = LocalLanguages.current
     val examples = listOf(
         Language.ENGLISH to stringResource(R.string.example_en),
         Language.GERMAN to stringResource(R.string.example_de),
         Language.NEPALI to stringResource(R.string.example_ne),
-    )
+    ).filter { (language, _) -> language in languages }
     Text(stringResource(R.string.translate_examples), style = MaterialTheme.typography.labelLarge)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         examples.forEach { (language, text) ->
@@ -286,7 +288,8 @@ fun LanguageCard(
                     unfocusedIndicatorColor = Color.Transparent,
                 ),
             )
-            if (detected != null && detected != language) {
+            // Not into a hidden field: Nepali only when it is turned on in Settings.
+            if (detected != null && detected != language && detected in LocalLanguages.current) {
                 SuggestionChip(
                     onClick = { onMoveTo(detected) },
                     label = {

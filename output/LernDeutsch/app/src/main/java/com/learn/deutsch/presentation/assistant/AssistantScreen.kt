@@ -61,6 +61,7 @@ import com.learn.deutsch.ai.AiAnswer
 import com.learn.deutsch.ai.WordMeaning
 import com.learn.deutsch.core.Language
 import com.learn.deutsch.core.Suggestions
+import com.learn.deutsch.presentation.components.LocalLanguages
 import com.learn.deutsch.core.UiText
 import com.learn.deutsch.presentation.components.LanguagePicker
 import com.learn.deutsch.presentation.components.MessageBanner
@@ -93,6 +94,7 @@ fun AssistantTabsRoute(vm: AssistantViewModel, storyVm: StoryViewModel, onSaveWo
                         if (page != i) storyVm.stopActiveVoice()
                         page = i
                     },
+
                     text = { Text(stringResource(label)) },
                 )
             }
@@ -158,7 +160,9 @@ fun AssistantScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                stringResource(R.string.assistant_subtitle),
+                stringResource(
+                    if (Language.NEPALI in LocalLanguages.current) R.string.assistant_subtitle_ne else R.string.assistant_subtitle
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

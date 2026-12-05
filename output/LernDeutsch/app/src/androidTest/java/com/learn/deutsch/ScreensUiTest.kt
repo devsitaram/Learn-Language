@@ -12,6 +12,9 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.learn.deutsch.ai.AiAnswer
 import com.learn.deutsch.core.Language
+import com.learn.deutsch.core.enabledLanguages
+import com.learn.deutsch.presentation.components.LocalLanguages
+import androidx.compose.runtime.CompositionLocalProvider
 import com.learn.deutsch.core.UiText
 import com.learn.deutsch.database.HistoryEntry
 import com.learn.deutsch.presentation.assistant.AssistantScreen
@@ -37,13 +40,16 @@ class ScreensUiTest {
     fun translateScreenShowsThreeCardsAndRoutesInput() {
         val edits = mutableListOf<Pair<Language, String>>()
         rule.setContent {
+            // Three cards = Nepali turned on in Settings (it is hidden by default).
             LernDeutschTheme {
-                TranslateScreen(
-                    state = TranslateUiState(source = Language.ENGLISH, loading = setOf(Language.NEPALI)),
-                    listening = null, speakingId = null, message = UiText.Raw("Network error"),
-                    onTextChange = { l, t -> edits += l to t }, onMic = {}, onSpeak = {}, onCopy = {}, onClear = {},
-                    onDismissMessage = {},
-                )
+                CompositionLocalProvider(LocalLanguages provides enabledLanguages(nepali = true)) {
+                    TranslateScreen(
+                        state = TranslateUiState(source = Language.ENGLISH, loading = setOf(Language.NEPALI)),
+                        listening = null, speakingId = null, message = UiText.Raw("Network error"),
+                        onTextChange = { l, t -> edits += l to t }, onMic = {}, onSpeak = {}, onCopy = {}, onClear = {},
+                        onDismissMessage = {},
+                    )
+                }
             }
         }
         Language.entries.forEach { rule.onNodeWithTag("card_${it.tag}").performScrollTo().assertIsDisplayed() }

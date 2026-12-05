@@ -23,7 +23,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.annotation.StringRes
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material3.DropdownMenu
@@ -47,6 +49,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.compositionLocalOf
+import com.learn.deutsch.core.enabledLanguages
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
@@ -150,20 +154,37 @@ fun rememberSnackbarDispatcher(): (AppSnackbarMessage) -> Unit {
     }
 }
 
-/** Opens Settings at the "Offline AI chat" section (expanded, scrolled into view). Set in MainActivity. */
-val LocalOpenOfflineAi = staticCompositionLocalOf<() -> Unit> { {} }
+/** A Settings section that fixes an error, with the label of the button that leads there. */
+enum class SettingsTarget(@StringRes val label: Int) {
+    OFFLINE_AI(R.string.offline_ai_open),
+    VOICES(R.string.action_fix),
+}
+
+/** The Settings section that fixes this error, or null when Settings can't help. */
+fun UiText?.settingsTarget(): SettingsTarget? = when ((this as? UiText.Res)?.id) {
+    R.string.offline_ai_needed -> SettingsTarget.OFFLINE_AI
+    R.string.speech_error_offline, R.string.speech_error_language, R.string.speech_unavailable -> SettingsTarget.VOICES
+    else -> null
+}
+
+/** Opens Settings at a section (expanded, scrolled into view). Set in MainActivity. */
+val LocalOpenSettings = staticCompositionLocalOf<(SettingsTarget) -> Unit> { {} }
 
 /**
- * "Download offline AI" button, shown only for the "no internet, offline AI not ready" error,
- * wherever that error appears (banner or chat bubble).
+ * "Download offline AI" / "Fix it" button under an error that Settings can fix (see
+ * [settingsTarget]), wherever the error appears (banner or chat bubble).
  */
 @Composable
-fun OfflineAiButton(message: UiText?) {
-    if ((message as? UiText.Res)?.id != R.string.offline_ai_needed) return
-    val open = LocalOpenOfflineAi.current
-    TextButton(onClick = open, modifier = Modifier.testTag("offline_ai_open")) {
-        Icon(Icons.Default.Download, contentDescription = null, Modifier.size(18.dp))
-        Text(stringResource(R.string.offline_ai_open), Modifier.padding(start = 6.dp))
+fun MessageActionButton(message: UiText?) {
+    val target = message.settingsTarget() ?: return
+    val open = LocalOpenSettings.current
+    TextButton(onClick = { open(target) }, modifier = Modifier.testTag("message_action")) {
+        Icon(
+            if (target == SettingsTarget.OFFLINE_AI) Icons.Default.Download else Icons.Default.Build,
+            contentDescription = null,
+            Modifier.size(18.dp),
+        )
+        Text(stringResource(target.label), Modifier.padding(start = 6.dp))
     }
 }
 
@@ -176,11 +197,12 @@ fun OfflineAiButton(message: UiText?) {
 fun MessageBanner(message: UiText?, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
     if (message == null) return
     val snackbar = LocalAppSnackbar.current
-    val openOfflineAi = LocalOpenOfflineAi.current
+    val openSettings = LocalOpenSettings.current
     val currentDismiss by rememberUpdatedState(onDismiss)
     val text = message.asString()
-    val isOfflineAiNeeded = (message as? UiText.Res)?.id == R.string.offline_ai_needed
-    val offlineActionLabel = stringResource(R.string.offline_ai_open)
+    // "Download offline AI" / "Fix it" when a Settings section can fix this error.
+    val target = message.settingsTarget()
+    val actionLabel = target?.let { stringResource(it.label) }
     if (snackbar != null) {
         LaunchedEffect(message) {
             try {
@@ -188,9 +210,9 @@ fun MessageBanner(message: UiText?, onDismiss: () -> Unit, modifier: Modifier = 
                     AppSnackbarMessage(
                         text = text,
                         tone = SnackbarTone.ERROR,
-                        actionLabel = if (isOfflineAiNeeded) offlineActionLabel else null,
-                        duration = if (isOfflineAiNeeded) SnackbarDuration.Long else SnackbarDuration.Short,
-                        onAction = if (isOfflineAiNeeded) openOfflineAi else null,
+                        actionLabel = actionLabel,
+                        duration = if (target != null) SnackbarDuration.Long else SnackbarDuration.Short,
+                        onAction = target?.let { { openSettings(it) } },
                     )
                 )
             } finally {
@@ -217,7 +239,7 @@ fun MessageBanner(message: UiText?, onDismiss: () -> Unit, modifier: Modifier = 
     ) {
         Column {
             Text(text)
-            OfflineAiButton(message)
+            MessageActionButton(message)
         }
     }
 }
@@ -287,6 +309,12 @@ fun clearTextIcon(
     }
 }
 
+/**
+ * The languages to offer anywhere in the UI (see [enabledLanguages]): English and German, plus
+ * Nepali when it is turned on in Settings. Provided in MainActivity.
+ */
+val LocalLanguages = compositionLocalOf { enabledLanguages(nepali = false) }
+
 /** "Mic: 🇩🇪 ▾" button: picks the language the microphone listens in (AI chat, AI Assistant). */
 @Composable
 fun MicLanguageChip(selected: Language, onSelect: (Language) -> Unit) {
@@ -294,7 +322,7 @@ fun MicLanguageChip(selected: Language, onSelect: (Language) -> Unit) {
     Box {
         DropdownButton(stringResource(R.string.ai_chat_mic_lang, selected.short)) { open = true }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            Language.entries.forEach { l ->
+            LocalLanguages.current.forEach { l ->
                 DropdownMenuItem(
                     text = { Text(l.label()) },
                     onClick = {
@@ -325,7 +353,7 @@ fun LanguagePicker(
             Box(modifier) {
                 DropdownButton(selected.short) { open = true }
                 DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-                    Language.entries.forEach { l ->
+                    LocalLanguages.current.forEach { l ->
                         DropdownMenuItem(
                             text = { Text(l.label()) },
                             onClick = { onSelect(l); open = false })
@@ -337,7 +365,7 @@ fun LanguagePicker(
         Box(modifier) {
             DropdownButton(selected.short) { open = true }
             DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-                Language.entries.forEach { l ->
+                LocalLanguages.current.forEach { l ->
                     DropdownMenuItem(
                         text = { Text(l.label()) },
                         onClick = { onSelect(l); open = false })

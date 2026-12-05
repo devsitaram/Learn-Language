@@ -19,6 +19,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -44,7 +45,21 @@ class TranslateViewModelTest {
         dao = FakeHistoryDao()
         speech = FakeSpeech()
         val repo = TranslationRepository(mapOf(ProviderMode.MYMEMORY to provider), MutableStateFlow(AppSettings(offlineFallback = false)), retryDelay = 10.milliseconds)
-        vm = TranslateViewModel(repo, dao, speech, FakeSpeaker(), SettingsRepository(FakeDataStore()))
+        // These tests cover the full three-way translation, so Nepali is turned on (it is off by default).
+        val settings = SettingsRepository(FakeDataStore()).apply { runBlocking { setNepaliEnabled(true) } }
+        vm = TranslateViewModel(repo, dao, speech, FakeSpeaker(), settings)
+        dispatcher.scheduler.advanceUntilIdle() // let the ViewModel read the settings
+    }
+
+    /** Default (Nepali off): only English and German are translated, nothing goes to Nepali. */
+    @Test
+    fun nepaliIsNotTranslatedUnlessTurnedOn() = runVm {
+        val repo = TranslationRepository(mapOf(ProviderMode.MYMEMORY to provider), MutableStateFlow(AppSettings(offlineFallback = false)), retryDelay = 10.milliseconds)
+        val default = TranslateViewModel(repo, dao, speech, FakeSpeaker(), SettingsRepository(FakeDataStore()))
+        advanceUntilIdle()
+        default.onTextChanged(GERMAN, "Ich möchte Deutsch lernen.")
+        advanceUntilIdle()
+        assertEquals(setOf(ENGLISH), provider.calls.map { it.third }.toSet())
     }
 
     @After

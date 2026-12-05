@@ -72,10 +72,13 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.learn.deutsch.core.AppLocale
 import com.learn.deutsch.data.SettingsRepository
+import com.learn.deutsch.core.enabledLanguages
+import com.learn.deutsch.presentation.components.LocalLanguages
 import com.learn.deutsch.presentation.components.AppSnackbarMessage
 import com.learn.deutsch.presentation.components.AppSnackbarShower
 import com.learn.deutsch.presentation.components.LocalAppSnackbar
-import com.learn.deutsch.presentation.components.LocalOpenOfflineAi
+import com.learn.deutsch.presentation.components.LocalOpenSettings
+import com.learn.deutsch.presentation.components.SettingsTarget
 import com.learn.deutsch.presentation.components.LocalPlayback
 import com.learn.deutsch.presentation.components.LocalSpokenWord
 import com.learn.deutsch.presentation.components.Playback
@@ -133,8 +136,11 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val themeModeFlow = settings.settings.map { it.themeMode }
+        val nepaliFlow = settings.settings.map { it.nepaliEnabled }
         setContent {
             val themeMode by themeModeFlow.collectAsStateWithLifecycle(initialValue = ThemeMode.SYSTEM)
+            // Settings → Nepali: every language picker and list shows Nepali only when it is on.
+            val nepali by nepaliFlow.collectAsStateWithLifecycle(initialValue = false)
             val dark = when (themeMode) {
                 ThemeMode.SYSTEM, ThemeMode.LIGHT -> isSystemInDarkTheme()
                 ThemeMode.DARK -> true
@@ -155,6 +161,7 @@ class MainActivity : ComponentActivity() {
             val spokenWord = (tts.speakingId ?: tts.pausedId)?.let { id -> tts.spokenRange?.let { SpokenWord(id, it) } }
             LernDeutschTheme(darkTheme = dark) {
                 CompositionLocalProvider(
+                    LocalLanguages provides enabledLanguages(nepali),
                     LocalSpokenWord provides spokenWord,
                     LocalPlayback provides Playback(tts.speakingId, tts.pausedId),
                 ) { LinguaAiApp(onLeaveTab = ::pauseVoice) }
@@ -210,13 +217,13 @@ fun LinguaAiApp(onLeaveTab: () -> Unit = {}) {
             val onTab: (Tab) -> Unit = { if (it != tab) onLeaveTab(); tab = it }
             // Activity-scoped: the same instance the Settings tab uses.
             val settingsVm: SettingsViewModel = hiltViewModel()
-            // "Download offline AI" on an AI error: Settings, with that section expanded and in view.
-            val openOfflineAi = {
-                settingsVm.focusOfflineAi.value = true
+            // "Download offline AI" / "Fix it" on an error: Settings, with that section expanded and in view.
+            val openSettings = { target: SettingsTarget ->
+                settingsVm.focus.value = target
                 onTab(Tab.SETTINGS)
             }
             CompositionLocalProvider(
-                LocalOpenOfflineAi provides openOfflineAi,
+                LocalOpenSettings provides openSettings,
                 LocalAppSnackbar provides showSnackbar,
             ) {
                 AppScaffold(tab, onTab, translateVm, isImeVisible, snackbarHostState)

@@ -10,6 +10,9 @@ import com.learn.deutsch.core.catchingNonCancel
 import com.learn.deutsch.core.toUiText
 import com.learn.deutsch.core.uiText
 import com.learn.deutsch.data.AppSettings
+import com.learn.deutsch.data.AppStorage
+import com.learn.deutsch.data.StorageUsage
+import com.learn.deutsch.presentation.components.SettingsTarget
 import com.learn.deutsch.data.ProviderMode
 import com.learn.deutsch.data.SettingsRepository
 import com.learn.deutsch.data.SpeechRate
@@ -41,8 +44,9 @@ class SettingsViewModel @Inject constructor(
     private val repo: SettingsRepository,
     private val mlKit: MlKitProvider,
     private val speaker: Speaker,
-    speech: SpeechInput,
+    private val speech: SpeechInput,
     private val localAi: LocalAi,
+    private val storage: AppStorage,
 ) : ViewModel() {
     /** Null until DataStore's first read, so the screen never shows defaults that then jump. */
     val settings: StateFlow<AppSettings?> = repo.settings.stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -51,8 +55,11 @@ class SettingsViewModel @Inject constructor(
     val speechAvailable = speech.isAvailable
     val localAiReady = localAi.ready
 
-    /** True when Settings should open with "Offline AI chat" expanded and scrolled into view. */
-    val focusOfflineAi = MutableStateFlow(false)
+    /** The section Settings should open with, expanded and scrolled into view; null once done. */
+    val focus = MutableStateFlow<SettingsTarget?>(null)
+
+    /** What the app uses on the phone; null until measured. */
+    val storageUsage = MutableStateFlow<StorageUsage?>(null)
     val localAiProgress = localAi.progress
     val localAiError: StateFlow<UiText?> = localAi.error
         .map { e -> e?.let { uiText(R.string.settings_download_failed, it.toUiText(R.string.error_generic)) } }
@@ -100,7 +107,28 @@ class SettingsViewModel @Inject constructor(
         voices.value = speaker.voiceStatus()
     }
 
+    /** Asks the phone for the offline speech packs of the [languages] in use (ignored where unsupported). */
+    fun downloadOfflineSpeech(languages: List<Language>) = languages.forEach(speech::downloadOffline)
+
+    fun refreshStorage() = viewModelScope.launch {
+        storageUsage.value = catchingNonCancel { storage.usage() }.getOrNull()
+    }
+
+    fun clearCache(done: () -> Unit) = viewModelScope.launch {
+        storage.clearCache()
+        refreshStorage().join()
+        done()
+    }
+
+    /** [done] gets how many history entries were deleted. */
+    fun deleteHistory(done: (Int) -> Unit) = viewModelScope.launch {
+        val deleted = storage.deleteAllHistory()
+        refreshStorage().join()
+        done(deleted)
+    }
+
     fun setThemeMode(m: ThemeMode) = viewModelScope.launch { repo.setThemeMode(m) }
+    fun setNepaliEnabled(on: Boolean) = viewModelScope.launch { repo.setNepaliEnabled(on) }
     fun setSpeechRate(r: SpeechRate) = viewModelScope.launch { repo.setSpeechRate(r) }
     fun setMode(m: ProviderMode) = viewModelScope.launch { repo.setMode(m) }
     fun setOfflineFallback(b: Boolean) = viewModelScope.launch { repo.setOfflineFallback(b) }
