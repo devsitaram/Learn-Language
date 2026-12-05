@@ -27,6 +27,12 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Native code (ML Kit translate ~16 MB, LiteRT-LM ~22 MB) is copied once per CPU type.
+        // arm64-v8a: practically every phone since 2019 (LiteRT-LM has no 32-bit ARM build).
+        // x86_64: Intel Chromebooks and Intel emulators. One APK: Android Studio's Run puts only
+        // the connected device's type in it, and Play sends each phone only its own from the
+        // app bundle. Only a command-line/universal APK carries both (~87 MB release).
+        ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
         buildConfigField("String", "GROQ_API_KEY", "\"\"")
     }
 
@@ -50,23 +56,6 @@ android {
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
         }
-    }
-    // Native code (ML Kit translate ~16 MB, LiteRT-LM ~22 MB) is copied once per CPU type.
-    // arm64-v8a: practically every phone since 2019 (LiteRT-LM has no 32-bit ARM build).
-    // x86_64: Intel Chromebooks and Intel emulators. One APK per CPU type (~41 MB instead of
-    // ~87 MB for both); Play does the same from the app bundle, Android Studio's Run picks the
-    // device's one. (Split APKs can't be combined with ndk.abiFilters, so the 32-bit ABIs are
-    // dropped by the excludes below, which also cover the bundle.)
-    splits {
-        abi {
-            isEnable = true
-            reset()
-            include("arm64-v8a", "x86_64")
-            isUniversalApk = false
-        }
-    }
-    packaging {
-        jniLibs.excludes += listOf("lib/armeabi-v7a/**", "lib/x86/**")
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11

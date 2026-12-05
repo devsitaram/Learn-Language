@@ -3,8 +3,9 @@
     <!-- Dark twin of values-v31/themes.xml (dark mode beats the API level when picking resources). -->
     <style name="Theme.LernDeutsch.Starting" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">#FF111318</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
-        <item name="windowSplashScreenIconBackgroundColor">#3DDC84</item>
+        <!-- The launcher icon (mipmap). drawable/ic_launcher_foreground is the old template robot. -->
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+        <item name="windowSplashScreenIconBackgroundColor">#FFF9F9FF</item>
         <item name="android:windowSplashScreenBrandingImage">@drawable/splash_branding</item>
         <item name="postSplashScreenTheme">@style/Theme.LernDeutsch</item>
     </style>
