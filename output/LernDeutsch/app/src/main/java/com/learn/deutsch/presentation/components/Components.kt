@@ -211,7 +211,7 @@ fun MessageBanner(message: UiText?, onDismiss: () -> Unit, modifier: Modifier = 
                         text = text,
                         tone = SnackbarTone.ERROR,
                         actionLabel = actionLabel,
-                        duration = if (target != null) SnackbarDuration.Long else SnackbarDuration.Short,
+                        duration = SnackbarDuration.Short,
                         onAction = target?.let { { openSettings(it) } },
                     )
                 )

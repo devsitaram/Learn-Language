@@ -222,8 +222,7 @@
     <string name="offline_ai_hint">When there is no internet, or the online AI fails or is busy, an on-device model (Gemma 4 E2B) answers instead: AI Assistant, Talk with AI, Coach, AI Speech and word details. It downloads by itself (2.6 GB) the first time the app is opened on Wi-Fi; on mobile data, start it here. Its answers are slower and simpler.</string>
     <string name="offline_ai_download">Download (2.6 GB)</string>
     <string name="offline_ai_downloading">Downloading… %1$d%%</string>
-    <string name="offline_ai_needed">No internet, and the offline AI is not ready yet. It downloads by itself on Wi-Fi, or start it in Settings.</string>
-    <string name="offline_ai_open">Download offline AI</string>
+    <string name="offline_ai_needed">No internet connection. Offline AI is not ready yet. Set it up in Settings.</string>    <string name="offline_ai_open">Download</string>
     <string name="offline_ai_label">Offline AI</string>
     <string name="settings_voices">Voices &amp; speech</string>
     <string name="settings_offline_speech_hint">Voice input without internet needs the phone\'s offline speech pack for each language. Download it once with internet.</string>
