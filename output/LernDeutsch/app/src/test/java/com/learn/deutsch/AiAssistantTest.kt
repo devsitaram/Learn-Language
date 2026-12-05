@@ -1,6 +1,7 @@
 package com.learn.deutsch
 
 import com.learn.deutsch.ai.AiAssistant
+import com.learn.deutsch.ai.parseStory
 import com.learn.deutsch.ai.partialJsonString
 import com.learn.deutsch.core.Language.GERMAN
 import com.learn.deutsch.data.DEFAULT_AI_BASE_URL
@@ -51,6 +52,20 @@ class AiAssistantTest {
         assertEquals("Ich gehe zur Arbeit.", answer.translation)
         assertEquals("$DEFAULT_AI_BASE_URL/chat/completions", api.url)
         assertEquals(DEFAULT_AI_MODEL, api.request?.model)
+    }
+
+    /** The reported case: "Mond (Moon) ist …" in the AI Speech headline. */
+    @Test
+    fun aiSpeechTitleHasNoBrackets() {
+        val story = parseStory("MOOD: space\nWIKI: Moon\nTITLE: Mond (Moon) ist unser treuer Begleiter am Nachthimmel!\n\nDer Mond …")
+        assertEquals("Mond ist unser treuer Begleiter am Nachthimmel!", story.title)
+        assertEquals("Danphe ist Nepals Nationalvogel!", parseStory("TITLE: Danphe (डाँफे) ist Nepals Nationalvogel!\n\nText").title)
+        assertEquals("Der Mond (Moon) leuchtet.", parseStory("TITLE: Mond!\n\nDer Mond (Moon) leuchtet.").text) // body unchanged
+    }
+
+    @Test
+    fun aiSpeechHasOneBlankLineBetweenParagraphs() {
+        assertEquals("Eins.\n\nZwei.", parseStory("TITLE: T!\n\nEins.  \n \n\n\n  Zwei.\n\n").text)
     }
 
     @Test

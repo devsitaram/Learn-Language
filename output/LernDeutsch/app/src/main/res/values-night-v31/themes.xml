@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark twin of values-v31/themes.xml (dark mode beats the API level when picking resources). -->
+    <style name="Theme.LernDeutsch.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#FF111318</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="windowSplashScreenIconBackgroundColor">#3DDC84</item>
+        <item name="android:windowSplashScreenBrandingImage">@drawable/splash_branding</item>
+        <item name="postSplashScreenTheme">@style/Theme.LernDeutsch</item>
+    </style>
+</resources>

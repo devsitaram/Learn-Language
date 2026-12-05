@@ -4,4 +4,11 @@
     <style name="Theme.LernDeutsch" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">#FF111318</item>
     </style>
+
+    <style name="Theme.LernDeutsch.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#FFF9F9FF</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+        <item name="windowSplashScreenIconBackgroundColor">#FFF9F9FF</item>
+        <item name="postSplashScreenTheme">@style/Theme.LernDeutsch</item>
+    </style>
 </resources>

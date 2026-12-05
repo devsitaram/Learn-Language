@@ -54,6 +54,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.learn.deutsch.R
+import com.learn.deutsch.presentation.components.SlidingScreens
 import com.learn.deutsch.core.Language
 import com.learn.deutsch.database.HistoryEntry
 import com.learn.deutsch.database.SRS_DAYS
@@ -85,7 +86,9 @@ fun WordsRoute(vocabVm: VocabularyViewModel, historyVm: HistoryViewModel, onReus
                 Tab(selected = page == i, onClick = { page = i }, text = { Text(stringResource(label)) })
             }
         }
-        if (page == 0) VocabularyRoute(vocabVm) else HistoryRoute(historyVm, onReuse, showTitle = false)
+        SlidingScreens(page, order = { it }) { page ->
+            if (page == 0) VocabularyRoute(vocabVm) else HistoryRoute(historyVm, onReuse, showTitle = false)
+        }
     }
 }
 

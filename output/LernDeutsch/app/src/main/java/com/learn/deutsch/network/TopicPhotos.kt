@@ -38,8 +38,10 @@ private data class Candidate(val url: String, val site: String, val credit: Stri
 class TopicPhotos @Inject constructor(private val client: OkHttpClient, private val json: Json) {
 
     /** Up to [max] photos of [wikiTitle], downloaded in parallel; Wikipedia's lead photo as a last resort. */
-    suspend fun photos(wikiTitle: String, max: Int = 5): List<TopicPhoto> = withContext(Dispatchers.IO) {
-        if (wikiTitle.isBlank()) return@withContext emptyList()
+    suspend fun photos(wikiTitle: String, max: Int = 5): List<TopicPhoto> =
+        if (wikiTitle.isBlank()) emptyList() else withContext(Dispatchers.IO) { search(wikiTitle, max) }
+
+    private suspend fun search(wikiTitle: String, max: Int): List<TopicPhoto> = coroutineScope {
         val wiki = runCatching { wikipediaCandidates(wikiTitle) }.getOrDefault(emptyList())
         // Openverse also returns Wikimedia files the article already has: skip the same file names.
         val seen = wiki.map { fileKey(it.url) }.toSet()

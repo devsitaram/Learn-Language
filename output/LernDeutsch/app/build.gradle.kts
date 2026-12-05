@@ -27,12 +27,6 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        // Native code (ML Kit translate ~16 MB, LiteRT-LM ~22 MB) is copied once per CPU type.
-        // arm64-v8a: practically every phone since 2019 (LiteRT-LM has no 32-bit ARM build).
-        // x86_64: Intel Chromebooks and Intel emulators. Users don't pay for both: Play delivers
-        // only the device's ABI from the app bundle, and Android Studio's Run builds only the
-        // connected device's ABI. Only a universal APK (sideloading) carries both.
-        ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
         buildConfigField("String", "GROQ_API_KEY", "\"\"")
     }
 
@@ -57,6 +51,23 @@ android {
             }
         }
     }
+    // Native code (ML Kit translate ~16 MB, LiteRT-LM ~22 MB) is copied once per CPU type.
+    // arm64-v8a: practically every phone since 2019 (LiteRT-LM has no 32-bit ARM build).
+    // x86_64: Intel Chromebooks and Intel emulators. One APK per CPU type (~41 MB instead of
+    // ~87 MB for both); Play does the same from the app bundle, Android Studio's Run picks the
+    // device's one. (Split APKs can't be combined with ndk.abiFilters, so the 32-bit ABIs are
+    // dropped by the excludes below, which also cover the bundle.)
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("arm64-v8a", "x86_64")
+            isUniversalApk = false
+        }
+    }
+    packaging {
+        jniLibs.excludes += listOf("lib/armeabi-v7a/**", "lib/x86/**")
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
@@ -71,10 +82,10 @@ android {
 }
 
 dependencies {
-    // The Compose BOM is needed twice: here for the app, and below for androidTest, whose
-    // ui-test-junit4 has no version of its own (without it: "Could not find ui-test-junit4:").
-    // The IDE's "declared multiple times" warning on these two lines is a false positive.
-    implementation(platform(libs.androidx.compose.bom))
+    // The Compose BOM sets the versions for the app and for androidTest, whose ui-test-junit4 has
+    // no version of its own (without it: "Could not find ui-test-junit4:"). Added to both in one
+    // statement, so the IDE doesn't warn "declared multiple times".
+    listOf("implementation", "androidTestImplementation").forEach { add(it, platform(libs.androidx.compose.bom)) }
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.material3.navsuite)
@@ -83,6 +94,7 @@ dependencies {
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)
 
@@ -105,7 +117,6 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.coroutines.test)
-    androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)

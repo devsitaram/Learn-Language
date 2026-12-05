@@ -17,6 +17,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.learn.deutsch.R
+import com.learn.deutsch.presentation.components.SlidingScreens
 import com.learn.deutsch.presentation.quiz.QuizRoute
 import com.learn.deutsch.presentation.quiz.QuizViewModel
 
@@ -56,10 +57,12 @@ fun ConversationRoute(
                 )
             }
         }
-        when (page) {
-            0 -> AiConversationRoute(aiVm)
-            1 -> CoachRoute(coachVm)
-            else -> QuizRoute(quizVm)
+        SlidingScreens(page, order = { it }) { page ->
+            when (page) {
+                0 -> AiConversationRoute(aiVm)
+                1 -> CoachRoute(coachVm)
+                else -> QuizRoute(quizVm)
+            }
         }
     }
 }

@@ -88,11 +88,14 @@ class FakeSpeech : SpeechInput {
     override var isAvailable = true
     var listener: SpeechListener? = null
     var lastSilenceMs: Long? = null
+    /** How often listening was started (the hands-free conversation restarts it by itself). */
+    var starts = 0
     override fun start(
         language: Language,
         listener: SpeechListener,
         silenceMs: Long?
     ) {
+        starts++
         this.listener = listener
         state.value = SpeechState(listening = language)
         this.lastSilenceMs = silenceMs

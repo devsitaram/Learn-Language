@@ -57,6 +57,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.learn.deutsch.R
+import com.learn.deutsch.presentation.components.SlidingScreens
 import com.learn.deutsch.ai.AiAnswer
 import com.learn.deutsch.ai.WordMeaning
 import com.learn.deutsch.core.Language
@@ -99,7 +100,9 @@ fun AssistantTabsRoute(vm: AssistantViewModel, storyVm: StoryViewModel, onSaveWo
                 )
             }
         }
-        if (page == 0) AssistantRoute(vm, onSaveWord) else AiSpeechRoute(storyVm)
+        SlidingScreens(page, order = { it }) { page ->
+            if (page == 0) AssistantRoute(vm, onSaveWord) else AiSpeechRoute(storyVm)
+        }
     }
 }
 

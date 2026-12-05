@@ -10,6 +10,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.annotation.StringRes
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.background
@@ -79,6 +80,7 @@ import com.learn.deutsch.presentation.components.AppSnackbarShower
 import com.learn.deutsch.presentation.components.LocalAppSnackbar
 import com.learn.deutsch.presentation.components.LocalOpenSettings
 import com.learn.deutsch.presentation.components.SettingsTarget
+import com.learn.deutsch.presentation.components.SlidingScreens
 import com.learn.deutsch.presentation.components.LocalPlayback
 import com.learn.deutsch.presentation.components.LocalSpokenWord
 import com.learn.deutsch.presentation.components.Playback
@@ -133,6 +135,8 @@ class MainActivity : ComponentActivity() {
     override fun attachBaseContext(newBase: Context) = super.attachBaseContext(AppLocale.wrap(newBase))
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Splash: app icon (and on Android 12+ the name below it) until the first frame is drawn.
+        installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val themeModeFlow = settings.settings.map { it.themeMode }
@@ -380,7 +384,7 @@ private fun TabContent(tab: Tab, translateVm: TranslateViewModel, onTab: (Tab) -
         vocabVm.save(word, language, meaning)
         showSnackbar(AppSnackbarMessage(savedText, SnackbarTone.SUCCESS))
     }
-    when (tab) {
+    SlidingScreens(tab, order = { it.ordinal }) { tab -> when (tab) {
         Tab.TRANSLATE -> TranslateRoute(translateVm, saveWord)
         Tab.CONVERSATION -> ConversationRoute(hiltViewModel(), hiltViewModel(), hiltViewModel())
         Tab.ASSISTANT -> AssistantTabsRoute(hiltViewModel(), hiltViewModel(), saveWord)
@@ -389,5 +393,5 @@ private fun TabContent(tab: Tab, translateVm: TranslateViewModel, onTab: (Tab) -
             onTab(Tab.TRANSLATE)
         }
         Tab.SETTINGS -> SettingsRoute(hiltViewModel())
-    }
+    } }
 }

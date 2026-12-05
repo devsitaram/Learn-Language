@@ -150,7 +150,8 @@ class LocalAi @Inject constructor(
                             if (n < 0) break
                         output.write(buffer, 0, n)
                         done += n
-                        _progress.value = done.toFloat() / MODEL_BYTES
+                        // 0.1 % steps: ~1000 updates instead of one per 64 KB (~40 000 redraws).
+                        _progress.value = (done * 1000 / MODEL_BYTES) / 1000f
                     }
                 }
             }

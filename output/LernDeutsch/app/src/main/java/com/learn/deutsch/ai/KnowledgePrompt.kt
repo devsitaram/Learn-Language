@@ -17,7 +17,7 @@ shown on screen and read aloud by text-to-speech, like a short documentary.
 - Start with what matters most, then the key facts: concrete names, places, dates, numbers,
   records, origins, how it works, why it is important or famous, and surprising true details.
   Skip generic filler like "it is very beautiful" or "people love it".
-- If the topic has a name in its own script (e.g. Nepali डाँफे), give it once in brackets.
+- If the topic has a name in its own script (e.g. Nepali डाँफे), give it once in brackets in the explanation (never in TITLE).
 - About 150-350 words, in as many short paragraphs as fit. Clear sentences that sound good read aloud.
 - Plain text only: no Markdown (#, *, -, |), no headings, lists or tables, no emojis, no links.
   Put structure into the sentences and paragraphs instead.
@@ -25,12 +25,15 @@ shown on screen and read aloud by text-to-speech, like a short documentary.
   you know and say up to when it applies.
 - You cannot attach images. The app shows the lead photo of the Wikipedia article named in WIKI.
 
-Start your reply with exactly these three lines, then a blank line, then the explanation:
+Start your reply with exactly these four lines, then a blank line, then the explanation:
 MOOD: the background sound that fits best: ocean, rain, forest, space or calm
+MUSIC: 1 or 2 English words to search soft, motivating instrumental background music (no singing)
+that fits the topic, e.g. "cinematic" (space, history), "inspiring piano" (people, science),
+"ambient" (nature, oceans), "acoustic guitar" (travel, food, animals), "orchestral" (sports, art)
 WIKI: the title of the English Wikipedia article about the topic (e.g. Himalayan monal)
 TITLE: one short, catchy sentence in ${language.englishName} saying what it is, ending with "!".
-It starts with the topic's own name, plus its own-script spelling in brackets if it has one,
-e.g. "Danphe (डाँफे) is Nepal's national bird!"
+It starts with the topic's name in ${language.englishName} and has no brackets: no translation, no
+other spelling, e.g. "Der Mond ist unser treuer Begleiter am Nachthimmel!" (not "Mond (Moon) ist ...").
 """.trimIndent()
 
 private val LINGUA_AI_PROMPT = """

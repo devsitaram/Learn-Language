@@ -72,10 +72,17 @@ data class WordInfo(
 
 /**
  * A documentary-style explanation: a catchy [title] line, the [text] paragraphs, the background
- * [mood] the model picked (ocean, rain, forest, space or calm) and the English Wikipedia
- * [wikiTitle] used to find a photo. [title] and [wikiTitle] may be empty.
+ * [mood] the model picked (ocean, rain, forest, space or calm, for the built-in music), the
+ * English Wikipedia [wikiTitle] used to find a photo, and [music]: search words for real,
+ * motivating background music that fits the topic (e.g. "epic cinematic"). All but [text] may be empty.
  */
-data class AiStory(val title: String, val text: String, val mood: String, val wikiTitle: String)
+data class AiStory(
+    val title: String,
+    val text: String,
+    val mood: String,
+    val wikiTitle: String,
+    val music: String = "",
+)
 
 class AiException(text: UiText, cause: Throwable? = null) : AppException(text, cause)
 
@@ -297,11 +304,16 @@ class AiAssistant @Inject constructor(
     """.trimIndent()
 }
 
-private val storyHeader = Regex("""(MOOD|WIKI|TITLE)\s*:\s*(.*)""", RegexOption.IGNORE_CASE)
+/** A bracketed part with the spaces before it, e.g. " (Moon)" or " (डाँफे)". */
+private val TITLE_BRACKETS = Regex("""\s*[(\[（][^)\]）]*[)\]）]""")
+private val PARAGRAPH_GAP = Regex("""[ \t]*\n\s*\n\s*""")
+
+private val storyHeader = Regex("""(MOOD|MUSIC|WIKI|TITLE)\s*:\s*(.*)""", RegexOption.IGNORE_CASE)
 
 /**
- * Splits the leading "MOOD: / WIKI: / TITLE:" lines (any order, any subset) off the text. A model
- * that forgets them still gives a usable explanation: mood "calm", no title, no photo.
+ * Splits the leading "MOOD: / MUSIC: / WIKI: / TITLE:" lines (any order, any subset) off the text.
+ * A model that forgets them still gives a usable explanation: mood "calm", general inspiring
+ * music, no title, no photo.
  */
 internal fun parseStory(content: String): AiStory {
     val lines = content.trim().lines()
@@ -313,10 +325,13 @@ internal fun parseStory(content: String): AiStory {
         i++
     }
     return AiStory(
-        title = headers["TITLE"].orEmpty(),
-        text = lines.drop(i).joinToString("\n").trim(),
+        // No brackets in the headline ("Mond (Moon) ist …" → "Mond ist …"), even if the model adds them.
+        title = headers["TITLE"].orEmpty().replace(TITLE_BRACKETS, "").replace(Regex(" {2,}"), " ").trim(),
+        // One blank line between paragraphs, however many the model sends.
+        text = lines.drop(i).joinToString("\n").trim().replace(PARAGRAPH_GAP, "\n\n"),
         mood = headers["MOOD"]?.lowercase()?.ifBlank { null } ?: "calm",
         wikiTitle = headers["WIKI"].orEmpty(),
+        music = headers["MUSIC"].orEmpty(),
     )
 }
 

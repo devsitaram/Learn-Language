@@ -148,6 +148,7 @@
     <string name="cd_play_story">Vorlesen</string>
     <string name="story_image_credit">Foto: %1$s</string>
     <string name="story_image_sources">Fotos: %1$s · tippe auf ein Foto für die vollständige Quellenangabe</string>
+    <string name="story_music_credit">Musik: %1$s</string>
     <string name="story_tap_word">Tipp: Tippe auf ein Wort, um dort anzuhalten, dann auf ▶ daneben, um weiterzulesen.</string>
     <string name="story_recent">Zuletzt:</string>
 
@@ -263,7 +264,10 @@
     <string name="conversation_tab_coach">Coach</string>
     <string name="coach_intro">Tippe auf das Mikrofon und sprich ganz natürlich auf %1$s. Nach jedem Satz bekommst du eine Antwort, Korrekturen, eine natürlichere Formulierung, Aussprache-Tipps und Punkte für Flüssigkeit und Aussprache. Die Punkte werden anhand dessen geschätzt, was die Spracherkennung deines Handys verstanden hat.</string>
     <string name="coach_speak">Sprechen</string>
-    <string name="coach_hint">Tippen und deutlich auf %1$s sprechen</string>
+    <string name="coach_hint">Einmal tippen und auf %1$s sprechen – der Coach hört zu, bis du auf Stopp tippst</string>
+    <string name="coach_stop">Gespräch beenden</string>
+    <string name="coach_thinking">Denkt nach…</string>
+    <string name="coach_answering">Antwortet…</string>
     <string name="coach_session">Sitzung</string>
     <string name="coach_fluency">Flüssigkeit</string>
     <string name="coach_pronunciation">Aussprache</string>

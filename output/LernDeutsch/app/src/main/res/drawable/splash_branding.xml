@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    "LinguaAI" wordmark for the bottom of the splash screen (Android 12+ branding image,
+    at most 200 × 80 dp). Drawn with strokes, so no font file is needed: "Lingua" in the
+    text color, "AI" in the primary color (values-night/colors.xml for dark mode).
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="80dp"
+    android:viewportWidth="200"
+    android:viewportHeight="80">
+    <group
+        android:translateX="6.5"
+        android:translateY="-4.5">
+        <path
+            android:pathData="M20,28 V52 H34
+                M42,38 V52 M42,31.4 L42,31.6
+                M50,36 V52 M50,43 A7,7 0 0,1 64,43 V52
+                M86.5,44 A7.5,7.5 0 1,1 71.5,44 A7.5,7.5 0 1,1 86.5,44 M86.5,36.5 V55 A6,6 0 0,1 74.5,55
+                M94,36 V45 A7,7 0 0,0 108,45 M108,36 V52
+                M131,44 A7.5,7.5 0 1,1 116,44 A7.5,7.5 0 1,1 131,44 M131,36.5 V52"
+            android:strokeColor="@color/splash_text"
+            android:strokeWidth="4"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M139,52 L149,28 L159,52 M142.5,44 H155.5 M167,28 V52"
+            android:strokeColor="@color/splash_accent"
+            android:strokeWidth="4"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>

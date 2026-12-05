@@ -28,6 +28,9 @@ object CommonUrl {
      */
     const val OPEN_VERSE_IMAGES = "https://api.openverse.org/v1/images/"
 
+    /** Openverse music search (same service and limits): AI Speech background music. */
+    const val OPEN_VERSE_AUDIO = "https://api.openverse.org/v1/audio/"
+
     /** On-device model for offline Talk with AI. */
     const val OFFLINE_MODEL =
         "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm"

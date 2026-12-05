@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark twins of the splash wordmark colors in values/colors.xml. -->
+    <color name="splash_text">#FFE2E2E9</color>
+    <color name="splash_accent">#FFAAC7FF</color>
+</resources>

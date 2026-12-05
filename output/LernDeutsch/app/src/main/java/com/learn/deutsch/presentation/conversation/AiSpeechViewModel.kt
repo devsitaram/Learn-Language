@@ -14,7 +14,9 @@ import com.learn.deutsch.data.SettingsRepository
 import com.learn.deutsch.network.TopicPhotos
 import com.learn.deutsch.speech.SpeechInput
 import com.learn.deutsch.speech.SpeechListener
-import com.learn.deutsch.tts.AmbientSound
+import com.learn.deutsch.network.MusicTrack
+import com.learn.deutsch.network.TopicMusic
+import com.learn.deutsch.tts.StoryMusic
 import com.learn.deutsch.tts.SoundMood
 import com.learn.deutsch.tts.Speaker
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -51,8 +53,10 @@ data class StoryUiState(
     val images: List<StoryPhoto> = emptyList(),
     val storyTopic: String = "",
     val storyLanguage: Language = Language.GERMAN,
-    /** Background the AI picked for this story's topic. */
+    /** Built-in background the AI picked for this story's topic (used offline / without a track). */
     val storyMood: SoundMood = SoundMood.CALM,
+    /** Real background music for the topic, null until found (or offline: [storyMood] plays). */
+    val music: MusicTrack? = null,
     /**
      * Start of the word where reading stopped (a tapped word, ⏸, or an automatic pause): it is
      * highlighted with a ▶ next to it that continues from there. Null while reading or unread.
@@ -69,6 +73,7 @@ data class StoryPhoto(val image: ImageBitmap, val site: String, val credit: Stri
 class StoryViewModel @Inject constructor(
     private val assistant: AiAssistant,
     private val images: TopicPhotos,
+    private val musicSearch: TopicMusic,
     private val speech: SpeechInput,
     private val speaker: Speaker,
     private val settings: SettingsRepository,
@@ -81,18 +86,23 @@ class StoryViewModel @Inject constructor(
     /** The user's last topics (newest first, max 5), shown as chips instead of fixed examples. */
     val recentTopics: StateFlow<List<String>> =
         settings.recentTopics.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
-    private val ambient = AmbientSound()
+    private val music = StoryMusic()
     private var job: Job? = null
 
     /** Typing pause before the topic is explained automatically. */
     private var autoTell: Job? = null
 
     init {
-        // The music plays exactly while the story is read aloud (and the switch is on).
+        // The music plays exactly while the story is read aloud (and the switch is on). A track
+        // found while reading replaces the built-in music at once.
         viewModelScope.launch {
-            combine(speaker.state.map { it.speakingId == SPEAK_ID }, _state.map { it.background }) { reading, on -> reading && on }
+            combine(
+                speaker.state.map { it.speakingId == SPEAK_ID },
+                _state.map { it.background },
+                _state.map { it.music },
+            ) { reading, on, track -> (reading && on) to track }
                 .distinctUntilChanged()
-                .collect { if (it) ambient.start(_state.value.storyMood) else ambient.stop() }
+                .collect { (play, track) -> if (play) music.start(track, _state.value.storyMood) else music.stop() }
         }
         // Paused (top ⏸, tab switch, app in background): mark the word it stopped at.
         viewModelScope.launch {
@@ -149,8 +159,14 @@ class StoryViewModel @Inject constructor(
                             storyTopic = topic,
                             storyLanguage = s.language,
                             storyMood = SoundMood.from(story.mood),
+                            music = null,
                             marker = null,
                         )
+                    }
+                    // Real music for the topic, found while the narration starts; optional too.
+                    launch {
+                        val track = musicSearch.find(story.music)
+                        _state.update { if (it.story == spoken) it.copy(music = track) else it }
                     }
                     launch { settings.addRecentTopic(topic) }
                     // The photos arrive while the narration is already playing; they are optional.
@@ -238,7 +254,7 @@ class StoryViewModel @Inject constructor(
     }
 
     override fun onCleared() {
-        ambient.stop()
+        music.release()
         speech.stop()
     }
 

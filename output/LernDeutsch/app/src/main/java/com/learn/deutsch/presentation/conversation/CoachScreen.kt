@@ -24,6 +24,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,12 +50,17 @@ fun CoachRoute(vm: CoachViewModel) {
     val speech by vm.speechState.collectAsStateWithLifecycle()
     val tts by vm.ttsState.collectAsStateWithLifecycle()
     val withMic = rememberMicPermissionGate()
+    // The hands-free conversation ends when this screen goes away (other tab, back) or the app
+    // goes to the background; only these and the mic button stop it.
+    DisposableEffect(vm) { onDispose { vm.endVoiceSession() } }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.endVoiceSession() }
     CoachScreen(
         state = state,
         isListening = state.listening && speech.listening != null,
+        speaking = tts.speakingId != null,
         message = speech.error ?: tts.notice,
         onLanguage = vm::setPracticeLanguage,
-        onMic = { withMic { vm.toggleListening() } },
+        onMic = { if (state.voiceSession) vm.endVoiceSession() else withMic { vm.toggleVoiceSession() } },
         onSpeak = vm::speak,
         onClear = vm::clear,
         onDismissMessage = vm::dismissMessages,
@@ -60,13 +68,16 @@ fun CoachRoute(vm: CoachViewModel) {
 }
 
 /**
- * Speaking Coach: speak only (no typing). Each turn gets a reply plus corrections, a more natural
- * sentence, pronunciation tips and fluency / pronunciation scores; the session average is on top.
+ * Speaking Coach: speak only (no typing), hands-free like a voice chat. One tap on the mic starts
+ * the conversation: it listens, answers aloud and listens again until the mic is tapped again.
+ * Each turn gets a reply plus corrections, a more natural sentence, pronunciation tips and
+ * fluency / pronunciation scores; the session average is on top.
  */
 @Composable
 fun CoachScreen(
     state: AiConversationUiState,
     isListening: Boolean,
+    speaking: Boolean,
     message: UiText?,
     onLanguage: (Language) -> Unit,
     onMic: () -> Unit,
@@ -112,29 +123,33 @@ fun CoachScreen(
         if (isListening && state.partial.isNotBlank()) {
             Text(state.partial, color = MaterialTheme.colorScheme.error)
         }
+        // Running conversation: ■ stops it at any moment (listening, thinking or answering).
+        val active = state.voiceSession
         FilledIconButton(
             onClick = onMic,
-            enabled = !state.sending,
             modifier = Modifier.size(72.dp).align(Alignment.CenterHorizontally).testTag("coach_mic"),
             shape = CircleShape,
-            colors = if (isListening) IconButtonDefaults.filledIconButtonColors(
+            colors = if (active) IconButtonDefaults.filledIconButtonColors(
                 containerColor = MaterialTheme.colorScheme.error,
             ) else IconButtonDefaults.filledIconButtonColors(),
         ) {
             Icon(
-                if (isListening) Icons.Default.Stop else Icons.Default.Mic,
-                contentDescription = stringResource(if (isListening) R.string.cd_stop_listening else R.string.coach_speak),
+                if (active) Icons.Default.Stop else Icons.Default.Mic,
+                contentDescription = stringResource(if (active) R.string.coach_stop else R.string.coach_speak),
                 Modifier.size(36.dp),
             )
         }
         Text(
             when {
-                isListening -> stringResource(R.string.status_listening)
+                active && isListening -> stringResource(R.string.status_listening)
+                active && state.sending -> stringResource(R.string.coach_thinking)
+                active && speaking -> stringResource(R.string.coach_answering)
+                active -> stringResource(R.string.status_listening)
                 else -> stringResource(R.string.coach_hint, language)
             },
             Modifier.align(Alignment.CenterHorizontally),
             style = MaterialTheme.typography.labelLarge,
-            color = if (isListening) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+            color = if (active && isListening) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
@@ -177,6 +192,7 @@ private fun CoachScreenPreview() = LernDeutschTheme {
                 ),
             ),
             isListening = false,
+            speaking = false,
             message = null,
             onLanguage = {}, onMic = {}, onSpeak = {}, onClear = {}, onDismissMessage = {},
         )

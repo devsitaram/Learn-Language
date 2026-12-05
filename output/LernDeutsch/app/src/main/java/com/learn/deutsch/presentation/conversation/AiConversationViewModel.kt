@@ -15,7 +15,12 @@ import com.learn.deutsch.speech.SpeechListener
 import com.learn.deutsch.tts.Speaker
 import com.learn.deutsch.tts.toggle
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -51,6 +56,8 @@ data class AiConversationUiState(
     val listening: Boolean = false,
     val autoSpeak: Boolean = true,
     val sending: Boolean = false,
+    /** Hands-free conversation running (Coach): listen → answer aloud → listen, until stopped. */
+    val voiceSession: Boolean = false,
 )
 
 @HiltViewModel
@@ -200,14 +207,95 @@ open class AiConversationViewModel @Inject constructor(
         }
     }
 
+    // --- Hands-free conversation (like a voice chat): one tap starts it, it runs until stopped. ---
+
+    private var sessionJob: Job? = null
+
+    /** The mic button in hands-free mode: starts the conversation, or stops it. */
+    fun toggleVoiceSession() = if (_state.value.voiceSession) endVoiceSession() else startVoiceSession()
+
+    /**
+     * Listens until the user stops talking, sends it, waits for the answer to be read aloud, and
+     * listens again, over and over. Silence just keeps listening. It ends on [endVoiceSession]
+     * (mic tapped, screen or tab left, app in the background) or on a mic / AI error, which is shown.
+     */
+    private fun startVoiceSession() {
+        speaker.stop()
+        speech.clearError()
+        _state.update { it.copy(voiceSession = true) }
+        sessionJob = viewModelScope.launch {
+            try {
+                while (_state.value.voiceSession) {
+                    val heard = listenOnce()
+                    if (heard == null) {
+                        if (speech.state.value.error != null) break // mic or recognizer problem: stop, show it
+                        continue // nothing said: keep listening
+                    }
+                    send(heard)
+                    _state.first { !it.sending }
+                    val answer = _state.value.messages.lastOrNull()
+                    if (answer == null || answer.fromUser || answer.error != null) break // AI error: shown in the bubble
+                    if (_state.value.autoSpeak) awaitSpoken(answer)
+                }
+            } finally {
+                _state.update { it.copy(voiceSession = false, listening = false, partial = "") }
+            }
+        }
+    }
+
+    /** Stops the hands-free conversation: microphone, any answer being read aloud, and the loop. */
+    fun endVoiceSession() {
+        val job = sessionJob ?: return
+        sessionJob = null
+        job.cancel()
+        speech.stop()
+        speaker.stop()
+        _state.update { it.copy(voiceSession = false, listening = false, partial = "") }
+    }
+
+    /** One turn of listening until silence; the words, or null when nothing was said or it failed. */
+    private suspend fun listenOnce(): String? {
+        val silenceMs = settings.settings.first().speechRate.silenceMs
+        val heard = CompletableDeferred<String?>()
+        _state.update { it.copy(listening = true, partial = "") }
+        speech.start(_state.value.micLanguage, object : SpeechListener {
+            override fun onPartial(text: String) = _state.update { it.copy(partial = text) }
+            override fun onFinal(text: String) { heard.complete(text) }
+        }, silenceMs)
+        // Without words (silence, error) SpeechInput just stops listening, with no onFinal. Its
+        // "stopped" comes just before onFinal, so the null waits a moment for the words to win.
+        val ended = viewModelScope.launch {
+            speech.state.first { it.listening == null }
+            delay(300.milliseconds)
+            heard.complete(null)
+        }
+        return try {
+            heard.await()
+        } finally {
+            ended.cancel()
+            if (speech.state.value.listening != null) speech.stop() // cancelled while listening
+            _state.update { it.copy(listening = false, partial = "") }
+        }
+    }
+
+    /** Waits while [message] is read aloud, so the microphone never hears the app's own voice. */
+    private suspend fun awaitSpoken(message: AiChatMessage) {
+        val id = speakId(message)
+        // Reading starts a moment after the answer arrives (or already while it was written).
+        withTimeoutOrNull(3.seconds) { speaker.state.first { it.speakingId == id } } ?: return
+        speaker.state.first { it.speakingId != id }
+    }
+
     /** Stops the microphone and speaker, which are shared with the interpreter tab, whoever started them. */
     fun stopActiveVoice() {
+        endVoiceSession()
         speech.stop()
         speaker.pause() // whichever tab was reading; its ▶ button continues it later
         _state.update { it.copy(listening = false, partial = "") }
     }
 
     fun clear() {
+        endVoiceSession()
         requestJob?.cancel()
         speech.stop()
         speaker.stop()
@@ -223,6 +311,7 @@ open class AiConversationViewModel @Inject constructor(
         _state.update { s -> s.copy(messages = s.messages.map { if (it.id == id) transform(it) else it }) }
 
     override fun onCleared() {
+        sessionJob?.cancel()
         requestJob?.cancel()
         speech.stop()
         speaker.stop()

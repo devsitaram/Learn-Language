@@ -11,6 +11,7 @@ import com.learn.deutsch.network.LinguaApi
 import com.learn.deutsch.network.MyMemoryResponse
 import com.learn.deutsch.network.ProxyTranslateRequest
 import com.learn.deutsch.network.ProxyTranslateResponse
+import com.learn.deutsch.network.TopicMusic
 import com.learn.deutsch.network.TopicPhotos
 import com.learn.deutsch.presentation.conversation.StoryViewModel
 import com.learn.deutsch.presentation.conversation.StoryViewModel.Companion.AUTO_TELL_MS
@@ -54,6 +55,9 @@ class StoryViewModelTest {
         vm = StoryViewModel(
             AiAssistant(api, SettingsRepository(FakeDataStore()), json),
             TopicPhotos(OkHttpClient(), json),
+            // No music search: it would run on Dispatchers.IO and could finish after the test,
+            // on the reset Main dispatcher, failing a later test.
+            object : TopicMusic(OkHttpClient(), json) { override suspend fun find(query: String) = null },
             FakeSpeech(),
             speaker,
             SettingsRepository(FakeDataStore()),

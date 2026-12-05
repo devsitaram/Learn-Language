@@ -15,7 +15,7 @@ enum class SoundMood {
     OCEAN, RAIN, FOREST, SPACE, CALM;
 
     companion object {
-        /** The AI's "ocean", "Rain", … ; anything unknown becomes [CALM]. */
+        /** The AI's "ocean", "Rain", … anything unknown becomes [CALM]. */
         fun from(name: String) = entries.firstOrNull { it.name.equals(name.trim(), ignoreCase = true) } ?: CALM
     }
 }
@@ -84,7 +84,7 @@ internal const val SAMPLE_RATE = 22_050
  *   cross-faded smoothly.
  * - Melody: a soft music-box arpeggio over the current chord, one note every half second.
  * - Echo: a short feedback delay that makes it sound spacious (longer for [SoundMood.SPACE]).
- * - Nature layer for the mood: waves, rain, wind with birdsong, or nothing.
+ * - Nature layer for the mood: waves, rain, wind, or nothing (never a voice or animal sound).
  */
 internal class Synth(private val mood: SoundMood, private val rate: Int = SAMPLE_RATE) {
     private val random = Random()
@@ -93,8 +93,6 @@ internal class Synth(private val mood: SoundMood, private val rate: Int = SAMPLE
     private var rain = 0.0
     private val echo = DoubleArray((rate * if (mood == SoundMood.SPACE) 0.45 else 0.33).toInt())
     private var echoIndex = 0
-    private var nextChirp = rate * 2L
-    private var chirpStart = -rate * 10L
 
     // Root-position triads, low octave. Space keeps them low and dreamy; the rest one octave up.
     private val chords = listOf(
@@ -149,24 +147,10 @@ internal class Synth(private val mood: SoundMood, private val rate: Int = SAMPLE
             }
             SoundMood.FOREST -> {
                 brown = (brown + white * 0.02) * 0.998
-                brown * 0.12 + birdsong()
+                brown * 0.12
             }
             SoundMood.SPACE, SoundMood.CALM -> 0.0
         }
-    }
-
-    /** Every 2–5 s a bird sings three short rising chirps. */
-    private fun birdsong(): Double {
-        if (n >= nextChirp) {
-            chirpStart = n
-            nextChirp = n + (rate * (2.0 + random.nextDouble() * 3.0)).toLong()
-        }
-        val local = (n - chirpStart).toDouble() / rate
-        if (local >= 0.36) return 0.0
-        val c = local % 0.12
-        if (c >= 0.08) return 0.0
-        val phase = 2800 * c + 1500 * c * c / 0.16 // frequency sweeps 2.8 → 4.3 kHz
-        return sin(TAU * phase) * sin(PI * c / 0.08) * 0.05
     }
 
     private companion object {

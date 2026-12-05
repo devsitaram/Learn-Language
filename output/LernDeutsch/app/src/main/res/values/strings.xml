@@ -153,6 +153,7 @@
     <string name="cd_play_story">Read it aloud</string>
     <string name="story_image_credit">Photo: %1$s</string>
     <string name="story_image_sources">Photos: %1$s · tap a photo for its full credit</string>
+    <string name="story_music_credit">Music: %1$s</string>
     <string name="story_tap_word">Tip: tap a word to stop there, then ▶ next to it to continue.</string>
     <string name="story_recent">Recent:</string>
 
@@ -271,7 +272,10 @@
     <string name="conversation_tab_coach">Coach</string>
     <string name="coach_intro">Tap the microphone and speak naturally in %1$s. After each sentence you get a reply, corrections, a more natural way to say it, pronunciation tips and fluency / pronunciation scores. Scores are estimated from what your phone\'s speech recognizer heard.</string>
     <string name="coach_speak">Start speaking</string>
-    <string name="coach_hint">Tap and speak clearly in %1$s</string>
+    <string name="coach_hint">Tap once and talk in %1$s – the coach keeps listening until you tap stop</string>
+    <string name="coach_stop">Stop the conversation</string>
+    <string name="coach_thinking">Thinking…</string>
+    <string name="coach_answering">Answering…</string>
     <string name="coach_session">Session</string>
     <string name="coach_fluency">Fluency</string>
     <string name="coach_pronunciation">Pronunciation</string>

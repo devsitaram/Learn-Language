@@ -32,7 +32,7 @@ class StorySoundTest {
             It is a symbol of Nepalese pride.
             """.trimIndent()
         )
-        assertEquals("Danphe (डाँफे) is Nepal's national bird!", story.title)
+        assertEquals("Danphe is Nepal's national bird!", story.title) // brackets are removed from the headline
         assertEquals("Himalayan monal", story.wikiTitle)
         assertEquals(SoundMood.FOREST, SoundMood.from(story.mood))
         assertEquals("The Danphe lives in Himalayan forests.\n\nIt is a symbol of Nepalese pride.", story.text)

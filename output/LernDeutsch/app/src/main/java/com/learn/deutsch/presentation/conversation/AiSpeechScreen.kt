@@ -8,8 +8,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.intl.Locale
+import androidx.compose.ui.text.intl.LocaleList
+import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.text.style.TextAlign
 import com.learn.deutsch.presentation.components.LocalSpokenWord
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.unit.sp
@@ -50,19 +54,16 @@ import com.learn.deutsch.presentation.components.label
 import com.learn.deutsch.presentation.components.rememberMicPermissionGate
 import com.learn.deutsch.presentation.components.AppTextField
 import com.learn.deutsch.presentation.components.highlightedText
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.InlineTextContent
-import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.Placeholder
-import androidx.compose.ui.text.PlaceholderVerticalAlign
-import androidx.compose.ui.unit.em
+import androidx.compose.ui.text.withStyle
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.input.pointer.pointerInput
 
 /** "AI Speech" tab: give any topic, the AI explains it documentary-style and reads it aloud. */
@@ -145,80 +146,90 @@ fun AiSpeechRoute(vm: StoryViewModel) {
                             }
                         }
                     }
-                    // First photo right under the title; the others in the collage after the text.
+                    // One text, exactly as spoken, so the word highlight and tap-to-stop run through
+                    // headline and body. It is drawn in two parts so the first photo sits between them.
+                    // Stopped: the marked word is highlighted and a ▶ is placed right after it.
+                    val word = LocalSpokenWord.current?.takeIf { it.id == StoryViewModel.SPEAK_ID }
+                    val marked = s.marker?.let { it until wordEnd(story, it) }
+                    val playAt = marked?.let { it.last + 1 } // where the " ▶ " goes (PLAY_LENGTH characters)
+                    val base = highlightedText(story, marked ?: word?.range)
+                    // End of the headline in the shown text (it includes the ▶ when that follows its last word).
+                    val titleEnd = s.titleLength + if (playAt != null && playAt <= s.titleLength) PLAY_LENGTH else 0
+                    // The ▶ button is not inline content (misplaced in justified text, it covers the
+                    // next word) but a blank space that StoryTextPart draws the circle and the
+                    // triangle into, both centered on that one space.
+                    val playColor = MaterialTheme.colorScheme.primary
+                    val shown = remember(base, s.titleLength, playAt, playColor) {
+                        buildAnnotatedString {
+                            if (playAt == null) append(base)
+                            else {
+                                append(base.subSequence(0, playAt))
+                                // No-break gap + figure space: neither breaks the line nor hangs past
+                                // its end, so the button stays next to its word, inside the text.
+                                withStyle(SpanStyle(fontSize = 1.6.em)) { append(" ") }
+                                withStyle(SpanStyle(fontSize = 2.8.em)) { append(" ") }
+                                append(" ")
+                                append(base.subSequence(playAt, base.length))
+                            }
+                            if (s.titleLength > 0) addStyle(SpanStyle(fontWeight = FontWeight.Bold, fontSize = 20.sp), 0, titleEnd)
+                        }
+                    }
+                    // The body starts after the headline and the blank line between them.
+                    val bodyStart = if (s.titleLength > 0) (titleEnd + 2).coerceAtMost(shown.length) else 0
+                    // Offsets as spoken ↔ offsets in [shown], which has " ▶ " inserted at playAt.
+                    fun toShown(i: Int) = if (playAt != null && i >= playAt) i + PLAY_LENGTH else i
+                    fun toStory(o: Int) = if (playAt != null && o > playAt) (o - PLAY_LENGTH).coerceAtLeast(playAt) else o
+                    val playIcon = playAt?.let { it + 1 } // the ▶ itself, in [shown]
+                    // Auto-scroll: keep the word being spoken on screen, with a few lines of room below it.
+                    val titleFollow = remember { BringIntoViewRequester() }
+                    val bodyFollow = remember { BringIntoViewRequester() }
+                    var titleLayout by remember { mutableStateOf<TextLayoutResult?>(null) }
+                    var bodyLayout by remember { mutableStateOf<TextLayoutResult?>(null) }
+                    LaunchedEffect(word) {
+                        val i = toShown(word?.range?.first ?: return@LaunchedEffect)
+                        val inTitle = i < bodyStart
+                        val l = (if (inTitle) titleLayout else bodyLayout) ?: return@LaunchedEffect
+                        if (l.layoutInput.text.isEmpty()) return@LaunchedEffect
+                        val local = if (inTitle) i else i - bodyStart
+                        val box = l.getBoundingBox(local.coerceIn(0, l.layoutInput.text.length - 1))
+                        (if (inTitle) titleFollow else bodyFollow)
+                            .bringIntoView(box.copy(top = box.top - 120f, bottom = box.bottom + 360f))
+                    }
+                    // Tap the ▶: continue. Tap a word: stop there and put the ▶ next to it.
+                    val onTap = { shownOffset: Int ->
+                        if (playAt != null && shownOffset in playAt + 1..<playAt + PLAY_LENGTH) vm.continueFromMarker()
+                        else vm.markWord(wordStart(story, toStory(shownOffset)))
+                    }
+                    // 1. The headline.
+                    if (s.titleLength > 0) StoryTextPart(
+                        shown.subSequence(0, titleEnd), start = 0, titleFollow, onTap, playIcon, playColor,
+                    ) { titleLayout = it }
+                    // 2. The first photo, right after the headline (the others in the collage at the end).
                     s.images.firstOrNull()?.let { HeroPhoto(it.image, s.storyTopic) { viewing = 0 } }
                     Text(
                         stringResource(R.string.story_tap_word),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    // One text, exactly as spoken, so the word highlight runs through headline and body.
-                    // Stopped: the marked word is highlighted and a ▶ is placed right after it.
-                    val word = LocalSpokenWord.current?.takeIf { it.id == StoryViewModel.SPEAK_ID }
-                    val marked = s.marker?.let { it until wordEnd(story, it) }
-                    val playAt = marked?.let { it.last + 1 } // where the " ▶" goes (2 characters)
-                    val base = highlightedText(story, marked ?: word?.range)
-                    val shown = remember(base, s.titleLength, playAt) {
-                        buildAnnotatedString {
-                            if (playAt == null) append(base)
-                            else {
-                                append(base.subSequence(0, playAt))
-                                append(" ")
-                                appendInlineContent(INLINE_PLAY, "▶")
-                                append(base.subSequence(playAt, base.length))
-                            }
-                            val titleEnd = s.titleLength + if (playAt != null && playAt <= s.titleLength) 2 else 0
-                            if (s.titleLength > 0) addStyle(SpanStyle(fontWeight = FontWeight.Bold, fontSize = 20.sp), 0, titleEnd)
-                        }
-                    }
-                    val resume = stringResource(R.string.action_resume)
-                    val inlinePlay = mapOf(
-                        INLINE_PLAY to InlineTextContent(Placeholder(1.35.em, 1.35.em, PlaceholderVerticalAlign.TextCenter)) {
-                            Box(
-                                Modifier
-                                    .fillMaxSize()
-                                    .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.primary)
-                                    .clickable(onClickLabel = resume, role = Role.Button) { vm.continueFromMarker() },
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(Icons.Default.PlayArrow, resume, Modifier.fillMaxSize(0.8f), tint = MaterialTheme.colorScheme.onPrimary)
-                            }
-                        }
-                    )
-                    // Auto-scroll: keep the word being spoken on screen, with a few lines of room below it.
-                    val follow = remember { BringIntoViewRequester() }
-                    var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
-                    LaunchedEffect(word) {
-                        val l = layout ?: return@LaunchedEffect
-                        val w = word ?: return@LaunchedEffect
-                        val box = l.getBoundingBox(w.range.first.coerceIn(0, l.layoutInput.text.length - 1))
-                        follow.bringIntoView(box.copy(top = box.top - 120f, bottom = box.bottom + 360f))
-                    }
-                    Text(
-                        shown,
-                        Modifier
-                            .bringIntoViewRequester(follow)
-                            // Tap a word: stop there and put the ▶ next to it.
-                            .pointerInput(story, playAt) {
-                                detectTapGestures { pos ->
-                                    layout?.let {
-                                        var o = it.getOffsetForPosition(pos)
-                                        if (playAt != null && o > playAt) o = (o - 2).coerceAtLeast(playAt) // skip " ▶"
-                                        vm.markWord(wordStart(story, o))
-                                    }
-                                }
-                            },
-                        style = MaterialTheme.typography.bodyLarge,
-                        inlineContent = inlinePlay,
-                        onTextLayout = { layout = it },
-                    )
+                    // 3. The text.
+                    StoryTextPart(
+                        text = shown.subSequence(bodyStart, shown.length), start = bodyStart, bodyFollow, onTap, playIcon, playColor,
+                        justify = true, locale = s.storyLanguage.locale,
+                    ) { bodyLayout = it }
                     // More photos after the description: up to three, tap one to swipe through all.
                     if (s.images.isNotEmpty()) {
                         PhotoCollage(s.images, from = 1) { viewing = it }
                         // Which sites the photos come from; each photo's full credit is in the viewer.
                         Text(
-                            stringResource(R.string.story_image_sources, s.images.map { it.site }.distinct().joinToString(", ")),
+                            text = stringResource(R.string.story_image_sources, s.images.map { it.site }.distinct().joinToString(", ")),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    // The background track's credit, as its license asks (built-in music needs none).
+                    if (s.background) s.music?.let { track ->
+                        Text(
+                            text = stringResource(R.string.story_music_credit, track.credit),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -229,7 +240,105 @@ fun AiSpeechRoute(vm: StoryViewModel) {
     }
 }
 
-private const val INLINE_PLAY = "play"
+/** No-break space, the ▶ button's blank figure space, space. */
+private const val PLAY_LENGTH = 3
+
+/**
+ * One part (headline or body) of the story text, which is [start] characters into the whole
+ * shown text: [onTap] gets the tapped position in the whole text, so both parts act as one.
+ * [playIcon]: position of the ▶ in the whole text; when it is in this part, a circle in
+ * [playColor] is drawn around it.
+ * [justify]: lines end evenly on both sides, like a book; words are hyphenated by the rules of
+ * [locale] (the story's language), so justified lines don't get big gaps.
+ */
+@Composable
+private fun StoryTextPart(
+    text: AnnotatedString,
+    start: Int,
+    follow: BringIntoViewRequester,
+    onTap: (Int) -> Unit,
+    playIcon: Int?,
+    playColor: Color,
+    justify: Boolean = false,
+    locale: java.util.Locale? = null,
+    onLayout: (TextLayoutResult) -> Unit,
+) {
+    var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+    Text(
+        text = text,
+        // Full width: otherwise the Text is only as wide as its longest line, and justified lines
+        // end short of the photo's right edge.
+        modifier = Modifier
+            .fillMaxWidth()
+            .bringIntoViewRequester(follow)
+            .drawBehind {
+                val (c, r) = playButton(layout, playIcon?.minus(start), justify) ?: return@drawBehind
+                // ▶ in a circle, like a media play button; the triangle a bit right of center
+                // so it looks centered.
+                drawCircle(playColor, radius = r, center = c, style = Stroke(1.5.dp.toPx()))
+                drawPath(
+                    Path().apply {
+                        moveTo(c.x - r * 0.32f, c.y - r * 0.45f)
+                        lineTo(c.x + r * 0.5f, c.y)
+                        lineTo(c.x - r * 0.32f, c.y + r * 0.45f)
+                        close()
+                    },
+                    playColor,
+                )
+            }
+            .pointerInput(text, start, playIcon) {
+                detectTapGestures { pos ->
+                    val l = layout ?: return@detectTapGestures
+                    // The ▶ is checked by its drawn circle: getOffsetForPosition ignores justification too.
+                    val button = playButton(l, playIcon?.minus(start), justify)
+                    if (button != null && (pos - button.first).getDistance() <= button.second * 1.3f) onTap(playIcon!!)
+                    else onTap(start + l.getOffsetForPosition(pos))
+                }
+            },
+        style = if (!justify) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodyLarge.copy(
+            textAlign = TextAlign.Justify,
+//            hyphens = Hyphens.Auto,
+            // Android's justification ignores letter spacing: with bodyLarge's 0.5sp every line
+            // would end short of the right edge by 0.5sp × its letter count.
+            letterSpacing = 0.sp,
+            lineBreak = LineBreak.Paragraph,
+            localeList = locale?.let { LocaleList(Locale(it.toLanguageTag())) },
+        ),
+        onTextLayout = {
+            layout = it
+            onLayout(it)
+        },
+    )
+}
+
+/** Center and radius of the ▶ button drawn on the blank space at [local] in [l]; null if not in it. */
+private fun playButton(l: TextLayoutResult?, local: Int?, justify: Boolean): Pair<Offset, Float>? {
+    if (l == null || local == null || local !in l.layoutInput.text.indices) return null
+    val box = l.getBoundingBox(local)
+    val shift = if (justify) justifiedShift(l, local) else 0f
+    return Offset(box.center.x + shift, box.center.y) to minOf(box.width, box.height) / 2 * 0.92f
+}
+
+/**
+ * How far justification moved the character at [offset] to the right. Compose reports positions
+ * as if the line were not justified (measured: getBoundingBox, getCursorRect and getPathForRange
+ * all do), while Android spreads the line's spare width evenly over its word spaces (space and
+ * no-break space). The last line of a paragraph is not justified.
+ */
+private fun justifiedShift(l: TextLayoutResult, offset: Int): Float {
+    val text = l.layoutInput.text.text
+    val line = l.getLineForOffset(offset)
+    val start = l.getLineStart(line)
+    val end = l.getLineEnd(line)
+    if (end >= text.length || text[end - 1] == '\n') return 0f
+    var last = end - 1 // last visible character; trailing spaces hang and don't count
+    while (last > start && (text[last] == ' ' || text[last] == ' ')) last--
+    fun isWordSpace(i: Int) = text[i] == ' ' || text[i] == ' '
+    val spaces = (start until last).count(::isWordSpace)
+    if (spaces == 0) return 0f
+    val spare = l.size.width - l.getBoundingBox(last).right
+    return spare / spaces * (start until offset).count(::isWordSpace)
+}
 
 /** End (exclusive) of the word starting at [start]: the next space or the end of [text]. */
 internal fun wordEnd(text: String, start: Int): Int {

@@ -9,4 +9,17 @@
     <style name="Theme.LernDeutsch" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">#FFF9F9FF</item>
     </style>
+
+    <!--
+        Splash screen (androidx core-splashscreen): the app icon in the middle of the app's
+        background color. MainActivity calls installSplashScreen(), which switches to
+        postSplashScreenTheme once the first frame is ready. The app name at the bottom is in
+        values-v31 (Android 12+ only: older versions have no branding image).
+    -->
+    <style name="Theme.LernDeutsch.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#FFF9F9FF</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+        <item name="windowSplashScreenIconBackgroundColor">#FFF9F9FF</item>
+        <item name="postSplashScreenTheme">@style/Theme.LernDeutsch</item>
+    </style>
 </resources>

@@ -6,6 +6,10 @@ import android.content.pm.PackageManager
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.StartOffset
 import androidx.compose.animation.core.animateFloat
@@ -74,6 +78,22 @@ import kotlinx.coroutines.launch
 @Composable
 fun /**/SmallSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifier: Modifier = Modifier) =
     Switch(checked, onCheckedChange, modifier.scale(0.75f))
+
+/**
+ * Shows [target]'s screen and slides between screens like pages: going to a screen further right
+ * ([order] is bigger) slides it in from the right, going back left slides in from the left.
+ */
+@Composable
+fun <T> SlidingScreens(target: T, order: (T) -> Int, modifier: Modifier = Modifier, content: @Composable (T) -> Unit) =
+    AnimatedContent(
+        targetState = target,
+        modifier = modifier,
+        transitionSpec = {
+            val dir = if (order(targetState) > order(initialState)) 1 else -1
+            slideInHorizontally { it * dir } togetherWith slideOutHorizontally { -it * dir }
+        },
+        label = "screens",
+    ) { content(it) }
 
 /** "Typing…" indicator for chat bubbles: three dots that fade and hop up one after another. */
 @Composable
