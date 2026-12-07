@@ -71,6 +71,34 @@ data class WordInfo(
 )
 
 /**
+ * One word for the Automate practice, all in the learning language: [word], a simple [meaning]
+ * (an explanation in the same language), [wiki] (English Wikipedia title for a photo, empty for
+ * abstract words), an example, a WH-question and a Yes/No question, each with its answer.
+ */
+@Serializable
+data class VocabCard(
+    val word: String = "",
+    /** The word with its article for nouns, e.g. "der Montag"; else the word itself. */
+    val withArticle: String = "",
+    /** The word in English, e.g. "Monday". */
+    val english: String = "",
+    /** One emoji that shows the word (e.g. "🍎" for Apfel); empty when none fits. */
+    val emoji: String = "",
+    val meaning: String = "",
+    val wiki: String = "",
+    val example: String = "",
+    val whQuestion: String = "",
+    val whAnswer: String = "",
+    val yesNoQuestion: String = "",
+    val yesNoAnswer: String = "",
+    /** Everything once more in English, for "Show in English" (same as above when learning English). */
+    val meaningEnglish: String = "",
+    val exampleEnglish: String = "",
+    val whEnglish: String = "",
+    val yesNoEnglish: String = "",
+)
+
+/**
  * A documentary-style explanation: a catchy [title] line, the [text] paragraphs, the background
  * [mood] the model picked (ocean, rain, forest, space or calm, for the built-in music), the
  * English Wikipedia [wikiTitle] used to find a photo, and [music]: search words for real,
@@ -157,11 +185,49 @@ class AiAssistant @Inject constructor(
             listOf(ChatMessage("system", wordPrompt(language)), ChatMessage("user", word)),
             temperature = 0.2,
         ).content
+        return decodeObject(content, WordInfo.serializer())
+    }
+
+    /**
+     * A new random word to practise at [level] (A1–C1) in [learn], explained in that same
+     * language; never one of [avoid]. [topic] (e.g. "food") keeps the words varied.
+     */
+    suspend fun vocabCard(learn: Language, level: String, topic: String, avoid: Collection<String>): VocabCard {
+        val l = learn.englishName
+        val system = """
+            You make vocabulary practice for a $level learner of $l, entirely in $l. Reply with only one JSON object:
+            {"word": one common $l word on the user's topic, a single word without article,
+             "withArticle": for nouns of a language with articles the word with its article (e.g. "der Montag"), else the word,
+             "english": the word in English, 1 to 3 words (e.g. "Monday"),
+             "emoji": one emoji that clearly shows the word (e.g. "🍎" for an apple), or "" when none fits,
+             "meaning": a short, simple $l explanation for a $level learner, without repeating the word
+               (e.g. for Montag: "der erste Tag der Woche"),
+             "wiki": the title of the English Wikipedia article with a photo of it, or "" for abstract words,
+             "example": one short natural $l sentence using the word,
+             "whQuestion": a $l question about the example starting with a question word (what, where, when, why, who or how),
+             "whAnswer": a complete $l sentence answering it, not just one word, simple enough for $level
+               (e.g. "Was verkauft die Firma?" → "Die Firma verkauft Computer."),
+             "yesNoQuestion": a $l yes/no question about the example,
+             "yesNoAnswer": a complete $l sentence answering it, starting with the $l word for yes or no, simple enough
+               for $level (e.g. "Verkauft die Firma Computer?" → "Ja, die Firma verkauft Computer."),
+             "meaningEnglish": the meaning in English, "exampleEnglish": the example in English,
+             "whEnglish": the WH-question and its answer in English, "yesNoEnglish": the yes/no question and its answer in English}
+            Never use any of these words: ${avoid.joinToString()}.
+        """.trimIndent()
+        val content = completeChat(
+            listOf(ChatMessage("system", system), ChatMessage("user", "Topic: $topic")),
+            temperature = 0.9, // variety
+        ).content
+        return decodeObject(content, VocabCard.serializer())
+    }
+
+    /** The JSON object in the model's [content] (it sometimes adds prose around it). */
+    private fun <T> decodeObject(content: String, serializer: kotlinx.serialization.KSerializer<T>): T {
         val start = content.indexOf('{')
         val end = content.lastIndexOf('}')
         if (start !in 0..<end) throw AiException(uiText(R.string.error_ai_format))
         return try {
-            json.decodeFromString(WordInfo.serializer(), content.substring(start, end + 1))
+            json.decodeFromString(serializer, content.substring(start, end + 1))
         } catch (e: IllegalArgumentException) {
             throw AiException(uiText(R.string.error_ai_parse), e)
         }

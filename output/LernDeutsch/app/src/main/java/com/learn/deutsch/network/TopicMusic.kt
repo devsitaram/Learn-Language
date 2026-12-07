@@ -15,7 +15,7 @@ import java.net.URLEncoder
 import javax.inject.Inject
 
 /** A streamable music track and its credit, e.g. "«Motivation» – Alumo · Jamendo · CC BY-SA 3.0". */
-data class MusicTrack(val url: String, val credit: String)
+data class MusicTrack(val url: String, val credit: String, val motivating: Int = 0)
 
 /**
  * Real background music for AI Speech: openly licensed tracks found by Openverse (mostly
@@ -27,26 +27,33 @@ open class TopicMusic @Inject constructor(private val client: OkHttpClient, priv
     /** A track for [query] (the AI's words, e.g. "epic cinematic"), picked at random from the best few. */
     // open: unit tests replace it, so no search outlives a test on a background thread.
     open suspend fun find(query: String): MusicTrack? = withContext(Dispatchers.IO) {
-        search(query.ifBlank { FALLBACK }) ?: search(FALLBACK)
+        // A motivating track for the AI's words; else one from the fallback (13 of 13 motivating
+        // when measured); else any calm instrumental track at all.
+        val tracks = search(query.ifBlank { FALLBACK }).orEmpty()
+        val fallback by lazy { search(FALLBACK).orEmpty() }
+        (tracks.motivating() ?: fallback.motivating() ?: tracks.ifEmpty { fallback }).take(5).randomOrNull()
     }
 
+    private fun List<MusicTrack>.motivating() = filter { it.motivating > 0 }.ifEmpty { null }
+
     // Licenses must allow commercial use and adaptation (music under narration): no NC, no ND.
-    private fun search(query: String): MusicTrack? = runCatching {
+    private fun search(query: String): List<MusicTrack>? = runCatching {
         val q = URLEncoder.encode(query.trim(), "UTF-8")
         val url = "${CommonUrl.OPEN_VERSE_AUDIO}?q=$q&category=music&license_type=commercial,modification&length=medium,long&page_size=20"
         val request = Request.Builder().url(url).header("User-Agent", "LinguaAI-Android/1.0").build()
         val body = client.newCall(request).execute().use { if (it.isSuccessful) it.body.string() else null }
-        body?.let { parseMusic(it, json).take(5).randomOrNull() }
+        body?.let { parseMusic(it, json) }
     }.getOrNull()
 
     private companion object {
-        const val FALLBACK = "documentary"
+        const val FALLBACK = "epic cinematic"
     }
 }
 
 /**
  * Playable tracks (MP3, at least a minute) from an Openverse audio response, the best first.
- * Soft background only: tagged "instrumental" (no singing or voices), not fast, not a loud genre.
+ * Background only: tagged "instrumental" (no singing or voices), not fast, not a loud genre, not
+ * gloomy. Best = most motivating mood tags (uplifting, energetic, epic, …), then Openverse's order.
  */
 internal fun parseMusic(body: String, json: Json): List<MusicTrack> =
     json.parseToJsonElement(body).jsonObject["results"]?.jsonArray.orEmpty().map { it.jsonObject }.mapNotNull { r ->
@@ -57,8 +64,17 @@ internal fun parseMusic(body: String, json: Json): List<MusicTrack> =
         val tags = r["tags"]?.jsonArray.orEmpty().mapNotNull { it.jsonObject.string("name") }
         val genres = r["genres"]?.jsonArray.orEmpty().map { it.jsonPrimitive.content }
         if ("instrumental" !in tags || "speed_high" in tags || genres.any { it in LOUD_GENRES }) return@mapNotNull null
-        MusicTrack(url, musicCredit(r))
-    }
+        if (tags.any { it in GLOOMY_MOODS }) return@mapNotNull null
+        MusicTrack(url, musicCredit(r), motivating = tags.count { it in MOTIVATING_MOODS })
+    }.sortedByDescending { it.motivating } // stable: equal scores keep Openverse's order
+
+/** Jamendo mood tags that make narration feel motivating. */
+private val MOTIVATING_MOODS = setOf(
+    "uplifting", "inspirational", "inspiring", "motivational", "energetic", "happy", "positive",
+    "epic", "majestic", "heroic", "adventure", "hopeful", "optimistic", "triumphant",
+)
+
+private val GLOOMY_MOODS = setOf("dark", "fear", "horror", "sad", "melancholic", "scary", "angry", "aggressive")
 
 private val LOUD_GENRES = setOf(
     "dubstep", "metal", "rock", "punk", "hiphop", "rap", "hardcore", "drumnbass", "trance", "techno", "house", "dance",

@@ -317,4 +317,45 @@
         <item quantity="one">%1$d card is waiting for you.</item>
         <item quantity="other">%1$d cards are waiting for you.</item>
     </plurals>
+
+    <!-- AI Assistant → Automate: hands-free vocabulary and speaking practice -->
+    <string name="automate_tab">Automate</string>
+    <string name="automate_intro">New words come one after another by themselves: listen, say the word, see how close you were, then learn an example and two questions. No buttons needed.</string>
+    <string name="automate_learn">Learn</string>
+    <string name="automate_level">Level</string>
+    <string name="automate_duration">Session length</string>
+    <string name="automate_minutes">%1$d min</string>
+    <string name="automate_start">Start session</string>
+    <string name="automate_done">Session finished: %1$d words, average match %2$d%%.</string>
+    <string name="automate_word_of">Word %1$d of %2$d</string>
+    <string name="automate_time">%1$s elapsed · %2$s left</string>
+    <string name="automate_paused">Paused</string>
+    <string name="automate_status_loading">Finding a new word…</string>
+    <string name="automate_status_speaking">Listen carefully…</string>
+    <string name="automate_status_listening">Your turn: say the word…</string>
+    <string name="automate_status_typing">Your turn: type the word…</string>
+    <string name="automate_status_checking">Checking pronunciation…</string>
+    <string name="automate_status_repeat">Listen again and compare…</string>
+    <string name="automate_replay">Say the word again</string>
+    <string name="automate_retry_mic">Practise this word again</string>
+    <string name="automate_type_hint">Say or type the word</string>
+    <string name="automate_check">Check</string>
+    <string name="automate_score">Estimated match: %1$d%% · %2$s</string>
+    <string name="automate_heard">Heard: %1$s · Expected: %2$s</string>
+    <string name="automate_estimate_note">Estimated from speech recognition, not a full pronunciation test.</string>
+    <string name="automate_excellent">Excellent</string>
+    <string name="automate_good">Good</string>
+    <string name="automate_needs_practice">Needs practice</string>
+    <string name="automate_try_again">Try again</string>
+    <string name="automate_fb_excellent">Very clear. Keep it up!</string>
+    <string name="automate_fb_good">Almost. Listen once more for the small difference.</string>
+    <string name="automate_fb_needs_practice">Some sounds were different. Copy the word slowly, sound by sound.</string>
+    <string name="automate_fb_try_again">Quite different. Listen to it twice, then say it slowly and clearly.</string>
+    <string name="automate_example">Example Sentence</string>
+    <string name="automate_wh_question">WH-Question &amp; Answer</string>
+    <string name="automate_yes_no">Yes/No Question &amp; Answer</string>
+    <string name="automate_status_next">Next word coming…</string>
+    <string name="automate_show_english">Show in English</string>
+    <string name="automate_english_title">In English</string>
+    <string name="automate_next">Next word</string>
 </resources>

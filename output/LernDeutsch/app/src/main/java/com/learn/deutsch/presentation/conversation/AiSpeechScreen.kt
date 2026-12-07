@@ -56,14 +56,16 @@ import com.learn.deutsch.presentation.components.AppTextField
 import com.learn.deutsch.presentation.components.highlightedText
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Path
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.input.pointer.pointerInput
 
 /** "AI Speech" tab: give any topic, the AI explains it documentary-style and reads it aloud. */
@@ -81,7 +83,7 @@ fun AiSpeechRoute(vm: StoryViewModel) {
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text(
             stringResource(R.string.story_intro),
@@ -107,12 +109,20 @@ fun AiSpeechRoute(vm: StoryViewModel) {
             trailingIcon = clearTextIcon(s.topic) { vm.setTopic("") },
         )
         if (listening) Text(stringResource(R.string.status_listening), color = MaterialTheme.colorScheme.error)
-        // The user's own last topics (newest first, max 5): tap one to hear it again.
-        if (recent.isNotEmpty()) FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            itemVerticalAlignment = Alignment.CenterVertically,
-        ) {
-            recent.forEach { t -> SuggestionChip(onClick = { vm.pickTopic(t) }, label = { Text(t) }) }
+        // The user's own last topics (newest first, max 5): tap one to hear it again. Hidden until
+        // "History ▾" is tapped; tapping it again hides them.
+        if (recent.isNotEmpty()) {
+            var showHistory by rememberSaveable { mutableStateOf(false) }
+            TextButton(onClick = { showHistory = !showHistory }) {
+                Text(stringResource(R.string.history_title))
+                Icon(if (showHistory) Icons.Default.ExpandLess else Icons.Default.ExpandMore, contentDescription = null)
+            }
+            if (showHistory) FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                recent.forEach { t -> SuggestionChip(onClick = { vm.pickTopic(t) }, label = { Text(t) }) }
+            }
         }
         // No "Explain" button: a typed topic is explained 2 s after typing stops, a spoken one
         // after 2 s of silence (StoryViewModel).
@@ -164,11 +174,11 @@ fun AiSpeechRoute(vm: StoryViewModel) {
                             if (playAt == null) append(base)
                             else {
                                 append(base.subSequence(0, playAt))
-                                // No-break gap + figure space: neither breaks the line nor hangs past
+                                // No-break gap + figure spaces: neither breaks the line nor hangs past
                                 // its end, so the button stays next to its word, inside the text.
-                                withStyle(SpanStyle(fontSize = 1.6.em)) { append(" ") }
-                                withStyle(SpanStyle(fontSize = 2.8.em)) { append(" ") }
-                                append(" ")
+                                // Normal font size: a bigger character changes the line's height,
+                                // and on a first line the word highlight then slides off its word.
+                                append(" " + " ".repeat(PLAY_SPACES) + " ")
                                 append(base.subSequence(playAt, base.length))
                             }
                             if (s.titleLength > 0) addStyle(SpanStyle(fontWeight = FontWeight.Bold, fontSize = 20.sp), 0, titleEnd)
@@ -240,8 +250,11 @@ fun AiSpeechRoute(vm: StoryViewModel) {
     }
 }
 
-/** No-break space, the ▶ button's blank figure space, space. */
-private const val PLAY_LENGTH = 3
+/** Figure spaces (each ~0.56 em) that make the ▶ button's room; about as wide as a line is high. */
+private const val PLAY_SPACES = 3
+
+/** No-break space, the ▶ button's figure spaces, space. */
+private const val PLAY_LENGTH = PLAY_SPACES + 2
 
 /**
  * One part (headline or body) of the story text, which is [start] characters into the whole
@@ -311,10 +324,15 @@ private fun StoryTextPart(
     )
 }
 
-/** Center and radius of the ▶ button drawn on the blank space at [local] in [l]; null if not in it. */
+/**
+ * Center and radius of the ▶ button drawn on the [PLAY_SPACES] figure spaces starting at [local]
+ * in [l]; null if they are not in it.
+ */
 private fun playButton(l: TextLayoutResult?, local: Int?, justify: Boolean): Pair<Offset, Float>? {
-    if (l == null || local == null || local !in l.layoutInput.text.indices) return null
-    val box = l.getBoundingBox(local)
+    val last = (local ?: return null) + PLAY_SPACES - 1
+    if (l == null || local !in l.layoutInput.text.indices || last !in l.layoutInput.text.indices) return null
+    val first = l.getBoundingBox(local)
+    val box = first.copy(right = l.getBoundingBox(last).right) // the no-break spaces keep them on one line
     val shift = if (justify) justifiedShift(l, local) else 0f
     return Offset(box.center.x + shift, box.center.y) to minOf(box.width, box.height) / 2 * 0.92f
 }

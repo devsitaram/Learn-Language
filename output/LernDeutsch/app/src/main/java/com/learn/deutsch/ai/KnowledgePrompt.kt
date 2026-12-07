@@ -27,9 +27,9 @@ shown on screen and read aloud by text-to-speech, like a short documentary.
 
 Start your reply with exactly these four lines, then a blank line, then the explanation:
 MOOD: the background sound that fits best: ocean, rain, forest, space or calm
-MUSIC: 1 or 2 English words to search soft, motivating instrumental background music (no singing)
-that fits the topic, e.g. "cinematic" (space, history), "inspiring piano" (people, science),
-"ambient" (nature, oceans), "acoustic guitar" (travel, food, animals), "orchestral" (sports, art)
+MUSIC: 1 or 2 English words to search motivating, uplifting instrumental background music (no
+singing) that fits the topic, e.g. "epic cinematic" (space, history, science), "inspiring piano"
+(people, art), "uplifting guitar" (travel, food, animals), "energetic" (sports), "ambient" (nature)
 WIKI: the title of the English Wikipedia article about the topic (e.g. Himalayan monal)
 TITLE: one short, catchy sentence in ${language.englishName} saying what it is, ending with "!".
 It starts with the topic's name in ${language.englishName} and has no brackets: no translation, no

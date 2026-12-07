@@ -45,6 +45,8 @@ import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Tab
 import com.learn.deutsch.presentation.conversation.AiSpeechRoute
 import com.learn.deutsch.presentation.conversation.StoryViewModel
+import com.learn.deutsch.presentation.automate.AutomateRoute
+import com.learn.deutsch.presentation.automate.AutomateViewModel
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -75,9 +77,14 @@ import androidx.compose.ui.text.buildAnnotatedString
 import com.learn.deutsch.presentation.components.clearTextIcon
 import com.learn.deutsch.ui.theme.LernDeutschTheme
 
-/** "AI Assistant" tab: Assistant and AI Speech sub-tabs under one title. */
+/** "AI Assistant" tab: Automate, Assistant and AI Speech sub-tabs under one title. */
 @Composable
-fun AssistantTabsRoute(vm: AssistantViewModel, storyVm: StoryViewModel, onSaveWord: (String, Language, String) -> Unit) {
+fun AssistantTabsRoute(
+    vm: AssistantViewModel,
+    storyVm: StoryViewModel,
+    automateVm: AutomateViewModel,
+    onSaveWord: (String, Language, String) -> Unit,
+) {
     var page by rememberSaveable { mutableIntStateOf(0) }
     Column(Modifier.fillMaxSize()) {
         Text(
@@ -87,12 +94,15 @@ fun AssistantTabsRoute(vm: AssistantViewModel, storyVm: StoryViewModel, onSaveWo
             fontWeight = FontWeight.SemiBold,
         )
         PrimaryTabRow(selectedTabIndex = page) {
-            listOf(R.string.tab_assistant, R.string.conversation_tab_story).forEachIndexed { i, label ->
+            listOf(R.string.automate_tab, R.string.tab_assistant, R.string.conversation_tab_story).forEachIndexed { i, label ->
                 Tab(
                     selected = page == i,
                     onClick = {
-                        // Both share the microphone and speaker: a hidden tab must not keep using them.
-                        if (page != i) storyVm.stopActiveVoice()
+                        // All share the microphone and speaker: a hidden tab must not keep using them.
+                        if (page != i) {
+                            storyVm.stopActiveVoice()
+                            automateVm.pause()
+                        }
                         page = i
                     },
 
@@ -101,7 +111,11 @@ fun AssistantTabsRoute(vm: AssistantViewModel, storyVm: StoryViewModel, onSaveWo
             }
         }
         SlidingScreens(page, order = { it }) { page ->
-            if (page == 0) AssistantRoute(vm, onSaveWord) else AiSpeechRoute(storyVm)
+            when (page) {
+                0 -> AutomateRoute(automateVm)
+                1 -> AssistantRoute(vm, onSaveWord)
+                else -> AiSpeechRoute(storyVm)
+            }
         }
     }
 }

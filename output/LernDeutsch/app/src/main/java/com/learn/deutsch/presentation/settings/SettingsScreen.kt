@@ -136,9 +136,9 @@ fun SettingsRoute(vm: SettingsViewModel) {
             SpeechSpeedSection(s.speechRate, vm::setSpeechRate)
             OnlineServicesSection(s, vm)
             OfflineAndVoiceSection(offline, voices, vm, focus, clearFocus)
-            StorageSection(vm)
             AppearanceSection(s.themeMode, vm::setThemeMode)
             NepaliSection(s.nepaliEnabled, vm::setNepaliEnabled)
+            StorageSection(vm)
             Section(R.string.settings_privacy) {
                 Text(
                     text = stringResource(R.string.settings_privacy_text),

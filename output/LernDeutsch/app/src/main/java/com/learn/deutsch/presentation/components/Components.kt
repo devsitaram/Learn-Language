@@ -20,6 +20,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -131,17 +133,19 @@ val Language.short: String get() = "$flag ${tag.uppercase()}"
 /** Rectangular "text ▾" button that opens a dropdown; shared by every dropdown in the app. */
 @Composable
 fun DropdownButton(text: String, onClick: () -> Unit) {
+    // A bit smaller than Material's default (40 dp, 14 sp, 24 dp icon); the touch target stays 48 dp.
     OutlinedButton(
         onClick = onClick,
+        modifier = Modifier.height(36.dp),
         shape = MaterialTheme.shapes.small,
-        contentPadding = PaddingValues(start = 12.dp, end = 4.dp),
+        contentPadding = PaddingValues(start = 10.dp, end = 2.dp),
     ) {
-        Text(text)
-        Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+        Text(text, fontSize = 13.sp)
+        Icon(Icons.Default.ArrowDropDown, contentDescription = null, modifier = Modifier.size(20.dp))
     }
 }
 
-/** Tone for app-wide Snackbars so errors and successes use distinct Material 3 colors. */
+/** Tone for app-wide Snack bars so errors and successes use distinct Material 3 colors. */
 enum class SnackbarTone { INFO, SUCCESS, ERROR }
 
 data class AppSnackbarMessage(

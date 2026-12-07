@@ -387,7 +387,7 @@ private fun TabContent(tab: Tab, translateVm: TranslateViewModel, onTab: (Tab) -
     SlidingScreens(tab, order = { it.ordinal }) { tab -> when (tab) {
         Tab.TRANSLATE -> TranslateRoute(translateVm, saveWord)
         Tab.CONVERSATION -> ConversationRoute(hiltViewModel(), hiltViewModel(), hiltViewModel())
-        Tab.ASSISTANT -> AssistantTabsRoute(hiltViewModel(), hiltViewModel(), saveWord)
+        Tab.ASSISTANT -> AssistantTabsRoute(hiltViewModel(), hiltViewModel(), hiltViewModel(), saveWord)
         Tab.WORDS -> WordsRoute(vocabVm, hiltViewModel()) { entry ->
             translateVm.load(entry)
             onTab(Tab.TRANSLATE)
