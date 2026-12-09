@@ -34,6 +34,8 @@ android {
         // app bundle. Only a command-line/universal APK carries both (~87 MB release).
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
         buildConfigField("String", "GROQ_API_KEY", "\"\"")
+        buildConfigField("String", "OPENROUTER_API_KEY", "\"\"")
+        buildConfigField("String", "YOUTUBE_API_KEY", "\"\"")
     }
 
     buildTypes {
@@ -41,6 +43,12 @@ android {
         // anything in BuildConfig can be read back out of the APK, so release builds never get it.
         debug {
             buildConfigField("String", "GROQ_API_KEY", "\"${localProps.getProperty("groq.apiKey", "")}\"")
+            // openrouter.apiKey: the second AI, used when the first fails (debug builds only, as above).
+            buildConfigField("String", "OPENROUTER_API_KEY", "\"${localProps.getProperty("openrouter.apiKey", "")}\"")
+            // YouTube.apiKey: YouTube Data API v3 search for the Videos tab (debug builds only, as above).
+            // (or -YouTube.apiKey=… on the command line)
+            val youtubeKey = localProps.getProperty("youtube.apiKey") ?: providers.gradleProperty("youtube.apiKey").orNull.orEmpty()
+            buildConfigField("String", "YOUTUBE_API_KEY", "\"$youtubeKey\"")
             testProguardFiles("test-proguard-rules.pro")
             optimization {
                 enable = true

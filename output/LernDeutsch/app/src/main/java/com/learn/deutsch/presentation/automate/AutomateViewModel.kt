@@ -1,5 +1,7 @@
 package com.learn.deutsch.presentation.automate
 
+import android.content.Context
+import android.content.res.Configuration
 import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -18,16 +20,14 @@ import com.learn.deutsch.speech.SpeechInput
 import com.learn.deutsch.speech.SpeechListener
 import com.learn.deutsch.tts.Speaker
 import dagger.hilt.android.lifecycle.HiltViewModel
+import retrofit2.HttpException
 import dagger.hilt.android.qualifiers.ApplicationContext
-import android.content.Context
-import android.content.res.Configuration
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -37,7 +37,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
-import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
@@ -49,8 +48,9 @@ enum class Phase(@StringRes val status: Int?) {
     SPEAK(R.string.automate_status_speaking),
     LISTEN(R.string.automate_status_listening),
     CHECK(R.string.automate_status_checking),
-    REPEAT(R.string.automate_status_repeat),
+//    REPEAT(R.string.automate_status_repeat),
     RESULT(null),
+
     /** 2 s before the next word, with "Show in English" to stop and read it all in English. */
     WAIT(R.string.automate_status_next),
     DONE(null),
@@ -76,17 +76,31 @@ data class AutomateUiState(
     val score: Int? = null,
     val scores: List<Int> = emptyList(),
     val error: UiText? = null,
+    /** The free AI's request limit was reached (HTTP 429): waiting a moment, shown calmly, not as an error. */
+    val busy: Boolean = false,
     /** "Show in English" is ticked: the session waits (clock too) until "Next word". */
     val english: Boolean = false,
+    /**
+     * "Practise" is ticked: after the word is said, the user's turn (input), the score and the
+     * details follow. Unticked: only the word, said twice, then the next word. Stays for the session.
+     */
+    val showDetails: Boolean = false,
 ) {
     val running: Boolean get() = phase != Phase.IDLE && phase != Phase.DONE
     val totalMs: Long get() = minutes * 60_000L
+
     /** "Word 5 of 15": the session length over one word's usual time, never below the words shown. */
-    val plannedWords: Int get() = maxOf(wordNumber, (totalMs / WORD_MS).toInt())
+    val plannedWords: Int get() = maxOf(wordNumber, (totalMs / if (showDetails) PRACTICE_WORD_MS else WORD_MS).toInt())
 }
 
-/** One word takes about this long: 1 + 3 + 3 + check + repeats + 5 + 2 s, plus a moment for the AI. */
-private const val WORD_MS = 22_000L
+/** Words per AI request: few requests (the free AI allows only so many a minute), quick enough to answer. */
+private const val BATCH = 5
+
+/** One word takes about this long: shown 1 s, said twice, 2 s before the next one. */
+private const val WORD_MS = 8_000L
+
+/** With "Practise": also the user's turn (5 s), the score and the details read aloud. */
+private const val PRACTICE_WORD_MS = 25_000L
 
 /** Topics handed to the AI in turn, so the words don't all come from one area. */
 private val TOPICS = listOf(
@@ -211,14 +225,19 @@ class AutomateViewModel @Inject constructor(
 
     private var cycle: Job? = null
     private var clock: Job? = null
+
     /** The next word, already being fetched: one AI request at a time, never two words at once. */
     private var upcoming: Deferred<VocabCard>? = null
+
     /** Words of this session, newest last, so the AI doesn't repeat them. */
     private val recent = ArrayDeque<String>()
+
     /** Photos by Wikipedia title (null = none found), for words that come up again in later sessions. */
     private val photoCache = object : LinkedHashMap<String, Deferred<ImageBitmap?>>() {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Deferred<ImageBitmap?>>?) = size > 30
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Deferred<ImageBitmap?>>?) =
+            size > 30
     }
+
     /** Completed by the spoken or typed answer while the microphone step runs. */
     private var answer: CompletableDeferred<String>? = null
 
@@ -230,12 +249,25 @@ class AutomateViewModel @Inject constructor(
     fun start(micAllowed: Boolean) {
         if (_state.value.running) return
         recent.clear()
+        queue.clear() // the language or level may have changed
         upcoming?.cancel()
         upcoming = null
         _state.update {
             it.copy(
-                phase = Phase.LOADING, paused = false, elapsedMs = 0, wordNumber = 0, card = null, photo = null,
-                heard = "", score = null, scores = emptyList(), error = null, micAllowed = micAllowed, english = false,
+                phase = Phase.LOADING,
+                paused = false,
+                elapsedMs = 0,
+                wordNumber = 0,
+                card = null,
+                photo = null,
+                heard = "",
+                score = null,
+                scores = emptyList(),
+                error = null,
+                busy = false,
+                micAllowed = micAllowed,
+                english = false,
+                showDetails = false,
             )
         }
         work()
@@ -252,7 +284,13 @@ class AutomateViewModel @Inject constructor(
         val s = _state.value
         if (!s.running || !s.paused) return
         // Paused while reading in English: Resume means the next word, as "Next word" would.
-        _state.update { it.copy(paused = false, english = false, phase = if (it.english) Phase.LOADING else it.phase) }
+        _state.update {
+            it.copy(
+                paused = false,
+                english = false,
+                phase = if (it.english) Phase.LOADING else it.phase
+            )
+        }
         work()
     }
 
@@ -270,10 +308,34 @@ class AutomateViewModel @Inject constructor(
         _state.update { it.copy(english = true) }
     }
 
-    /** "Next word" under the English text: on with a new random word. */
+    /**
+     * The "Practise" checkbox. Ticked while the word is waiting for the next one: this word gets
+     * the user's turn right away. Unticked during the turn, score or details: those stop and the
+     * next word comes after the usual 2 s. Otherwise, it counts from the next step on.
+     */
+    fun showDetails(show: Boolean) {
+        val s = _state.value
+        _state.update { it.copy(showDetails = show) }
+        if (!s.running || s.paused || s.english || s.card == null) return
+        val jumpTo = when {
+            show && s.phase == Phase.WAIT -> Phase.LISTEN
+            !show && s.phase in setOf(Phase.LISTEN, Phase.CHECK, Phase.RESULT) -> Phase.WAIT
+            else -> return
+        }
+        cycle?.cancel()
+        answer = null
+        if (speech.state.value.listening != null) speech.stop()
+        speaker.stop()
+        _state.update { it.copy(phase = jumpTo, heard = "", score = null) }
+        cycle = viewModelScope.launch { run(jumpTo) }
+    }
+
+    /** Skip button and "Next word" (under the English text): on with a new random word, from any step. */
     fun next() {
-        if (!_state.value.english) return
-        _state.update { it.copy(english = false, phase = Phase.LOADING) }
+        val s = _state.value
+        if (!s.running || s.paused || s.phase == Phase.LOADING) return
+        halt() // stops the current step, mic and voice (and the clock, restarted just below)
+        _state.update { it.copy(english = false, phase = Phase.LOADING, heard = "", score = null) }
         work()
     }
 
@@ -282,7 +344,13 @@ class AutomateViewModel @Inject constructor(
         halt()
         upcoming?.cancel()
         upcoming = null
-        _state.update { it.copy(phase = if (it.wordNumber > 0) Phase.DONE else Phase.IDLE, paused = false, english = false) }
+        _state.update {
+            it.copy(
+                phase = if (it.wordNumber > 0) Phase.DONE else Phase.IDLE,
+                paused = false,
+                english = false
+            )
+        }
     }
 
     /** Typed answer (no microphone, or instead of speaking): counts like a spoken one. */
@@ -296,28 +364,32 @@ class AutomateViewModel @Inject constructor(
         val s = _state.value
         val word = s.card?.word ?: return
         if (s.phase == Phase.LISTEN) return
-        viewModelScope.launch { speaker.speak(word, s.learn, settings.settings.first().speechRate.rate, SPEAK_ID) }
+        viewModelScope.launch {
+            speaker.speak(
+                word,
+                s.learn,
+                settings.settings.first().speechRate.rate,
+                SPEAK_ID
+            )
+        }
     }
 
     /**
-     * Repeat: the same word again from the user's turn; the score and results already shown are
-     * hidden at once, and the session goes on from there as usual.
+     * ↻ Repeat, from any step: the current word from the top. It is said twice again (highlighted)
+     * and, with "Practise", its details are read again (highlighted); the user's turn is skipped and
+     * the score already earned is kept. Then on as usual: 2 s, next word. Closes the English view.
      */
-    fun retryMic() {
+    fun repeatWord() {
         val s = _state.value
-        if (!s.running || s.paused || s.english || s.card == null || s.phase == Phase.LOADING) return
-        cycle?.cancel()
-        answer = null
-        if (speech.state.value.listening != null) speech.stop()
-        speaker.stop()
-        _state.update {
-            it.copy(
-                phase = Phase.LISTEN, heard = "", score = null,
-                scores = if (it.score != null) it.scores.dropLast(1) else it.scores,
-            )
-        }
-        cycle = viewModelScope.launch { run(Phase.LISTEN) }
+        if (!s.running || s.paused || s.card == null || s.phase == Phase.LOADING) return
+        halt() // stops the current step, mic and voice (and the clock, restarted just below)
+        replaying = true
+        _state.update { it.copy(english = false, phase = Phase.SPEAK) }
+        work()
     }
+
+    /** Set by [repeatWord] until the next word: the word is replayed without the user's turn. */
+    private var replaying = false
 
     /** Starts the clock and the steps from the current one. */
     private fun work() {
@@ -355,22 +427,45 @@ class AutomateViewModel @Inject constructor(
             _state.update { it.copy(phase = phase) }
             val word = _state.value.card?.word.orEmpty()
             phase = when (phase) {
-                Phase.LOADING -> { loadWord(); Phase.SHOW }
-                Phase.SHOW -> { delay(1.seconds); Phase.SPEAK }
-                Phase.SPEAK -> { lasting(3.seconds) { say(word) }; Phase.LISTEN }
-                Phase.LISTEN -> if (listen()) Phase.CHECK else Phase.REPEAT // no answer: nothing to check
-                Phase.CHECK -> { delay(700.milliseconds); Phase.REPEAT } // the score is ready; a beat to read it
-                // Twice, 1 s apart, at the listening speed chosen in Settings (as every say()). No fixed
-                // length: a short word is over quickly, a long one gets the time it needs.
-                Phase.REPEAT -> { say(word); delay(1.seconds); say(word); Phase.RESULT }
-                Phase.RESULT -> { readResults(); delay(1.seconds); Phase.WAIT }
-                Phase.WAIT -> { delay(2.seconds); Phase.LOADING }
+                Phase.LOADING -> {
+                    loadWord(); Phase.SHOW
+                }
+
+                Phase.SHOW -> {
+                    delay(1.seconds); Phase.SPEAK
+                }
+
+                // Twice, 1 s apart, as long as the word takes. Then the user's turn when "Practise"
+                // is ticked; otherwise straight on to the next word.
+                Phase.SPEAK -> {
+                    say(word); delay(1.seconds); say(word)
+                    when {
+                        !_state.value.showDetails -> Phase.WAIT
+                        replaying -> Phase.RESULT // ↻: listen and read again, no new turn
+                        else -> Phase.LISTEN
+                    }
+                }
+
+                Phase.LISTEN -> if (listen()) Phase.CHECK else Phase.RESULT // no answer: nothing to check
+                Phase.CHECK -> {
+                    delay(700.milliseconds); Phase.RESULT
+                } // the score is ready; a beat to read it
+
+                Phase.RESULT -> {
+                    readResults(); delay(1.seconds); Phase.WAIT
+                }
+
+                Phase.WAIT -> {
+                    delay(2.seconds); Phase.LOADING
+                }
+
                 Phase.IDLE, Phase.DONE -> return
             }
         }
     }
 
     private suspend fun loadWord() {
+        replaying = false
         while (true) {
             try {
                 val card = (upcoming ?: fetchNewWord()).await()
@@ -378,7 +473,15 @@ class AutomateViewModel @Inject constructor(
                 recent.addLast(card.word.lowercase())
                 while (recent.size > 40) recent.removeFirst()
                 _state.update {
-                    it.copy(card = card, photo = null, heard = "", score = null, error = null, wordNumber = it.wordNumber + 1)
+                    it.copy(
+                        card = card,
+                        photo = null,
+                        heard = "",
+                        score = null,
+                        error = null,
+                        busy = false,
+                        wordNumber = it.wordNumber + 1
+                    )
                 }
                 loadPhoto(card)
                 fetchNewWord() // the next word, ready by the time this one is done
@@ -386,24 +489,44 @@ class AutomateViewModel @Inject constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                // No internet or a bad AI reply: say so, then try again (the screen never freezes).
                 upcoming = null
-                _state.update { it.copy(error = e.toUiText(R.string.error_ai_failed)) }
-                delay(3.seconds)
+                // Anywhere in the cause chain: AiException wraps the HttpException, and await() may
+                // wrap it once more (coroutines' stack-trace recovery in debug builds).
+                val limit = generateSequence<Throwable>(e) { it.cause }.take(5)
+                    .filterIsInstance<HttpException>().firstOrNull { it.code() == 429 }
+                if (limit != null) {
+                    // The free AI's request limit: not an error for the user. Wait as long as the
+                    // server asks (Retry-After), else 20 s, showing "busy" with the dots.
+                    _state.update { it.copy(error = null, busy = true) }
+                    val asked = limit.response()?.headers()?.get("Retry-After")?.toLongOrNull()
+                    delay((asked ?: 20).coerceIn(5, 60).seconds)
+                } else {
+                    // No internet or a bad AI reply: say so, then try again (the screen never freezes).
+                    _state.update { it.copy(error = e.toUiText(R.string.error_ai_failed), busy = false) }
+                    delay(3.seconds)
+                }
             }
         }
     }
 
-    /** Asks the AI for a new word (once more if it repeats one), kept in [upcoming]. */
+    /** Words fetched but not shown yet: one AI request brings [BATCH] of them. */
+    private val queue = ArrayDeque<VocabCard>()
+
+    /**
+     * The next word, kept in [upcoming]: from [queue], which is refilled with one AI request when
+     * empty (words already shown are dropped here, so a repeat costs no extra request).
+     */
     private fun fetchNewWord(): Deferred<VocabCard> = viewModelScope.async {
-        val s = _state.value
-        var card = assistant.vocabCard(s.learn, s.level, TOPICS.random(), recent.takeLast(30))
-        if (card.word.isBlank() || card.word.lowercase() in recent) {
-            card = assistant.vocabCard(s.learn, s.level, TOPICS.random(), recent.takeLast(30) + card.word)
+        if (queue.isEmpty()) {
+            val s = _state.value
+            val seen = recent.toSet()
+            assistant.vocabCards(s.learn, s.level, TOPICS.shuffled().take(BATCH), recent.takeLast(40))
+                .filter { it.word.isNotBlank() && it.word.lowercase() !in seen }
+                .distinctBy { it.word.lowercase() }
+                .forEach(queue::addLast)
+            if (queue.isEmpty()) error("no new words")
         }
-        if (card.word.isBlank()) error("empty word")
-        photoFor(card.wiki) // its photo downloads now, while the current word is practised
-        card
+        queue.removeFirst().also { photoFor(it.wiki) } // its photo downloads now, while the current word is practised
     }.also { upcoming = it }
 
     /** The photo for a Wikipedia [title] (null: none found), downloaded once and remembered. */
@@ -411,25 +534,36 @@ class AutomateViewModel @Inject constructor(
         val t = title.trim().ifEmpty { return null }
         return photoCache.getOrPut(t) {
             viewModelScope.async {
-                catchingNonCancel { photos.photos(t, max = 1).firstOrNull()?.bitmap?.asImageBitmap() }.getOrNull()
+                catchingNonCancel {
+                    photos.photos(t, max = 1).firstOrNull()?.bitmap?.asImageBitmap()
+                }.getOrNull()
             }
         }
     }
 
     /** Shows [card]'s photo: at once when it is already there, else a shimmer until it arrives. */
     private fun loadPhoto(card: VocabCard) {
-        val photo = photoFor(card.wiki)
-        if (photo == null) return _state.update { it.copy(photo = null, photoLoading = false) }
+        val photo = photoFor(card.wiki) ?: return _state.update {
+            it.copy(
+                photo = null,
+                photoLoading = false
+            )
+        }
         _state.update { it.copy(photo = null, photoLoading = !photo.isCompleted) }
         // Undispatched: an already downloaded photo is set right here, without waiting a frame.
         viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
             val image = photo.await()
-            _state.update { if (it.card == card) it.copy(photo = image, photoLoading = false) else it }
+            _state.update {
+                if (it.card == card) it.copy(
+                    photo = image,
+                    photoLoading = false
+                ) else it
+            }
         }
     }
 
     /**
-     * The microphone step: 3 s to say the word (8 s to type it without a microphone). False when
+     * The microphone step: 5 s to say the word (8 s to type it without a microphone). False when
      * nothing was said or typed: then there is no score (and it doesn't count in the average).
      */
     private suspend fun listen(): Boolean {
@@ -443,10 +577,13 @@ class AutomateViewModel @Inject constructor(
                 partial = text
                 _state.update { it.copy(heard = text) }
             }
-            override fun onFinal(text: String) { reply.complete(text) }
+
+            override fun onFinal(text: String) {
+                reply.complete(text)
+            }
         })
-        val said = withTimeoutOrNull(if (mic) 3.seconds else 8.seconds) { reply.await() }
-            // Still talking when the time is up: a moment more for the last word.
+        val said = withTimeoutOrNull(if (mic) 5.seconds else 8.seconds) { reply.await() }
+        // Still talking when the time is up: a moment more for the last word.
             ?: (if (partial.isNotBlank()) withTimeoutOrNull(1.seconds) { reply.await() } else null)
             ?: partial
         answer = null
@@ -464,12 +601,21 @@ class AutomateViewModel @Inject constructor(
     private suspend fun readResults() {
         val card = _state.value.card ?: return
         // The titles as the screen shows them: in the learning language.
-        val config = Configuration(context.resources.configuration).apply { setLocale(_state.value.learn.locale) }
+        val config =
+            Configuration(context.resources.configuration).apply { setLocale(_state.value.learn.locale) }
         val texts = context.createConfigurationContext(config).resources
         listOf(
             Triple(R.string.automate_example, EXAMPLE_TITLE_ID, listOf(card.example to EXAMPLE_ID)),
-            Triple(R.string.automate_wh_question, WH_TITLE_ID, listOf(card.whQuestion to WH_ID, card.whAnswer to WH_ANSWER_ID)),
-            Triple(R.string.automate_yes_no, YES_NO_TITLE_ID, listOf(card.yesNoQuestion to YES_NO_ID, card.yesNoAnswer to YES_NO_ANSWER_ID)),
+            Triple(
+                R.string.automate_wh_question,
+                WH_TITLE_ID,
+                listOf(card.whQuestion to WH_ID, card.whAnswer to WH_ANSWER_ID)
+            ),
+            Triple(
+                R.string.automate_yes_no,
+                YES_NO_TITLE_ID,
+                listOf(card.yesNoQuestion to YES_NO_ID, card.yesNoAnswer to YES_NO_ANSWER_ID)
+            ),
         ).filter { it.third.first().first.isNotBlank() }.forEach { (title, titleId, lines) ->
             say(texts.getString(title), titleId)
             delay(300.milliseconds)
@@ -486,13 +632,6 @@ class AutomateViewModel @Inject constructor(
         speaker.speak(text, _state.value.learn, settings.settings.first().speechRate.rate, id)
         withTimeoutOrNull(2.seconds) { speaker.state.first { it.speakingId == id } } ?: return
         speaker.state.first { it.speakingId != id }
-    }
-
-    /** Runs [block] for at least [d] (filling up the rest) and at most 2 × [d]. */
-    private suspend fun lasting(d: Duration, block: suspend () -> Unit) = coroutineScope {
-        val minimum = launch { delay(d) }
-        withTimeoutOrNull(d * 2) { block() } ?: speaker.stop()
-        minimum.join()
     }
 
     override fun onCleared() {

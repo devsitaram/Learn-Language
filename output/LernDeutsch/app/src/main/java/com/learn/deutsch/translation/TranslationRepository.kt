@@ -96,7 +96,7 @@ internal fun Throwable.toTranslationException(): TranslationException = when (th
     is TranslationException -> this
     is IOException -> TranslationException(uiText(R.string.error_network), retryable = true, cause = this)
     is HttpException -> TranslationException(
-        uiText(R.string.error_http, code()),
+        text = uiText(R.string.error_http, code()),
         retryable = code() == 429 || code() >= 500,
         cause = this,
     )

@@ -6,6 +6,12 @@ import android.content.pm.PackageManager
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.LocalActivity
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material3.AlertDialog
+import androidx.core.app.ActivityCompat
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
@@ -272,19 +278,48 @@ fun MessageBanner(message: UiText?, onDismiss: () -> Unit, modifier: Modifier = 
  * Returns a gate that runs an action only once RECORD_AUDIO is granted, asking for the
  * permission first when needed. If the user declines, a short explanation is shown in a Snackbar
  * and the action is dropped, so voice input can never start without permission.
+ *
+ * Once Android no longer shows its permission dialog (denied twice, or "Don't allow" for good),
+ * every request is refused at once without anything on screen. Then a dialog explains it and
+ * "Open settings" opens this app's settings page, where the microphone can be allowed.
  */
 @Composable
 fun rememberMicPermissionGate(): (() -> Unit) -> Unit {
     val context = LocalContext.current
+    val activity = LocalActivity.current
     val deniedMessage = stringResource(R.string.mic_permission_needed)
     val showSnackbar = rememberSnackbarDispatcher()
     var pending by remember { mutableStateOf<(() -> Unit)?>(null) }
+    var askSettings by remember { mutableStateOf(false) }
     val launcher =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-            if (granted) pending?.invoke()
-            else showSnackbar(AppSnackbarMessage(deniedMessage, SnackbarTone.ERROR, duration = SnackbarDuration.Long))
+            when {
+                granted -> pending?.invoke()
+                // Refused, and Android won't ask any more: only the app settings can allow it now.
+                activity != null &&
+                    !ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.RECORD_AUDIO) ->
+                    askSettings = true
+                else -> showSnackbar(AppSnackbarMessage(deniedMessage, SnackbarTone.ERROR, duration = SnackbarDuration.Long))
+            }
             pending = null
         }
+    if (askSettings) AlertDialog(
+        onDismissRequest = { askSettings = false },
+        icon = { Icon(Icons.Default.Mic, contentDescription = null) },
+        title = { Text(stringResource(R.string.mic_settings_title)) },
+        text = { Text(stringResource(R.string.mic_settings_text)) },
+        confirmButton = {
+            TextButton(onClick = {
+                askSettings = false
+                context.startActivity(
+                    Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+                )
+            }) { Text(stringResource(R.string.mic_settings_open)) }
+        },
+        dismissButton = {
+            TextButton(onClick = { askSettings = false }) { Text(stringResource(R.string.mic_settings_later)) }
+        },
+    )
     return { action ->
         if (ContextCompat.checkSelfPermission(
                 context,

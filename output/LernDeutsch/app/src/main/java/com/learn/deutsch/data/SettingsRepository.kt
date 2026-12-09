@@ -72,11 +72,18 @@ data class AppSettings(
  * Debug builds with `groq.apiKey` in local.properties use Groq instead (see app/build.gradle.kts).
  */
 //const val DEFAULT_AI_BASE_URL = "https://text.pollinations.ai/openai"
-//const val DEFAULT_AI_MODEL = "openai"
+//const val DEFAULT_AI_MODEL = "openable"
+
+/** Pollinations' model: the free AI without a key, also the last online backup when the configured AI fails. */
+const val FREE_AI_MODEL = "openai-fast"
+
+/** The second AI when the configured one fails: a free OpenRouter model (key from local.properties, debug only). */
+const val OPENROUTER_AI_MODEL = "nvidia/nemotron-3.5-lightning:free"
+const val OPENROUTER_AI_API_KEY = BuildConfig.OPENROUTER_API_KEY
 
 const val DEFAULT_AI_API_KEY = BuildConfig.GROQ_API_KEY
 val DEFAULT_AI_BASE_URL = if (DEFAULT_AI_API_KEY.isEmpty()) CommonUrl.POLLINATIONS_AI_BASE else CommonUrl.GROQ_AI_BASE
-val DEFAULT_AI_MODEL = if (DEFAULT_AI_API_KEY.isEmpty()) "openai-fast" else "openai/gpt-oss-120b"
+val DEFAULT_AI_MODEL = if (DEFAULT_AI_API_KEY.isEmpty()) FREE_AI_MODEL else "openai/gpt-oss-120b"
 
 /**
  * User settings, persisted with Preferences DataStore.

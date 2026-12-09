@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Replay
+import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
@@ -128,12 +129,13 @@ fun AutomateRoute(vm: AutomateViewModel) {
                     .widthIn(max = 600.dp)
                     .fillMaxWidth()
                     .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (s.running) Session(
                     s = s,
                     vm = vm,
-                    retryMic = { withMic { vm.setMicAllowed(true); vm.retryMic() } })
+                    retryMic = vm::repeatWord
+                )
                 else Setup(s, vm) {
                     val granted = ContextCompat.checkSelfPermission(
                         context,
@@ -231,51 +233,61 @@ private fun <T> OptionPicker(
 
 @Composable
 private fun Session(s: AutomateUiState, vm: AutomateViewModel, retryMic: () -> Unit) {
-    // Top: word count, controls, time and the session's progress.
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    val progress by animateFloatAsState(s.elapsedMs.toFloat() / s.totalMs, label = "session")
+    // Top, kept compact: word count and time stacked beside the controls (they share the buttons'
+    // 48 dp height), the progress bar right below.
+    Column(
+        horizontalAlignment = Alignment.Start,
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
         Text(
             text = stringResource(
                 R.string.automate_word_of,
                 s.wordNumber.coerceAtLeast(1),
                 s.plannedWords
             ),
-            modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.titleSmall,
         )
-        IconButton(onClick = { if (s.paused) vm.resume() else vm.pause() }) {
-            Icon(
-                imageVector = if (s.paused) Icons.Default.PlayArrow else Icons.Default.Pause,
-                contentDescription = stringResource(
-                    id = if (s.paused) R.string.action_resume
-                    else R.string.action_pause
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = stringResource(
+                    R.string.automate_time,
+                    clock(s.elapsedMs),
+                    clock(s.totalMs - s.elapsedMs)
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f)
+            )
+            IconButton(onClick = { if (s.paused) vm.resume() else vm.pause() }) {
+                Icon(
+                    imageVector = if (s.paused) Icons.Default.PlayArrow else Icons.Default.Pause,
+                    contentDescription = stringResource(
+                        id = if (s.paused) R.string.action_resume
+                        else R.string.action_pause
+                    )
                 )
-            )
+            }
+            IconButton(onClick = vm::stop) {
+                Icon(
+                    imageVector = Icons.Default.Clear,
+                    contentDescription = stringResource(R.string.action_stop)
+                )
+            }
         }
-        IconButton(onClick = vm::stop) {
-            Icon(
-                imageVector = Icons.Default.Clear,
-                contentDescription = stringResource(R.string.action_stop)
-            )
-        }
+        LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
     }
-    Text(
-        text = stringResource(R.string.automate_time, clock(s.elapsedMs), clock(s.totalMs - s.elapsedMs)),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    val progress by animateFloatAsState(s.elapsedMs.toFloat() / s.totalMs, label = "session")
-    LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
     if (s.paused) Text(
         text = stringResource(R.string.automate_paused),
         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary,
     )
 
     s.card?.let { WordAndResults(s, it, vm, retryMic) }
-
     // What happens now, under the newest content (also under the previous word's results while
     // the next word loads): dots that hop while the app works, speaks or listens.
     val status = when {
         s.paused || s.english -> null // stopped: nothing is about to happen
+        s.busy -> R.string.automate_status_busy // the free AI's request limit: waiting a moment
         s.phase == Phase.LISTEN && !s.micAllowed -> R.string.automate_status_typing
         else -> s.phase.status
     }
@@ -320,7 +332,7 @@ private fun WordAndResults(
     val speaking = tts.speakingId == AutomateViewModel.SPEAK_ID
     // The word and right of it its emoji when one fits.
     Row(
-        Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -353,54 +365,75 @@ private fun WordAndResults(
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.primary,
     )
-    if (card.meaning.isNotBlank()) Text(
+    // The explanation is part of the details: only with "Practise" ticked.
+    if (s.showDetails && card.meaning.isNotBlank()) Text(
         text = card.meaning,
         modifier = Modifier.fillMaxWidth(),
         textAlign = TextAlign.Center,
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-        IconButton(onClick = vm::replay, enabled = s.phase != Phase.LISTEN && !s.paused) {
-            Icon(Icons.AutoMirrored.Filled.VolumeUp, stringResource(R.string.automate_replay))
-        }
-        IconButton(
-            onClick = retryMic,
-//            enabled = !s.paused && !s.english && s.phase != Phase.LISTEN && s.phase != Phase.LOADING
-        ) {
-            Icon(Icons.Default.Replay, stringResource(R.string.automate_retry_mic))
-        }
-    }
-    // Only while it's the user's turn; afterward there is nothing to type.
-    if (s.phase == Phase.LISTEN && !s.paused) {
-        val speech by vm.speechState.collectAsStateWithLifecycle()
-        TypedAnswer(
-            heard = s.heard,
-            listening = speech.listening != null,
-            onSubmit = vm::submitTyped
+    // One row: the three buttons on the left, "Show more ☑" on the right (no extra row below).
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Start
+    ) {
+        // "Show more": ticked, every word (until unticked) gets the user's turn, the score and the details.
+        CheckBoxView(
+            modifier = Modifier.weight(1f), // the rest of the row, aligned to its end
+            text = stringResource(R.string.show_more),
+            isChecked = s.showDetails,
+            onCheckedChange = vm::showDetails,
         )
-    }
-    // Only when something was said or typed (no answer: no score).
-    if (s.phase != Phase.LISTEN) s.score?.let { Score(it, s.heard, card.word) }
-    // Kept while the next word loads, with "Finding a new word…" under it.
-    if (s.phase == Phase.RESULT || s.phase == Phase.WAIT || s.phase == Phase.LOADING) Results(
-        card,
-        tts
-    )
-    // With the results and in the 2 s before the next word: tick to stop and read it all in English.
-    if ((s.phase == Phase.RESULT || s.phase == Phase.WAIT) && !s.paused) {
-        Row(
-            Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(R.string.automate_show_english),
-                modifier = Modifier.padding(end = 2.dp)
+
+        IconButton(onClick = vm::replay, enabled = s.phase != Phase.LISTEN && !s.paused) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+                contentDescription = stringResource(R.string.automate_replay)
             )
-            Checkbox(checked = s.english, onCheckedChange = vm::setEnglish)
+        }
+
+        // ↻ The word from the top again (said twice; with "Practise" also the details), any time.
+        IconButton(onClick = retryMic, enabled = !s.paused && s.phase != Phase.LOADING) {
+            Icon(
+                imageVector = Icons.Default.Replay,
+                contentDescription = stringResource(R.string.automate_retry_mic)
+            )
+        }
+
+        IconButton(onClick = vm::next, enabled = !s.paused && s.phase != Phase.LOADING) {
+            Icon(
+                imageVector = Icons.Default.SkipNext,
+                contentDescription = stringResource(R.string.automate_next)
+            )
         }
     }
-    if (s.english) English(card, onNext = vm::next)
+
+    if (s.showDetails) {
+        // Only while it's the user's turn; afterward there is nothing to type.
+        if (s.phase == Phase.LISTEN && !s.paused) {
+            val speech by vm.speechState.collectAsStateWithLifecycle()
+            TypedAnswer(
+                heard = s.heard,
+                listening = speech.listening != null,
+                onSubmit = vm::submitTyped
+            )
+        }
+        // Only when something was said or typed (no answer: no score).
+        if (s.phase != Phase.LISTEN) s.score?.let { Score(it, s.heard, card.word) }
+        // Kept while the next word loads, with "Finding a new word…" under it.
+        if (s.phase == Phase.RESULT || s.phase == Phase.WAIT || s.phase == Phase.LOADING) {
+            Results(
+                card = card,
+                tts = tts,
+                enableEnglishBox = (s.phase == Phase.RESULT || s.phase == Phase.WAIT) && !s.paused,
+                isChecked = s.english,
+                onCheckedChange = vm::setEnglish
+            )
+        }
+        if (s.english) English(card, onNext = vm::next)
+    }
 }
 
 /**
@@ -484,7 +517,13 @@ private class ResultLine(
  * While the app reads them, the word being spoken is highlighted.
  */
 @Composable
-private fun Results(card: VocabCard, tts: TtsState) {
+private fun Results(
+    card: VocabCard,
+    tts: TtsState,
+    enableEnglishBox: Boolean,
+    isChecked: Boolean = false,
+    onCheckedChange: (Boolean) -> Unit
+) {
     val lines = listOf(
         ResultLine(
             R.string.automate_example,
@@ -534,6 +573,46 @@ private fun Results(card: VocabCard, tts: TtsState) {
                     }
                 }
             }
+
+            // With the results and in the 2 s before the next word: tick to stop and read it all in English.
+            if (enableEnglishBox) {
+                CheckBoxView(
+                    text = stringResource(R.string.automate_show_english),
+                    isChecked = isChecked,
+                    onCheckedChange = onCheckedChange
+                )
+            }
+        }
+    }
+}
+
+// With the results and in the 2 s before the next word: tick to stop and read it all in English.
+
+@Composable
+fun CheckBoxView(
+    modifier: Modifier = Modifier,
+    verticalAlignment: Alignment.Vertical = Alignment.CenterVertically,
+    horizontalArrangement: Arrangement.Horizontal = Arrangement.Start,
+    text: String? = null,
+    isChecked: Boolean = false,
+    onCheckedChange: (Boolean) -> Unit = {}
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = verticalAlignment,
+        horizontalArrangement = horizontalArrangement
+    ) {
+        Checkbox(
+            checked = isChecked,
+            onCheckedChange = onCheckedChange
+        )
+        if (!text.isNullOrEmpty()) {
+            Text(
+                text = text,
+                modifier = Modifier
+                    .wrapContentWidth()
+                    .padding(horizontal = 1.dp)
+            )
         }
     }
 }
@@ -562,11 +641,12 @@ private fun English(card: VocabCard, onNext: () -> Unit) {
                 text = "${card.word} — ${card.meaningEnglish.ifBlank { card.meaning }}",
                 style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium,
             )
+            // Same format as the results above: the question, then "→ answer" on the next line.
             listOf(
-                R.string.automate_example to card.exampleEnglish,
-                R.string.automate_wh_question to card.whEnglish,
-                R.string.automate_yes_no to card.yesNoEnglish,
-            ).filter { it.second.isNotBlank() }.forEach { (title, text) ->
+                Triple(R.string.automate_example, card.exampleEnglish, ""),
+                Triple(R.string.automate_wh_question, card.whEnglish, card.whAnswerEnglish),
+                Triple(R.string.automate_yes_no, card.yesNoEnglish, card.yesNoAnswerEnglish),
+            ).filter { it.second.isNotBlank() }.forEach { (title, text, answer) ->
                 HorizontalDivider()
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
@@ -574,7 +654,15 @@ private fun English(card: VocabCard, onNext: () -> Unit) {
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary
                     )
-                    Text(text = text, style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        text = text,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Medium
+                    )
+                    if (answer.isNotBlank()) Row {
+                        Text(text = "→ ", style = MaterialTheme.typography.bodyLarge)
+                        Text(text = answer, style = MaterialTheme.typography.bodyLarge)
+                    }
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {

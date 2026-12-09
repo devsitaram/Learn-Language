@@ -60,6 +60,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.learn.deutsch.R
 import com.learn.deutsch.presentation.components.SlidingScreens
+import com.learn.deutsch.presentation.video.VideoRoute
+import com.learn.deutsch.presentation.video.VideoViewModel
 import com.learn.deutsch.ai.AiAnswer
 import com.learn.deutsch.ai.WordMeaning
 import com.learn.deutsch.core.Language
@@ -77,12 +79,13 @@ import androidx.compose.ui.text.buildAnnotatedString
 import com.learn.deutsch.presentation.components.clearTextIcon
 import com.learn.deutsch.ui.theme.LernDeutschTheme
 
-/** "AI Assistant" tab: Automate, Assistant and AI Speech sub-tabs under one title. */
+/** "AI Assistant" tab: Automate, Assistant, AI Speech and Videos sub-tabs under one title. */
 @Composable
 fun AssistantTabsRoute(
     vm: AssistantViewModel,
     storyVm: StoryViewModel,
     automateVm: AutomateViewModel,
+    videoVm: VideoViewModel,
     onSaveWord: (String, Language, String) -> Unit,
 ) {
     var page by rememberSaveable { mutableIntStateOf(0) }
@@ -94,7 +97,7 @@ fun AssistantTabsRoute(
             fontWeight = FontWeight.SemiBold,
         )
         PrimaryTabRow(selectedTabIndex = page) {
-            listOf(R.string.automate_tab, R.string.tab_assistant, R.string.conversation_tab_story).forEachIndexed { i, label ->
+            listOf(R.string.automate_tab, R.string.tab_assistant, R.string.conversation_tab_story, R.string.video_tab).forEachIndexed { i, label ->
                 Tab(
                     selected = page == i,
                     onClick = {
@@ -102,6 +105,7 @@ fun AssistantTabsRoute(
                         if (page != i) {
                             storyVm.stopActiveVoice()
                             automateVm.pause()
+                            videoVm.stopVoice()
                         }
                         page = i
                     },
@@ -114,7 +118,8 @@ fun AssistantTabsRoute(
             when (page) {
                 0 -> AutomateRoute(automateVm)
                 1 -> AssistantRoute(vm, onSaveWord)
-                else -> AiSpeechRoute(storyVm)
+                2 -> AiSpeechRoute(storyVm)
+                else -> VideoRoute(videoVm, onSaveWord)
             }
         }
     }

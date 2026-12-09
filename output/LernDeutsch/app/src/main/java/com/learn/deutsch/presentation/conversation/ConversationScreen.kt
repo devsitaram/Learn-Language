@@ -20,13 +20,16 @@ import com.learn.deutsch.R
 import com.learn.deutsch.presentation.components.SlidingScreens
 import com.learn.deutsch.presentation.quiz.QuizRoute
 import com.learn.deutsch.presentation.quiz.QuizViewModel
+import com.learn.deutsch.presentation.exam.ExamRoute
+import com.learn.deutsch.presentation.exam.ExamViewModel
 
-/** "Talk with AI", "Coach" and "Quiz" tabs, under one shared title. */
+/** "Talk with AI", "Coach", "Quiz" and "Test & Exam" tabs, under one shared title. */
 @Composable
 fun ConversationRoute(
     aiVm: AiConversationViewModel,
     coachVm: CoachViewModel,
     quizVm: QuizViewModel,
+    examVm: ExamViewModel,
 ) {
     var page by rememberSaveable { mutableIntStateOf(0) }
     Column(Modifier.fillMaxSize()) {
@@ -41,6 +44,7 @@ fun ConversationRoute(
                 R.string.conversation_tab_ai,
                 R.string.conversation_tab_coach,
                 R.string.conversation_tab_game,
+                R.string.conversation_tab_exam,
             ).forEachIndexed { i, label ->
                 Tab(
                     selected = page == i,
@@ -50,6 +54,7 @@ fun ConversationRoute(
                             aiVm.stopActiveVoice()
                             coachVm.stopActiveVoice()
                             quizVm.stopVoice()
+                            examVm.stopVoice() // the exam itself keeps running (its time too)
                         }
                         page = i
                     },
@@ -61,7 +66,8 @@ fun ConversationRoute(
             when (page) {
                 0 -> AiConversationRoute(aiVm)
                 1 -> CoachRoute(coachVm)
-                else -> QuizRoute(quizVm)
+                2 -> QuizRoute(quizVm)
+                else -> ExamRoute(examVm)
             }
         }
     }

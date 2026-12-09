@@ -2,6 +2,7 @@ package com.learn.deutsch.speech
 
 import android.content.Context
 import android.content.Intent
+import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -105,6 +106,10 @@ class AndroidSpeechInput @Inject constructor(@ApplicationContext private val con
     override val state: StateFlow<SpeechState> = _state.asStateFlow()
     private var recognizer: SpeechRecognizer? = null
     private val main = Handler(Looper.getMainLooper())
+    private val audioManager by lazy { context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager }
+    /** Media volume before [muteMicChimeTemporarily] set it to 0; non-null only while muted by us. */
+    private var savedMusicVolume: Int? = null
+    private var restoreVolumeRunnable: Runnable? = null
 
     /** Pending "user went silent" check of an untilSilence session. */
     private var silenceCheck: Runnable? = null
@@ -210,6 +215,7 @@ class AndroidSpeechInput @Inject constructor(@ApplicationContext private val con
                 // if no new speech starts within silenceMs.
                 if (text != null) heard = withHeard(text)
                 listener.onPartial(heard)
+                muteMicChimeTemporarily()
                 r.startListening(intent)
                 main.postDelayed(check, silence)
             }
@@ -239,6 +245,7 @@ class AndroidSpeechInput @Inject constructor(@ApplicationContext private val con
             override fun onEvent(eventType: Int, params: Bundle?) {}
         })
         silenceCheck = check
+        muteMicChimeTemporarily()
         r.startListening(intent)
     }
 
@@ -268,11 +275,53 @@ class AndroidSpeechInput @Inject constructor(@ApplicationContext private val con
         silenceCheck?.let(main::removeCallbacks)
         silenceCheck = null
         recognizer?.let {
-            it.stopListening()
+            it.cancel()
             it.destroy()
         }
         recognizer = null
+        restoreMicChimeVolume()
         _state.value = _state.value.copy(listening = null)
+    }
+
+    /**
+     * Temporarily drops [AudioManager.STREAM_MUSIC] volume to 0 for 700 ms whenever the microphone
+     * opens so the platform speech recognizer's start chime isn't heard. Only captures the prior
+     * volume when not already muted by us, so repeated calls never overwrite it with 0.
+     */
+    private fun muteMicChimeTemporarily() {
+        val am = audioManager ?: return
+        try {
+            if (savedMusicVolume == null) {
+                if (am.isStreamMute(AudioManager.STREAM_MUSIC)) return
+                val previousVolume = am.getStreamVolume(AudioManager.STREAM_MUSIC)
+                if (previousVolume <= 0) return
+                savedMusicVolume = previousVolume
+            }
+            restoreVolumeRunnable?.let(main::removeCallbacks)
+            am.setStreamVolume(AudioManager.STREAM_MUSIC, 0, 0)
+            val restore = Runnable { restoreMicChimeVolume() }
+            restoreVolumeRunnable = restore
+            main.postDelayed(restore, CHIME_MUTE_MS)
+        } catch (_: SecurityException) {
+            savedMusicVolume = null
+        }
+    }
+
+    private fun restoreMicChimeVolume() {
+        restoreVolumeRunnable?.let(main::removeCallbacks)
+        restoreVolumeRunnable = null
+        val previousVolume = savedMusicVolume ?: return
+        savedMusicVolume = null
+        val am = audioManager ?: return
+        try {
+            am.setStreamVolume(AudioManager.STREAM_MUSIC, previousVolume, 0)
+        } catch (_: SecurityException) {
+            // Restricted by device policy.
+        }
+    }
+
+    private companion object {
+        const val CHIME_MUTE_MS = 700L
     }
 
     override fun clearError() {

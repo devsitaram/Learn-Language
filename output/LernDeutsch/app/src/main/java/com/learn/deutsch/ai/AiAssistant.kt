@@ -5,6 +5,9 @@ import com.learn.deutsch.core.AppException
 import com.learn.deutsch.core.Language
 import com.learn.deutsch.core.UiText
 import com.learn.deutsch.core.uiText
+import com.learn.deutsch.data.FREE_AI_MODEL
+import com.learn.deutsch.data.OPENROUTER_AI_API_KEY
+import com.learn.deutsch.data.OPENROUTER_AI_MODEL
 import com.learn.deutsch.data.SettingsRepository
 import com.learn.deutsch.network.ChatMessage
 import com.learn.deutsch.network.ChatRequest
@@ -95,8 +98,34 @@ data class VocabCard(
     val meaningEnglish: String = "",
     val exampleEnglish: String = "",
     val whEnglish: String = "",
+    val whAnswerEnglish: String = "",
     val yesNoEnglish: String = "",
+    val yesNoAnswerEnglish: String = "",
 )
+
+/** Several [VocabCard]s from one request (a free AI allows only so many requests a minute). */
+@Serializable
+data class VocabBatch(val words: List<VocabCard> = emptyList())
+
+/** The AI's verdict on one video for the Videos tab: [keep] only real learning content at the level. */
+@Serializable
+data class VideoVerdict(
+    val id: String = "",
+    val keep: Boolean = false,
+    val level: String = "",
+    val topic: String = "",
+    val why: String = "",
+)
+
+@Serializable
+data class VideoReview(val videos: List<VideoVerdict> = emptyList())
+
+/** A word from a video for the vocabulary section; [article] is der/die/das for German nouns, else "". */
+@Serializable
+data class VideoWord(val word: String = "", val article: String = "", val english: String = "", val example: String = "")
+
+@Serializable
+data class VideoWords(val words: List<VideoWord> = emptyList())
 
 /**
  * A documentary-style explanation: a catchy [title] line, the [text] paragraphs, the background
@@ -189,14 +218,16 @@ class AiAssistant @Inject constructor(
     }
 
     /**
-     * A new random word to practise at [level] (A1–C1) in [learn], explained in that same
-     * language; never one of [avoid]. [topic] (e.g. "food") keeps the words varied.
+     * New words to practise at [level] (A1–C1) in [learn], explained in that same language: one per
+     * topic in [topics] (e.g. "food"), never one of [avoid]. Several in one request, so that a free
+     * AI's request limit (HTTP 429) isn't reached.
      */
-    suspend fun vocabCard(learn: Language, level: String, topic: String, avoid: Collection<String>): VocabCard {
+    suspend fun vocabCards(learn: Language, level: String, topics: List<String>, avoid: Collection<String>): List<VocabCard> {
         val l = learn.englishName
         val system = """
-            You make vocabulary practice for a $level learner of $l, entirely in $l. Reply with only one JSON object:
-            {"word": one common $l word on the user's topic, a single word without article,
+            You make vocabulary practice for a $level learner of $l, entirely in $l. The user gives topics;
+            make one word per topic, all different. Reply with only one JSON object: {"words": [ … ]}, each word:
+            {"word": one common $l word on its topic, a single word without article,
              "withArticle": for nouns of a language with articles the word with its article (e.g. "der Montag"), else the word,
              "english": the word in English, 1 to 3 words (e.g. "Monday"),
              "emoji": one emoji that clearly shows the word (e.g. "🍎" for an apple), or "" when none fits,
@@ -211,14 +242,127 @@ class AiAssistant @Inject constructor(
              "yesNoAnswer": a complete $l sentence answering it, starting with the $l word for yes or no, simple enough
                for $level (e.g. "Verkauft die Firma Computer?" → "Ja, die Firma verkauft Computer."),
              "meaningEnglish": the meaning in English, "exampleEnglish": the example in English,
-             "whEnglish": the WH-question and its answer in English, "yesNoEnglish": the yes/no question and its answer in English}
+             "whEnglish": the WH-question in English, "whAnswerEnglish": its answer in English,
+             "yesNoEnglish": the yes/no question in English, "yesNoAnswerEnglish": its answer in English}
             Never use any of these words: ${avoid.joinToString()}.
         """.trimIndent()
         val content = completeChat(
-            listOf(ChatMessage("system", system), ChatMessage("user", "Topic: $topic")),
+            listOf(ChatMessage("system", system), ChatMessage("user", "Topics: ${topics.joinToString()}")),
             temperature = 0.9, // variety
         ).content
-        return decodeObject(content, VocabCard.serializer())
+        return decodeObject(content, VocabBatch.serializer()).words
+    }
+
+    /**
+     * One section of a practice exam (Test & Exam tab): [count] original tasks of [types] for
+     * [skill] at [level] in [language], in the style of an exam ([style]: its task formats). Never
+     * official exam material. Checked by the caller before use.
+     */
+    suspend fun examSection(
+        language: Language,
+        style: String,
+        level: String,
+        skill: String,
+        count: Int,
+        types: String,
+        topic: String,
+    ): GenExamSection {
+        val l = language.englishName
+        val system = """
+            You write ORIGINAL practice exam tasks (never copied official material) for a $l exam.
+            Style: $style. Level: $level. Section: $skill. Write exactly $count tasks; type is one of: $types.
+            Fit vocabulary, grammar, text length and task difficulty to the level. Reply with only one JSON object:
+            {"passage": Reading: one $l text all tasks are about (120-400 words for the level), else "",
+             "questions": [{
+               "format": the task's name in this exam style (e.g. "True/False/Not Given", "Read Aloud", "Teil 1"),
+               "type": one of $types,
+               "instructions": a short exam instruction in $l,
+               "audio": Listening only: the $l text the candidate hears (announcement, dialogue or short talk;
+                 for dictation one sentence), else "",
+               "prompt": the question or task,
+               "options": MULTIPLE_CHOICE: 3 or 4 options; TRUE_FALSE_NOT_GIVEN: the three choices in $l
+                 (e.g. True/False/Not Given or Richtig/Falsch/Nicht im Text); REORDER: 3 to 5 sentences or short
+                 paragraphs of a text IN THEIR CORRECT ORDER (the app mixes them up); else [],
+               "answer": the correct option, written exactly as in options; FILL_IN: the expected words (1-6 words);
+                 "" for REORDER, WRITING and SPEAKING,
+               "criteria": WRITING and SPEAKING: what a good answer must contain, else "",
+               "explanation": in English, why the answer is correct, else "",
+               "minWords": WRITING: minimum number of words for the level, else 0}]}
+        """.trimIndent()
+        val content = completeChat(
+            listOf(ChatMessage("system", system), ChatMessage("user", "Topic: $topic")),
+            temperature = 0.7,
+        ).content
+        return decodeObject(content, GenExamSection.serializer())
+    }
+
+    /**
+     * Marks the writing and speaking answers of a practice exam and writes a report on the whole
+     * exam. [answers] lists each task (id, section, task, criteria, maximum marks, answer);
+     * [objective] sums up the automatically marked sections. Speaking answers are speech-recognition
+     * transcripts: pronunciation cannot be judged from them.
+     */
+    suspend fun examAssessment(language: Language, style: String, level: String, answers: String, objective: String): GenExamAssessment {
+        val system = """
+            You are a fair, strict examiner for ${language.englishName} practice exams ($style, level $level).
+            These are practice scores, not official results. For each answer give marks from 0 to its maximum,
+            points from 0 to 10 per criterion and feedback in simple English that explains WHY it got these marks.
+            Writing criteria: task, coherence, vocabulary, grammar, spelling, structure. Speaking criteria (from a
+            transcript, so never judge pronunciation): fluency, vocabulary, grammar, coherence, relevance.
+            An empty or off-topic answer gets 0. Reply with only one JSON object:
+            {"items": [{"id": the task id, "marks": number, "criteria": {criterion: 0-10},
+               "feedback": 2-4 sentences, "correction": the answer corrected and improved ("" if empty)}],
+             "report": {"summary": 3-5 sentences on the whole exam, "strengths": [...], "improvements": [...],
+               "vocabulary": 5 useful ${language.englishName} words or phrases to learn, "grammar": grammar topics to review,
+               "study": concrete study recommendations}}
+        """.trimIndent()
+        val content = completeChat(
+            listOf(ChatMessage("system", system), ChatMessage("user", "Automatically marked: $objective\n\nAnswers to assess:\n$answers")),
+            temperature = 0.2, // consistent marking
+        ).content
+        return decodeObject(content, GenExamAssessment.serializer())
+    }
+
+    /**
+     * Checks YouTube videos (one line each in [videos]: id | title | channel | minutes | captions |
+     * description) for a [level] learner of [language] who searched for [topic]. Only videos that
+     * really teach or practise the language at about that level are kept, most useful first.
+     */
+    suspend fun videoReview(language: Language, level: String, topic: String, videos: String): VideoReview {
+        val l = language.englishName
+        val system = """
+            You check YouTube videos for a $level learner of $l (CEFR; "More" = any level). Keep a video only if it
+            genuinely helps to learn $l: lessons, grammar, vocabulary, pronunciation, listening or speaking practice,
+            learner podcasts, slow or simple news; for C1/C2 also native $l documentaries, lectures, interviews, debates
+            and news. Reject music videos, gaming, entertainment, vlogs not made for learners, videos that teach a
+            different language, videos mainly in a language other than $l or English, videos unrelated to the topic
+            and videos far too hard or too easy for $level. Never trust a level in the title alone: judge from
+            all the information. Reply with only one JSON object, most useful video first:
+            {"videos": [{"id": the id, "keep": true or false, "level": the video's CEFR level A1-C2,
+              "topic": its learning topic in 1-4 English words, "why": one short English sentence why it suits a $level
+              learner ("" if not kept)}]}
+        """.trimIndent()
+        val content = completeChat(
+            listOf(ChatMessage("system", system), ChatMessage("user", "Topic: $topic\n\nVideos:\n$videos")),
+            temperature = 0.1, // a judgement, not creativity
+        ).content
+        return decodeObject(content, VideoReview.serializer())
+    }
+
+    /** Up to 8 important [language] words of a video ([about]: its title, topic and description) for a [level] learner. */
+    suspend fun videoWords(language: Language, level: String, about: String): List<VideoWord> {
+        val l = language.englishName
+        val system = """
+            From the information about a $l learning video, pick up to 8 important $l words a $level learner
+            will hear in it. Reply with only one JSON object: {"words": [{"word": the $l word (nouns without article),
+            "article": for German nouns der, die or das, else "", "english": its English meaning,
+            "example": one short, simple $l sentence with the word}]}
+        """.trimIndent()
+        val content = completeChat(
+            listOf(ChatMessage("system", system), ChatMessage("user", about)),
+            temperature = 0.3,
+        ).content
+        return decodeObject(content, VideoWords.serializer()).words.filter { it.word.isNotBlank() }
     }
 
     /** The JSON object in the model's [content] (it sometimes adds prose around it). */
@@ -246,8 +390,11 @@ class AiAssistant @Inject constructor(
     private class Completion(val content: String, val local: Boolean)
 
     /**
-     * Every AI feature goes through here. Without internet, or when the online AI fails (server
-     * error, rate limit, timeout, ...), the downloaded on-device model answers instead.
+     * Every AI feature goes through here, trying in turn: the AI set in Settings (e.g. Groq with a
+     * key) → OpenRouter's free model (with its key) → the free Pollinations AI (no key, no account) →
+     * the downloaded on-device model. The next one answers when the one before fails (rate limit,
+     * access denied, server error, timeout, ...).
+     * Without internet the on-device model answers at once.
      */
     private suspend fun completeChat(
         messages: List<ChatMessage>,
@@ -262,7 +409,7 @@ class AiAssistant @Inject constructor(
             return Completion(local.complete(messages, onText), local = true)
         }
         return try {
-            Completion(completeOnline(messages, temperature, jsonReply), local = false)
+            Completion(online(messages, temperature, jsonReply), local = false)
         } catch (e: AiException) {
             if (local == null || !local.ready.value) throw e
             try {
@@ -278,13 +425,57 @@ class AiAssistant @Inject constructor(
     private suspend fun LocalAi.complete(messages: List<ChatMessage>, onText: (String) -> Unit): String =
         chat(messages, onText).ifBlank { throw AiException(uiText(R.string.error_ai_empty)) }
 
-    private suspend fun completeOnline(messages: List<ChatMessage>, temperature: Double, jsonReply: Boolean): String {
+    /** One OpenAI-compatible AI service: its address, model and key (blank: none). */
+    private data class AiService(val baseUrl: String, val model: String, val apiKey: String) {
+        companion object {
+            /**
+             * Backups when the configured AI fails, in order: OpenRouter's free model (only with a key:
+             * openrouter.apiKey in local.properties, debug builds), then Pollinations' free OpenAI model
+             * (no key or account, about one answer every 45 s per IP).
+             */
+            val BACKUPS = listOfNotNull(
+                AiService(CommonUrl.OPENROUTER_AI_BASE, OPENROUTER_AI_MODEL, OPENROUTER_AI_API_KEY)
+                    .takeIf { it.apiKey.isNotBlank() },
+                AiService(CommonUrl.POLLINATIONS_AI_BASE, FREE_AI_MODEL, apiKey = ""),
+            )
+        }
+    }
+
+    /**
+     * The AI set in Settings; when it fails, each backup in turn (skipping the one that is the
+     * configured AI). When all fail, the first error is reported: it says what is wrong with the
+     * user's AI.
+     */
+    private suspend fun online(messages: List<ChatMessage>, temperature: Double, jsonReply: Boolean): String {
         val s = settings.settings.first()
-        val url = endpointUrl(s.aiBaseUrl, CommonUrl.CHAT_COMPLETIONS)
-            ?: throw AiException(uiText(R.string.error_invalid_url, s.aiBaseUrl))
-        val authHeader = s.aiApiKey.takeIf { it.isNotBlank() }?.let { "Bearer $it" }
+        val configured = AiService(s.aiBaseUrl, s.aiModel, s.aiApiKey)
+        val first = try {
+            return completeOnline(configured, messages, temperature, jsonReply)
+        } catch (e: AiException) {
+            e
+        }
+        for (backup in AiService.BACKUPS) {
+            if (backup.baseUrl == configured.baseUrl.trimEnd('/')) continue
+            try {
+                return completeOnline(backup, messages, temperature, jsonReply)
+            } catch (_: AiException) {
+                // next one
+            }
+        }
+        throw first
+    }
+
+    private suspend fun completeOnline(
+        service: AiService,
+        messages: List<ChatMessage>,
+        temperature: Double,
+        jsonReply: Boolean,
+    ): String {
+        val url = endpointUrl(service.baseUrl, CommonUrl.CHAT_COMPLETIONS)
+            ?: throw AiException(uiText(R.string.error_invalid_url, service.baseUrl))
+        val authHeader = service.apiKey.takeIf { it.isNotBlank() }?.let { "Bearer $it" }
         val request = ChatRequest(
-            model = s.aiModel,
+            model = service.model,
             messages = messages,
             temperature = temperature,
             responseFormat = if (jsonReply) ResponseFormat() else null,
@@ -294,9 +485,9 @@ class AiAssistant @Inject constructor(
         } catch (e: CancellationException) {
             throw e
         } catch (e: HttpException) {
-            // JSON mode: Groq (and others) answer 400 when the model's output is not valid JSON.
+            // JSON mode: Grow (and others) answer 400 when the model's output is not valid JSON.
             // Ask once more without it; the parsers still find the JSON object in plain text.
-            if (e.code() == 400 && jsonReply) return completeOnline(messages, temperature, jsonReply = false)
+            if (e.code() == 400 && jsonReply) return completeOnline(service, messages, temperature, jsonReply = false)
             throw AiException(e.toTranslationException().text, e)
         } catch (e: Exception) {
             throw AiException(e.toTranslationException().text, e)

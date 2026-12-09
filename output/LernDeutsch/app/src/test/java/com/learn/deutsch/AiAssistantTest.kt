@@ -24,6 +24,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import retrofit2.HttpException
 import retrofit2.Response
+import com.learn.deutsch.utils.CommonUrl
 
 class AiAssistantTest {
     /** Records the chat call and either answers with [reply] or throws [error]. */
@@ -100,7 +101,7 @@ class AiAssistantTest {
 
     @Test
     fun jsonModeFailureIsRetriedWithoutJsonMode() = runTest {
-        // Groq: HTTP 400 "json_validate_failed" when the model's JSON-mode output is invalid.
+        // Grow: HTTP 400 "json_validate_failed" when the model's JSON-mode output is invalid.
         val requests = mutableListOf<ChatRequest>()
         val api = object : LinguaApi {
             override suspend fun myMemory(q: String, langPair: String): MyMemoryResponse = error("unused")
@@ -116,6 +117,30 @@ class AiAssistantTest {
         val reply = assistant(api).converse(emptyList(), GERMAN, "Hi")
         assertEquals("Hallo!", reply.reply)
         assertEquals(2, requests.size)
+    }
+
+    @Test
+    fun failingConfiguredAiFallsBackToTheFreeAi() = runTest {
+        // Groq at its rate limit (HTTP 429), OpenRouter (when it has a key) access denied (403):
+        // the free Pollinations AI answers instead, last of the online ones.
+        val urls = mutableListOf<String>()
+        val api = object : LinguaApi {
+            override suspend fun myMemory(q: String, langPair: String): MyMemoryResponse = error("unused")
+            override suspend fun proxyTranslate(url: String, body: ProxyTranslateRequest): ProxyTranslateResponse = error("unused")
+            override suspend fun chat(url: String, authHeader: String?, body: ChatRequest): ChatResponse {
+                urls += url
+                if (url.startsWith(CommonUrl.GROQ_AI_BASE)) throw HttpException(Response.error<Any>(429, "{}".toResponseBody()))
+                if (url.startsWith(CommonUrl.OPENROUTER_AI_BASE)) throw HttpException(Response.error<Any>(403, "{}".toResponseBody()))
+                return ChatResponse(listOf(ChatChoice(ChatMessage("assistant", """{"reply":"Hallo!"}"""))))
+            }
+        }
+        val settings = SettingsRepository(FakeDataStore()).apply { setAiBaseUrl(CommonUrl.GROQ_AI_BASE) }
+        val reply = AiAssistant(api, settings, AppModule.json()).converse(emptyList(), GERMAN, "Hi")
+        assertEquals("Hallo!", reply.reply)
+        assertTrue(urls.first().startsWith(CommonUrl.GROQ_AI_BASE))
+        assertTrue(urls.last().startsWith(CommonUrl.POLLINATIONS_AI_BASE))
+        // OpenRouter, when it is in the chain (key in local.properties), comes between the two.
+        assertTrue(urls.drop(1).dropLast(1).all { it.startsWith(CommonUrl.OPENROUTER_AI_BASE) })
     }
 
     @Test

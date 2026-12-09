@@ -14,6 +14,7 @@ object CommonUrl {
     // AI tutor (OpenAI-compatible)
     const val POLLINATIONS_AI_BASE = "https://text.pollinations.ai/openai"
     const val GROQ_AI_BASE = "https://api.groq.com/openai/v1"
+    const val OPENROUTER_AI_BASE = "https://openrouter.ai/api/v1"
     const val CHAT_COMPLETIONS = "chat/completions"
 
     /** Wikipedia page summary (lead photo for AI Speech); the article title is appended. */
@@ -28,8 +29,14 @@ object CommonUrl {
      */
     const val OPEN_VERSE_IMAGES = "https://api.openverse.org/v1/images/"
 
-    /** Openverse music search (same service and limits): AI Speech background music. */
+    /** Open verse music search (same service and limits): AI Speech background music. */
     const val OPEN_VERSE_AUDIO = "https://api.openverse.org/v1/audio/"
+
+    /** YouTube Data API v3 (Videos tab): `search` and `videos` are appended. Needs youtube.apiKey. */
+    const val YOUTUBE_API = "https://www.googleapis.com/youtube/v3/"
+
+    /** Official YouTube IFrame player API, loaded into the Videos tab's WebView. */
+    const val YOUTUBE_IFRAME_API = "https://www.youtube.com/iframe_api"
 
     /** On-device model for offline Talk with AI. */
     const val OFFLINE_MODEL =

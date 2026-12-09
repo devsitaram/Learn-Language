@@ -1,0 +1,357 @@
+package com.learn.deutsch.presentation.video
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import com.learn.deutsch.BuildConfig
+import com.learn.deutsch.R
+import com.learn.deutsch.ai.AiAssistant
+import com.learn.deutsch.ai.VideoReview
+import com.learn.deutsch.core.AppException
+import com.learn.deutsch.core.Language
+import com.learn.deutsch.core.uiText
+import com.learn.deutsch.utils.CommonUrl
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import java.io.IOException
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/** A YouTube video as the Data API describes it. */
+data class YtVideo(
+    val id: String,
+    val title: String,
+    val channel: String,
+    val description: String,
+    val tags: List<String> = emptyList(),
+    val categoryId: String = "27",
+    /** e.g. "de" or "en-US"; null when the uploader didn't set it. */
+    val audioLanguage: String? = null,
+    val thumbnail: String = "",
+    val durationSec: Int = 600,
+    val captions: Boolean = false,
+    val embeddable: Boolean = true,
+    val ageRestricted: Boolean = false,
+)
+
+/** Videos found for a topic; [aiChecked] false when only the keyword checks could be run. */
+class Discovery(val videos: List<LearningVideo>, val aiChecked: Boolean)
+
+/**
+ * Finds language-learning videos in three steps, each stricter than the last:
+ * 1. YouTube search: always "learn <language> <level> <topic>", in the language's region,
+ *    safe search, embeddable videos only.
+ * 2. [learningCandidates]: keyword, category, audio language, duration and level checks.
+ * 3. The AI ([AiAssistant.videoReview]) judges each remaining video's relevance and level from
+ *    its title, channel, description and captions; only what it keeps is shown.
+ * Without an AI the keyword-checked videos are shown, marked as not AI-checked.
+ */
+@Singleton
+class VideoDiscovery @Inject constructor(
+    private val client: OkHttpClient,
+    private val json: Json,
+    private val assistant: AiAssistant,
+) {
+    val configured: Boolean get() = BuildConfig.YOUTUBE_API_KEY.isNotBlank()
+
+    // ponytail: in-memory per app run; a search costs 100 of the key's 10,000 daily quota units.
+    private val cache = mutableMapOf<String, Discovery>()
+
+    suspend fun find(language: Language, level: CefrLevel, topic: String): Discovery {
+        val key = "$language|$level|${topic.trim().lowercase()}"
+        cache[key]?.let { return it }
+        val candidates = withContext(Dispatchers.IO) {
+            learningCandidates(
+                details(searchIds(searchQuery(language, level, topic), language)),
+                language,
+                level
+            )
+        }.take(MAX_REVIEW)
+        if (candidates.isEmpty()) return Discovery(
+            emptyList(),
+            aiChecked = true
+        ).also { cache[key] = it }
+        val review = try {
+            assistant.videoReview(
+                language,
+                level.label,
+                topic,
+                candidates.joinToString("\n") { it.line() })
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+        return Discovery(reviewed(candidates, review, language, level, topic), review != null)
+            .also { if (review != null) cache[key] = it }
+    }
+
+    suspend fun thumbnail(url: String): Bitmap? =
+        if (url.isBlank()) null else withContext(Dispatchers.IO) {
+            runCatching {
+                client.newCall(Request.Builder().url(url).build()).execute().use { r ->
+                    if (r.isSuccessful) r.body.bytes()
+                        .let { BitmapFactory.decodeByteArray(it, 0, it.size) } else null
+                }
+            }.getOrNull()
+        }
+
+    private fun searchIds(query: String, language: Language): List<String> = get(
+        "search",
+        "part" to "id", "type" to "video", "maxResults" to "25", "q" to query,
+        "relevanceLanguage" to language.tag, "safeSearch" to "strict",
+        "videoEmbeddable" to "true", "videoSyndicated" to "true",
+    )["items"]?.jsonArray.orEmpty().mapNotNull { it.jsonObject["id"]?.jsonObject?.str("videoId") }
+
+    private fun details(ids: List<String>): List<YtVideo> = if (ids.isEmpty()) emptyList() else
+        get(
+            "videos",
+            "part" to "snippet,contentDetails,status",
+            "id" to ids.joinToString(",")
+        )["items"]
+            ?.jsonArray.orEmpty().mapNotNull { parseVideo(it.jsonObject) }
+
+    private fun get(path: String, vararg params: Pair<String, String>): JsonObject {
+        val url = "${CommonUrl.YOUTUBE_API}$path".toHttpUrl().newBuilder().apply {
+            params.forEach { (k, v) -> addQueryParameter(k, v) }
+            addQueryParameter("key", BuildConfig.YOUTUBE_API_KEY)
+        }.build()
+        val response = try {
+            client.newCall(Request.Builder().url(url).build()).execute()
+        } catch (e: IOException) {
+            throw AppException(uiText(R.string.error_network), e)
+        }
+        return response.use {
+            val body = it.body.string()
+            if (!it.isSuccessful) throw AppException(
+                when {
+                    "quotaExceeded" in body || "dailyLimitExceeded" in body -> uiText(R.string.video_error_quota)
+                    "API_KEY" in body || "keyInvalid" in body || "accessNotConfigured" in body -> uiText(
+                        R.string.video_error_key
+                    )
+
+                    else -> uiText(R.string.error_http, it.code)
+                }
+            )
+            json.parseToJsonElement(body).jsonObject
+        }
+    }
+
+    private companion object {
+        const val MAX_REVIEW = 15
+    }
+}
+
+private fun JsonObject.str(key: String): String? = this[key]?.jsonPrimitive?.content
+
+internal fun parseVideo(item: JsonObject): YtVideo? {
+    val id = item.str("id") ?: return null
+    val s = item["snippet"]?.jsonObject ?: return null
+    val details = item["contentDetails"]?.jsonObject
+    val status = item["status"]?.jsonObject
+    val thumbs = s["thumbnails"]?.jsonObject
+    return YtVideo(
+        id = id,
+        title = s.str("title").orEmpty(),
+        channel = s.str("channelTitle").orEmpty(),
+        description = s.str("description").orEmpty(),
+        tags = s["tags"]?.jsonArray?.map { it.jsonPrimitive.content }.orEmpty(),
+        categoryId = s.str("categoryId").orEmpty(),
+        audioLanguage = s.str("defaultAudioLanguage") ?: s.str("defaultLanguage"),
+        thumbnail = listOf(
+            "medium",
+            "high",
+            "default"
+        ).firstNotNullOfOrNull { thumbs?.get(it)?.jsonObject?.str("url") }.orEmpty(),
+        durationSec = isoSeconds(details?.str("duration")),
+        captions = details?.str("caption") == "true",
+        embeddable = status?.get("embeddable")?.jsonPrimitive?.booleanOrNull != false &&
+                status?.str("privacyStatus").let { it == null || it == "public" } &&
+                s.str("liveBroadcastContent").let { it == null || it == "none" },
+        ageRestricted = details?.get("contentRating")?.jsonObject?.str("ytRating") == "ytAgeRestricted",
+    )
+}
+
+/** "PT1H2M3S" → 3723; 0 for anything else (live streams are "P0D"). */
+internal fun isoSeconds(duration: String?): Int {
+    val m = Regex("""PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?""").matchEntire(duration ?: return 0)
+        ?: return 0
+    val (h, min, s) = m.destructured
+    return (h.toIntOrNull() ?: 0) * 3600 + (min.toIntOrNull() ?: 0) * 60 + (s.toIntOrNull() ?: 0)
+}
+
+/** Music, gaming, entertainment, comedy, film, sports, autos, pets and shows: never learning videos. */
+private val REJECTED_CATEGORIES =
+    setOf("1", "2", "10", "15", "17", "20", "23", "24") + (30..44).map { "$it" }
+
+/** News, education, science: native videos of these may suit C1, C2 and "More" learners. */
+private val FACTUAL_CATEGORIES = setOf("25", "27", "28", "29")
+
+private val NOT_LEARNING = listOf(
+    "music video",
+    "lyrics",
+    "gameplay",
+    "let's play",
+    "minecraft",
+    "fortnite",
+    "prank",
+    "trailer",
+    "#shorts",
+    "asmr",
+)
+
+private val LEARNING_WORDS = listOf(
+    "lern",
+    "learn",
+    "lesson",
+    "lektion",
+    "kurs",
+    "course",
+    "grammat",
+    "vocab",
+    "wortschatz",
+    "übung",
+    "practice",
+    "prüfung",
+    "exam",
+    "hören",
+    "listening",
+    "sprechen",
+    "speaking",
+    "aussprache",
+    "pronunciation",
+    "anfänger",
+    "beginner",
+    "einfach",
+    "easy",
+    "slow",
+    "langsam",
+    "podcast",
+    "nachrichten",
+    "news",
+    "dialog",
+    "conversation",
+    "gespräch",
+    "verb",
+    "artikel",
+    "daf",
+    "a1",
+    "a2",
+    "b1",
+    "b2",
+    "c1",
+    "c2",
+)
+
+private val LEVEL_TOKEN = Regex("""\b([abc][12])\b""")
+
+/** Words of the language a video must be about, and phrases of videos teaching the other language. */
+private fun Language.names(): List<String> =
+    if (this == Language.GERMAN) listOf("deutsch", "german") else listOf("english", "englisch")
+
+private fun Language.otherCourses(): List<String> = if (this == Language.GERMAN) {
+    listOf(
+        "learn english",
+        "englisch lernen",
+        "english lesson",
+        "english grammar",
+        "english vocabulary",
+        "english conversation"
+    )
+} else {
+    listOf(
+        "learn german",
+        "deutsch lernen",
+        "german lesson",
+        "german grammar",
+        "german vocabulary",
+        "deutschkurs",
+        "easy german"
+    )
+}
+
+/**
+ * The keyword checks: embeddable, not age-restricted, 1 minute to 3 hours, not a rejected
+ * category, spoken in the language (or English, for lessons explained in English), never a course
+ * of the other language, never music/games/pranks, about learning the language (or, from C1, a
+ * factual native video), and not labeled only with levels far from [level].
+ */
+internal fun learningCandidates(
+    videos: List<YtVideo>,
+    language: Language,
+    level: CefrLevel
+): List<YtVideo> = videos.filter { v ->
+    val text = listOf(
+        v.title,
+        v.description.take(600),
+        v.channel,
+        v.tags.joinToString(" ")
+    ).joinToString(" ").lowercase()
+    val audio = v.audioLanguage?.lowercase()
+    val audioOk = audio == null || audio.startsWith(language.tag) || audio.startsWith("en")
+    val advanced = level >= CefrLevel.C1
+    val learning = language.names().any { it in text } && LEARNING_WORDS.any { it in text }
+    val nativeFactual =
+        advanced && audio?.startsWith(language.tag) == true && v.categoryId in FACTUAL_CATEGORIES
+    val levels =
+        LEVEL_TOKEN.findAll(v.title.lowercase()).mapNotNull { CefrLevel.parse(it.value) }.toList()
+    v.embeddable && !v.ageRestricted && v.durationSec in 60..3 * 3600 &&
+            v.categoryId !in REJECTED_CATEGORIES && audioOk &&
+            language.otherCourses().none { it in text } && NOT_LEARNING.none { it in text } &&
+            (learning || nativeFactual) &&
+            (levels.isEmpty() || levels.any { level.accepts(it) })
+}
+
+/**
+ * The AI's choice: only kept videos at about [level], exact level first, otherwise in the AI's
+ * order. Without a [review] (no AI available) all keyword-checked [candidates], not AI-checked.
+ */
+internal fun reviewed(
+    candidates: List<YtVideo>,
+    review: VideoReview?,
+    language: Language,
+    level: CefrLevel,
+    topic: String,
+): List<LearningVideo> {
+    if (review == null) return candidates.map { it.toLearning(language, null, topic, "") }
+    val byId = candidates.associateBy { it.id }
+    return review.videos.filter { it.keep }.mapNotNull { verdict ->
+        val video = byId[verdict.id] ?: return@mapNotNull null
+        val videoLevel = CefrLevel.parse(verdict.level)
+        if (!level.accepts(videoLevel)) null else video.toLearning(
+            language,
+            videoLevel,
+            verdict.topic.ifBlank { topic },
+            verdict.why
+        )
+    }.distinctBy { it.id }.sortedBy { if (it.level == level) 0 else 1 }
+}
+
+private fun YtVideo.toLearning(language: Language, level: CefrLevel?, topic: String, why: String) =
+    LearningVideo(
+        id = id,
+        title = title,
+        channel = channel,
+        description = description,
+        thumbnail = thumbnail,
+        durationSec = durationSec,
+        language = language,
+        level = level,
+        topic = topic,
+        why = why,
+        captions = captions,
+    )
+
+/** One line per video for the AI. */
+private fun YtVideo.line(): String =
+    "$id | $title | $channel | ${durationSec / 60} min | captions: ${if (captions) "yes" else "no"} | " +
+            description.take(200).replace('\n', ' ')
