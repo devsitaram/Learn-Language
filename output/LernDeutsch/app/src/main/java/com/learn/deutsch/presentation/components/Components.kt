@@ -201,6 +201,12 @@ fun UiText?.settingsTarget(): SettingsTarget? = when ((this as? UiText.Res)?.id)
 val LocalOpenSettings = staticCompositionLocalOf<(SettingsTarget) -> Unit> { {} }
 
 /**
+ * True while a screen needs the whole window (the video player): the app's bottom bar and the
+ * Assistant tab row hide. One state for the whole app, set by that screen.
+ */
+val LocalFullScreenContent = staticCompositionLocalOf { mutableStateOf(false) }
+
+/**
  * "Download offline AI" / "Fix it" button under an error that Settings can fix (see
  * [settingsTarget]), wherever the error appears (banner or chat bubble).
  */

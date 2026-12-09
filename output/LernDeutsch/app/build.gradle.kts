@@ -43,12 +43,12 @@ android {
         // anything in BuildConfig can be read back out of the APK, so release builds never get it.
         debug {
             buildConfigField("String", "GROQ_API_KEY", "\"${localProps.getProperty("groq.apiKey", "")}\"")
+            // Each key from local.properties, else from ~/.gradle/gradle.properties or -P<name>=…
+            val secret = { name: String -> localProps.getProperty(name) ?: providers.gradleProperty(name).orNull.orEmpty() }
             // openrouter.apiKey: the second AI, used when the first fails (debug builds only, as above).
-            buildConfigField("String", "OPENROUTER_API_KEY", "\"${localProps.getProperty("openrouter.apiKey", "")}\"")
-            // YouTube.apiKey: YouTube Data API v3 search for the Videos tab (debug builds only, as above).
-            // (or -YouTube.apiKey=… on the command line)
-            val youtubeKey = localProps.getProperty("youtube.apiKey") ?: providers.gradleProperty("youtube.apiKey").orNull.orEmpty()
-            buildConfigField("String", "YOUTUBE_API_KEY", "\"$youtubeKey\"")
+            buildConfigField("String", "OPENROUTER_API_KEY", "\"${secret("openrouter.apiKey")}\"")
+            // youtube.apiKey: YouTube Data API v3 search for the Videos tab (debug builds only, as above).
+            buildConfigField("String", "YOUTUBE_API_KEY", "\"${secret("youtube.apiKey")}\"")
             testProguardFiles("test-proguard-rules.pro")
             optimization {
                 enable = true

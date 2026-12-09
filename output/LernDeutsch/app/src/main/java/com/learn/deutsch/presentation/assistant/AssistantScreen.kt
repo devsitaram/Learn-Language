@@ -32,8 +32,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -41,12 +43,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.material3.PrimaryTabRow
-import androidx.compose.material3.Tab
-import com.learn.deutsch.presentation.conversation.AiSpeechRoute
-import com.learn.deutsch.presentation.conversation.StoryViewModel
-import com.learn.deutsch.presentation.automate.AutomateRoute
-import com.learn.deutsch.presentation.automate.AutomateViewModel
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -54,32 +50,43 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.learn.deutsch.R
-import com.learn.deutsch.presentation.components.SlidingScreens
-import com.learn.deutsch.presentation.video.VideoRoute
-import com.learn.deutsch.presentation.video.VideoViewModel
 import com.learn.deutsch.ai.AiAnswer
 import com.learn.deutsch.ai.WordMeaning
 import com.learn.deutsch.core.Language
 import com.learn.deutsch.core.Suggestions
-import com.learn.deutsch.presentation.components.LocalLanguages
 import com.learn.deutsch.core.UiText
+import com.learn.deutsch.presentation.automate.AutomateRoute
+import com.learn.deutsch.presentation.automate.AutomateViewModel
+import com.learn.deutsch.presentation.components.AppTextField
 import com.learn.deutsch.presentation.components.LanguagePicker
+import com.learn.deutsch.presentation.components.LocalLanguages
 import com.learn.deutsch.presentation.components.MessageBanner
 import com.learn.deutsch.presentation.components.MicLanguageChip
-import com.learn.deutsch.presentation.components.rememberMicPermissionGate
-import com.learn.deutsch.presentation.components.AppTextField
+import com.learn.deutsch.presentation.components.SlidingScreens
+import com.learn.deutsch.presentation.components.LocalFullScreenContent
 import com.learn.deutsch.presentation.components.SpeakIcon
-import com.learn.deutsch.presentation.components.spokenText
-import androidx.compose.ui.text.buildAnnotatedString
 import com.learn.deutsch.presentation.components.clearTextIcon
+import com.learn.deutsch.presentation.components.rememberMicPermissionGate
+import com.learn.deutsch.presentation.components.spokenText
+import com.learn.deutsch.presentation.conversation.AiSpeechRoute
+import com.learn.deutsch.presentation.conversation.StoryViewModel
+import com.learn.deutsch.presentation.video.VideoRoute
+import com.learn.deutsch.presentation.video.VideoViewModel
 import com.learn.deutsch.ui.theme.LernDeutschTheme
 
-/** "AI Assistant" tab: Automate, Assistant, AI Speech and Videos sub-tabs under one title. */
+private val assistantTabs = listOf(
+    R.string.automate_tab,
+    R.string.tab_assistant,
+    R.string.conversation_tab_story,
+    R.string.video_tab
+)
+
 @Composable
 fun AssistantTabsRoute(
     vm: AssistantViewModel,
@@ -89,15 +96,17 @@ fun AssistantTabsRoute(
     onSaveWord: (String, Language, String) -> Unit,
 ) {
     var page by rememberSaveable { mutableIntStateOf(0) }
+    // The video player uses the whole screen: no title and sub-tabs then.
+    val fullScreen by LocalFullScreenContent.current
     Column(Modifier.fillMaxSize()) {
-        Text(
+        if (!fullScreen) Text(
             stringResource(R.string.assistant_title),
             Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 8.dp),
             style = MaterialTheme.typography.bodyLarge,
             fontWeight = FontWeight.SemiBold,
         )
-        PrimaryTabRow(selectedTabIndex = page) {
-            listOf(R.string.automate_tab, R.string.tab_assistant, R.string.conversation_tab_story, R.string.video_tab).forEachIndexed { i, label ->
+        if (!fullScreen) PrimaryTabRow(selectedTabIndex = page) {
+            assistantTabs.forEachIndexed { i, label ->
                 Tab(
                     selected = page == i,
                     onClick = {
@@ -126,7 +135,10 @@ fun AssistantTabsRoute(
 }
 
 @Composable
-fun AssistantRoute(vm: AssistantViewModel, onSaveWord: (String, Language, String) -> Unit = { _, _, _ -> }) {
+fun AssistantRoute(
+    vm: AssistantViewModel,
+    onSaveWord: (String, Language, String) -> Unit = { _, _, _ -> }
+) {
     val state by vm.state.collectAsStateWithLifecycle()
     val tts by vm.ttsState.collectAsStateWithLifecycle()
     val speech by vm.speechState.collectAsStateWithLifecycle()
@@ -210,12 +222,21 @@ fun AssistantScreen(
                             stringResource(R.string.cd_stop_listening),
                             tint = MaterialTheme.colorScheme.error,
                         )
-                        else Icon(Icons.Default.Mic, stringResource(R.string.cd_mic, stringResource(state.micLanguage.nameRes)))
+                        else Icon(
+                            Icons.Default.Mic,
+                            stringResource(
+                                R.string.cd_mic,
+                                stringResource(state.micLanguage.nameRes)
+                            )
+                        )
                     }
                 },
                 trailingIcon = clearTextIcon(state.question) { onQuestion("") },
             )
-            if (listening) Text(stringResource(R.string.status_listening), color = MaterialTheme.colorScheme.error)
+            if (listening) Text(
+                stringResource(R.string.status_listening),
+                color = MaterialTheme.colorScheme.error
+            )
             // Own column without the screen's 12 dp spacing: the chips' 48 dp touch targets
             // already keep them apart.
             if (state.question.isBlank()) Column {
@@ -223,7 +244,10 @@ fun AssistantScreen(
                     SuggestionChip(onClick = { onQuestion(q) }, label = { Text(q) })
                 }
             }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 MicLanguageChip(selected = state.micLanguage, onSelect = onMicLanguage)
                 if (state.loading) {
                     OutlinedButton(
@@ -253,7 +277,12 @@ fun AssistantScreen(
 }
 
 @Composable
-private fun AnswerCard(a: AiAnswer, language: Language, onSpeak: () -> Unit, onSave: (String, String) -> Unit) {
+private fun AnswerCard(
+    a: AiAnswer,
+    language: Language,
+    onSpeak: () -> Unit,
+    onSave: (String, String) -> Unit
+) {
     Card(
         Modifier
             .fillMaxWidth()
@@ -271,7 +300,10 @@ private fun AnswerCard(a: AiAnswer, language: Language, onSpeak: () -> Unit, onS
                 IconButton(onClick = onSpeak) {
                     SpeakIcon(AssistantViewModel.SPEAK_ID, stringResource(R.string.action_listen))
                 }
-                IconButton(onClick = { onSave(a.translation, a.original) }, enabled = a.translation.isNotBlank()) {
+                IconButton(
+                    onClick = { onSave(a.translation, a.original) },
+                    enabled = a.translation.isNotBlank()
+                ) {
                     Icon(Icons.Default.BookmarkAdd, stringResource(R.string.vocab_save))
                 }
             }
@@ -293,8 +325,15 @@ private fun AnswerCard(a: AiAnswer, language: Language, onSpeak: () -> Unit, onS
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.weight(1f),
                         )
-                        IconButton(onClick = { onSave(w.word, w.meaning) }, modifier = Modifier.size(36.dp)) {
-                            Icon(Icons.Default.BookmarkAdd, stringResource(R.string.vocab_save), Modifier.size(20.dp))
+                        IconButton(
+                            onClick = { onSave(w.word, w.meaning) },
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.BookmarkAdd,
+                                stringResource(R.string.vocab_save),
+                                Modifier.size(20.dp)
+                            )
                         }
                     }
                 }
@@ -303,7 +342,8 @@ private fun AnswerCard(a: AiAnswer, language: Language, onSpeak: () -> Unit, onS
             Section(R.string.assistant_informal, a.informal)
             Section(
                 title = R.string.assistant_examples,
-                body = a.examples.map { stringResource(R.string.assistant_bullet, it) }.joinToString("\n")
+                body = a.examples.map { stringResource(R.string.assistant_bullet, it) }
+                    .joinToString("\n")
             )
         }
     }

@@ -78,6 +78,7 @@ import com.learn.deutsch.presentation.components.LocalLanguages
 import com.learn.deutsch.presentation.components.AppSnackbarMessage
 import com.learn.deutsch.presentation.components.AppSnackbarShower
 import com.learn.deutsch.presentation.components.LocalAppSnackbar
+import com.learn.deutsch.presentation.components.LocalFullScreenContent
 import com.learn.deutsch.presentation.components.LocalOpenSettings
 import com.learn.deutsch.presentation.components.SettingsTarget
 import com.learn.deutsch.presentation.components.SlidingScreens
@@ -146,7 +147,8 @@ class MainActivity : ComponentActivity() {
             // Settings → Nepali: every language picker and list shows Nepali only when it is on.
             val nepali by nepaliFlow.collectAsStateWithLifecycle(initialValue = false)
             val dark = when (themeMode) {
-                ThemeMode.SYSTEM, ThemeMode.LIGHT -> isSystemInDarkTheme()
+                ThemeMode.SYSTEM -> isSystemInDarkTheme()
+                ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true
             }
             // Icon colors of the system bars, re-applied whenever the app's theme changes.
@@ -259,7 +261,9 @@ private fun AppScaffold(
     val defaultLayoutType = NavigationSuiteScaffoldDefaults.calculateFromAdaptiveInfo(adaptiveInfo)
     // On phones (NavigationBar), hide the bottom bar when keyboard is open to give max typing space
     // and eliminate the large gap. On tablets/desktops (NavigationRail), keep the rail visible.
-    val layoutType = if (isImeVisible && defaultLayoutType == NavigationSuiteType.NavigationBar) {
+    // A screen that needs the whole window (the video player) hides the navigation too.
+    val fullScreen by LocalFullScreenContent.current
+    val layoutType = if (fullScreen || (isImeVisible && defaultLayoutType == NavigationSuiteType.NavigationBar)) {
         NavigationSuiteType.None
     } else {
         defaultLayoutType

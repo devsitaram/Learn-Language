@@ -10,7 +10,7 @@
     <!-- Navigation -->
     <string name="tab_translate">Übersetzen</string>
     <string name="tab_conversation">Gespräch</string>
-    <string name="tab_assistant">KI-Assistent</string>
+    <string name="tab_assistant">Assistent</string>
     <string name="tab_words">Wörter</string>
     <string name="tab_settings">Einstellungen</string>
     <string name="status_offline">Offline</string>
@@ -144,7 +144,7 @@
     <string name="game_play_again">Nochmal spielen</string>
 
     <!-- AI Stories -->
-    <string name="conversation_tab_story">KI-Vortrag</string>
+    <string name="conversation_tab_story">Vortrag</string>
     <string name="story_intro">Tippe oder sag ein beliebiges Thema. Nach 2 Sekunden Pause erklärt die KI die echten Fakten wie eine kurze Dokumentation und liest sie vor.</string>
     <string name="speech_language">Sprache des Vortrags</string>
     <string name="speech">Thema</string>
@@ -466,8 +466,33 @@
     <!-- Videos tab -->
     <string name="video_tab">Videos</string>
     <string name="video_title">Lernen mit Videos</string>
-    <string name="video_level_more">Mehr</string>
-    <string name="video_search_hint">Thema suchen, z. B. Perfekt</string>
+    <string name="video_level_more">Allgemein</string>
+    <string name="video_level_a1">Anfänger</string>
+    <string name="video_level_a2">Grundstufe</string>
+    <string name="video_level_b1">Mittelstufe</string>
+    <string name="video_level_b2">Obere Mittelstufe</string>
+    <string name="video_level_c1">Fortgeschritten</string>
+    <string name="video_level_c2">Sehr fortgeschritten</string>
+    <string name="double_text">%1$s lernen · jederzeit · %2$s</string>
+    <string name="video_search_hint">Was möchtest du lernen?</string>
+    <string name="video_settings">Video-Einstellungen</string>
+    <string name="video_settings_language">Sprache</string>
+    <string name="video_settings_level">Niveau</string>
+    <string name="video_settings_speed">Wiedergabegeschwindigkeit</string>
+    <string name="video_done">Fertig</string>
+    <string name="video_recommended">Empfohlen für dich</string>
+    <string name="video_recommended_badge">Empfohlen</string>
+    <string name="video_more">Weitere Videos</string>
+    <string name="video_play_now">Jetzt abspielen</string>
+    <string name="video_minutes">%1$d Min.</string>
+    <string name="video_close">Player schließen</string>
+    <string name="video_more_options">Weitere Optionen</string>
+    <string name="video_translate">Übersetzen</string>
+    <string name="video_tools">Lernwerkzeuge</string>
+    <string name="video_explain">KI-Erklärung</string>
+    <string name="video_next_title">Nächstes Video</string>
+    <string name="video_autoplay">Autoplay</string>
+    <string name="video_next_topic">Nach diesem Video werden Videos zum nächsten Thema gesucht.</string>
     <string name="video_not_configured_title">Die Videosuche ist nicht eingerichtet</string>
     <string name="video_not_configured">Trage einen YouTube-Data-API-v3-Schlüssel in local.properties als youtube.apiKey=… ein und baue neu (Debug-Builds). Release-Builds brauchen einen eigenen Server, der YouTube durchsucht, damit kein Schlüssel in der App steckt.</string>
     <string name="video_error_quota">Das YouTube-Suchlimit für heute ist erreicht. Versuche es morgen wieder.</string>
@@ -492,7 +517,7 @@
     <string name="video_captions_off">Untertitel aus</string>
     <string name="video_captions_original">Originalsprache</string>
     <string name="video_captions_english">Englisch (falls vorhanden)</string>
-    <string name="video_loop">Schleife</string>
+    <string name="video_loop">Teil wiederholen</string>
     <string name="video_loop_a">A–…</string>
     <string name="video_loop_ab">A–B</string>
     <string name="video_autonext">Nächstes Video automatisch abspielen</string>
@@ -504,10 +529,10 @@
     <string name="video_words_hint">Wichtige Wörter, von der KI aus Titel und Beschreibung des Videos gewählt.</string>
     <string name="video_listen">Anhören</string>
     <string name="video_save_word">Wort speichern</string>
-    <string name="video_list_found">Gefunden</string>
-    <string name="video_list_recent">Zuletzt</string>
+    <string name="video_list_found">Videos</string>
+    <string name="video_list_recent">Verlauf</string>
     <string name="video_list_favorites">Favoriten</string>
-    <string name="video_list_later">Später</string>
+    <string name="video_list_later">Gespeichert</string>
     <string name="video_list_empty">Noch nichts hier.</string>
     <string name="video_stats">%1$d Videos angesehen · %2$s Lernzeit · %3$d abgeschlossen</string>
     <string name="video_recent_topics">Gelernt:</string>

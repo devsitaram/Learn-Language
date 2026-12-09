@@ -42,6 +42,8 @@ data class VideoUiState(
     val nothingFound: Boolean = false,
     val list: VideoList = VideoList.FOUND,
     val current: LearningVideo? = null,
+    /** The player screen is open (else the list of videos). */
+    val watching: Boolean = false,
     /** Whether [current] should play at once (it starts at its saved position). */
     val autoplay: Boolean = false,
     val ended: Boolean = false,
@@ -57,6 +59,13 @@ data class VideoUiState(
             VideoList.LATER -> library.later.mapNotNull(library.videos::get)
         }
     val suggestions: List<String> get() = curriculum(library.language, library.level).take(5)
+
+    /** The video after [current] in the list it is in (the found videos when in none). */
+    val next: LearningVideo?
+        get() {
+            val list = shown.takeIf { l -> l.any { it.id == current?.id } } ?: found
+            return list.getOrNull(list.indexOfFirst { it.id == current?.id } + 1)
+        }
 }
 
 /**
@@ -86,15 +95,16 @@ class VideoViewModel @Inject constructor(
         }
     }
 
-    fun setLanguage(language: Language) = changeSelection { it.copy(language = language) }
-    fun setLevel(level: CefrLevel) = changeSelection { it.copy(level = level) }
-
-    /** Another language or level: the shown videos no longer fit, so new ones are found. */
-    private fun changeSelection(change: (VideoLibrary) -> VideoLibrary) {
-        changeLibrary(change)
-        _state.update { it.copy(current = null, found = emptyList(), words = null, ended = false) }
+    /** Another language or level: the shown videos no longer fit, so new ones are found (one search). */
+    fun setSelection(language: Language, level: CefrLevel) {
+        val lib = _state.value.library
+        if (lib.language == language && lib.level == level) return
+        changeLibrary { it.copy(language = language, level = level) }
+        _state.update { it.copy(current = null, watching = false, found = emptyList(), words = null, ended = false) }
         refresh()
     }
+
+    fun closePlayer() = _state.update { it.copy(watching = false) }
     fun setAutoNext(on: Boolean) = changeLibrary { it.copy(autoNext = on) }
     fun setQuery(query: String) = _state.update { it.copy(query = query) }
     fun showList(list: VideoList) = _state.update { it.copy(list = list) }
@@ -158,6 +168,7 @@ class VideoViewModel @Inject constructor(
         _state.update {
             it.copy(
                 current = video,
+                watching = it.watching || play,
                 autoplay = play,
                 ended = false,
                 words = null,
@@ -182,8 +193,9 @@ class VideoViewModel @Inject constructor(
     }
 
     /** Called about once a second by the player: saves the position and counts learning time. */
-    fun onTick(positionSec: Int, durationSec: Int, playing: Boolean) {
-        val video = _state.value.current ?: return
+    fun onTick(videoId: String, positionSec: Int, durationSec: Int, playing: Boolean) {
+        // A tick from the previous video, just after a new one was picked: not this video's position.
+        val video = _state.value.current?.takeIf { it.id == videoId } ?: return
         changeLibrary { lib ->
             val old = lib.progress[video.id] ?: VideoProgress()
             val watched = if (playing) 1 else 0
