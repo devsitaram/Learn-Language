@@ -1,9 +1,9 @@
 package com.learn.deutsch
 
-import com.learn.deutsch.core.Language.ENGLISH
-import com.learn.deutsch.core.Language.GERMAN
-import com.learn.deutsch.core.Language.NEPALI
-import com.learn.deutsch.core.enabledLanguages
+import com.learn.deutsch.utils.core.Language.ENGLISH
+import com.learn.deutsch.utils.core.Language.GERMAN
+import com.learn.deutsch.utils.core.Language.NEPALI
+import com.learn.deutsch.utils.core.enabledLanguages
 import com.learn.deutsch.data.AppSettings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

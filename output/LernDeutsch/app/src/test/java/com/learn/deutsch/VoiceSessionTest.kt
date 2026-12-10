@@ -11,8 +11,8 @@ import com.learn.deutsch.network.LinguaApi
 import com.learn.deutsch.network.MyMemoryResponse
 import com.learn.deutsch.network.ProxyTranslateRequest
 import com.learn.deutsch.network.ProxyTranslateResponse
-import com.learn.deutsch.presentation.conversation.CoachViewModel
-import com.learn.deutsch.speech.SpeechState
+import com.learn.deutsch.features.conversation.CoachViewModel
+import com.learn.deutsch.utils.speech.SpeechState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher

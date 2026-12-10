@@ -2,7 +2,7 @@ package com.learn.deutsch
 
 import com.learn.deutsch.ai.VideoReview
 import com.learn.deutsch.ai.VideoVerdict
-import com.learn.deutsch.core.Language
+import com.learn.deutsch.utils.core.Language
 import com.learn.deutsch.presentation.video.CefrLevel
 import com.learn.deutsch.presentation.video.YtVideo
 import com.learn.deutsch.presentation.video.clock

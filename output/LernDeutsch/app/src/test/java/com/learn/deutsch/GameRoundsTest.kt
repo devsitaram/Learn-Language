@@ -1,10 +1,10 @@
 package com.learn.deutsch
 
-import com.learn.deutsch.presentation.quiz.GameType
-import com.learn.deutsch.presentation.quiz.Noun
-import com.learn.deutsch.presentation.quiz.Round
-import com.learn.deutsch.presentation.quiz.isSaidCorrectly
-import com.learn.deutsch.presentation.quiz.newRound
+import com.learn.deutsch.features.conversation.quiz.GameType
+import com.learn.deutsch.features.conversation.quiz.Noun
+import com.learn.deutsch.features.conversation.quiz.Round
+import com.learn.deutsch.features.conversation.quiz.isSaidCorrectly
+import com.learn.deutsch.features.conversation.quiz.newRound
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals

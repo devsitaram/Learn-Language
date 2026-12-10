@@ -3,7 +3,7 @@ package com.learn.deutsch
 import com.learn.deutsch.ai.AiAssistant
 import com.learn.deutsch.ai.parseStory
 import com.learn.deutsch.ai.partialJsonString
-import com.learn.deutsch.core.Language.GERMAN
+import com.learn.deutsch.utils.core.Language.GERMAN
 import com.learn.deutsch.data.DEFAULT_AI_BASE_URL
 import com.learn.deutsch.data.DEFAULT_AI_MODEL
 import com.learn.deutsch.data.SettingsRepository

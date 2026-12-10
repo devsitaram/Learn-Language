@@ -1,15 +1,15 @@
 package com.learn.deutsch
 
-import com.learn.deutsch.core.Language
-import com.learn.deutsch.core.Language.ENGLISH
-import com.learn.deutsch.core.Language.GERMAN
-import com.learn.deutsch.core.Language.NEPALI
+import com.learn.deutsch.utils.core.Language
+import com.learn.deutsch.utils.core.Language.ENGLISH
+import com.learn.deutsch.utils.core.Language.GERMAN
+import com.learn.deutsch.utils.core.Language.NEPALI
 import com.learn.deutsch.data.AppSettings
 import com.learn.deutsch.data.ProviderMode
 import com.learn.deutsch.data.SettingsRepository
 import com.learn.deutsch.presentation.translate.TranslateViewModel
 import com.learn.deutsch.presentation.translate.TranslateViewModel.Companion.DEBOUNCE
-import com.learn.deutsch.translation.TranslationRepository
+import com.learn.deutsch.features.translation.TranslationRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow

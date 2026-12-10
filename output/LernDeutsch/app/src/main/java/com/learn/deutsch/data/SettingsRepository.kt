@@ -129,6 +129,17 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         }
     }
 
+    suspend fun removeRecentTopic(topic: String) {
+        try {
+            store.edit { p ->
+                val old = p[Keys.RECENT_TOPICS]?.lines()?.filter { it.isNotBlank() }.orEmpty()
+                p[Keys.RECENT_TOPICS] = (old - topic).joinToString("\n")
+            }
+        } catch (_: IOException) {
+            // Not removed; the topic stays in the list.
+        }
+    }
+
     val settings: Flow<AppSettings> = store.data
         // ViewModels collect this in viewModelScope, where an uncaught exception would crash the
         // app. A disk read error therefore becomes "no saved settings" instead.

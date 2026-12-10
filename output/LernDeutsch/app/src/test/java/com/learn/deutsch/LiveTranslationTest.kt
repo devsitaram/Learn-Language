@@ -1,8 +1,8 @@
 package com.learn.deutsch
 
-import com.learn.deutsch.core.Language
+import com.learn.deutsch.utils.core.Language
 import com.learn.deutsch.network.LinguaApi
-import com.learn.deutsch.translation.MyMemoryProvider
+import com.learn.deutsch.features.translation.MyMemoryProvider
 import com.learn.deutsch.utils.CommonUrl
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json

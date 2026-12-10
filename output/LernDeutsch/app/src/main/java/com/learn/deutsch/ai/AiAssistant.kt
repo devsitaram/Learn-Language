@@ -1,10 +1,10 @@
 package com.learn.deutsch.ai
 
 import com.learn.deutsch.R
-import com.learn.deutsch.core.AppException
-import com.learn.deutsch.core.Language
-import com.learn.deutsch.core.UiText
-import com.learn.deutsch.core.uiText
+import com.learn.deutsch.utils.core.AppException
+import com.learn.deutsch.utils.core.Language
+import com.learn.deutsch.utils.core.UiText
+import com.learn.deutsch.utils.core.uiText
 import com.learn.deutsch.data.FREE_AI_MODEL
 import com.learn.deutsch.data.OPENROUTER_AI_API_KEY
 import com.learn.deutsch.data.OPENROUTER_AI_MODEL
@@ -15,7 +15,7 @@ import com.learn.deutsch.network.LinguaApi
 import com.learn.deutsch.network.ResponseFormat
 import com.learn.deutsch.network.endpointUrl
 import com.learn.deutsch.utils.CommonUrl
-import com.learn.deutsch.translation.toTranslationException
+import com.learn.deutsch.features.translation.toTranslationException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.Serializable

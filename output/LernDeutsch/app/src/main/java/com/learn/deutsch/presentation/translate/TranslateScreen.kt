@@ -46,17 +46,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.learn.deutsch.R
-import com.learn.deutsch.presentation.components.LocalLanguages
-import com.learn.deutsch.core.Language
-import com.learn.deutsch.core.LanguageDetector
-import com.learn.deutsch.core.UiText
-import com.learn.deutsch.presentation.components.MessageBanner
-import com.learn.deutsch.presentation.components.clearTextIcon
-import com.learn.deutsch.presentation.components.label
-import com.learn.deutsch.presentation.components.rememberCopyToClipboard
-import com.learn.deutsch.presentation.components.rememberMicPermissionGate
-import com.learn.deutsch.presentation.components.SpeakIcon
-import com.learn.deutsch.presentation.components.spokenWordTransformation
+import com.learn.deutsch.utils.components.LocalLanguages
+import com.learn.deutsch.utils.core.Language
+import com.learn.deutsch.utils.core.LanguageDetector
+import com.learn.deutsch.utils.core.UiText
+import com.learn.deutsch.utils.components.MessageBanner
+import com.learn.deutsch.utils.components.clearTextIcon
+import com.learn.deutsch.utils.components.label
+import com.learn.deutsch.utils.components.rememberCopyToClipboard
+import com.learn.deutsch.utils.components.rememberMicPermissionGate
+import com.learn.deutsch.utils.components.SpeakIcon
+import com.learn.deutsch.utils.components.spokenWordTransformation
 import com.learn.deutsch.ui.theme.LernDeutschTheme
 
 @Composable

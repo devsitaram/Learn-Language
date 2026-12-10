@@ -35,9 +35,6 @@ object CommonUrl {
     /** YouTube Data API v3 (Videos tab): `search` and `videos` are appended. Needs youtube.apiKey. */
     const val YOUTUBE_API = "https://www.googleapis.com/youtube/v3/"
 
-    /** Official YouTube IFrame player API, loaded into the Videos tab's WebView. */
-    const val YOUTUBE_IFRAME_API = "https://www.youtube.com/iframe_api"
-
     /** On-device model for offline Talk with AI. */
     const val OFFLINE_MODEL =
         "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm"

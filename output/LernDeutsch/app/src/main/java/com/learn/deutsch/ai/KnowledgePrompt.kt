@@ -1,6 +1,6 @@
 package com.learn.deutsch.ai
 
-import com.learn.deutsch.core.Language
+import com.learn.deutsch.utils.core.Language
 
 /**
  * AI Speech instructions: the LinguaAI knowledge-assistant prompt, followed by the screen's output

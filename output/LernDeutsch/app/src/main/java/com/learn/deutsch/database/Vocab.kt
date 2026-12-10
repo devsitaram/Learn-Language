@@ -10,7 +10,7 @@ import androidx.room.Query
 import androidx.room.Update
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
-import com.learn.deutsch.core.Language
+import com.learn.deutsch.utils.core.Language
 import kotlinx.coroutines.flow.Flow
 import kotlin.time.Duration.Companion.days
 

@@ -33,6 +33,8 @@ android {
         // the connected device's type in it, and Play sends each phone only its own from the
         // app bundle. Only a command-line/universal APK carries both (~87 MB release).
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
+        // The app UI is only in English and German (AppLocale.options); drop libraries' other translations.
+        androidResources { localeFilters += listOf("en", "de") }
         buildConfigField("String", "GROQ_API_KEY", "\"\"")
         buildConfigField("String", "OPENROUTER_API_KEY", "\"\"")
         buildConfigField("String", "YOUTUBE_API_KEY", "\"\"")
@@ -97,6 +99,8 @@ dependencies {
 
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
+    // ponytail: Hilt 2.61 bundles a kotlin-metadata-jvm that can't read Kotlin 2.5 classes; drop once Hilt catches up.
+    ksp("org.jetbrains.kotlin:kotlin-metadata-jvm:${libs.versions.kotlin.get()}")
     implementation(libs.hilt.viewmodel.compose)
 
     implementation(libs.room.runtime)
@@ -111,6 +115,7 @@ dependencies {
     implementation(libs.mlkit.translate)
     implementation(libs.coroutines.play.services)
     implementation(libs.litertlm)
+    implementation(libs.youtube.player)
 
     testImplementation(libs.junit)
     testImplementation(libs.coroutines.test)

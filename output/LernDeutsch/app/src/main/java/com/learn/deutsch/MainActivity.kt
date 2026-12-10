@@ -71,40 +71,46 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.learn.deutsch.core.AppLocale
+import com.learn.deutsch.utils.core.AppLocale
 import com.learn.deutsch.data.SettingsRepository
-import com.learn.deutsch.core.enabledLanguages
-import com.learn.deutsch.presentation.components.LocalLanguages
-import com.learn.deutsch.presentation.components.AppSnackbarMessage
-import com.learn.deutsch.presentation.components.AppSnackbarShower
-import com.learn.deutsch.presentation.components.LocalAppSnackbar
-import com.learn.deutsch.presentation.components.LocalFullScreenContent
-import com.learn.deutsch.presentation.components.LocalOpenSettings
-import com.learn.deutsch.presentation.components.SettingsTarget
-import com.learn.deutsch.presentation.components.SlidingScreens
-import com.learn.deutsch.presentation.components.LocalPlayback
-import com.learn.deutsch.presentation.components.LocalSpokenWord
-import com.learn.deutsch.presentation.components.Playback
-import com.learn.deutsch.presentation.components.SnackbarTone
-import com.learn.deutsch.presentation.components.rememberSnackbarDispatcher
-import com.learn.deutsch.speech.SpeechInput
-import com.learn.deutsch.presentation.components.SpokenWord
-import com.learn.deutsch.tts.Speaker
+import com.learn.deutsch.utils.core.enabledLanguages
+import com.learn.deutsch.utils.components.LocalLanguages
+import com.learn.deutsch.utils.components.AppSnackbarMessage
+import com.learn.deutsch.utils.components.AppSnackbarShower
+import com.learn.deutsch.utils.components.LocalAppSnackbar
+import com.learn.deutsch.utils.components.LocalFullScreenContent
+import com.learn.deutsch.utils.components.LocalOpenSettings
+import com.learn.deutsch.utils.components.SettingsTarget
+import com.learn.deutsch.utils.components.SlidingScreens
+import com.learn.deutsch.utils.components.LocalPlayback
+import com.learn.deutsch.utils.components.LocalSpokenWord
+import com.learn.deutsch.utils.components.Playback
+import com.learn.deutsch.utils.components.SnackbarTone
+import com.learn.deutsch.utils.components.rememberSnackbarDispatcher
+import com.learn.deutsch.utils.speech.SpeechInput
+import com.learn.deutsch.utils.components.SpokenWord
+import com.learn.deutsch.utils.tts.Speaker
 import com.learn.deutsch.data.ThemeMode
-import com.learn.deutsch.presentation.assistant.AssistantTabsRoute
-import com.learn.deutsch.presentation.conversation.ConversationRoute
-import com.learn.deutsch.presentation.vocabulary.VocabularyViewModel
-import com.learn.deutsch.presentation.vocabulary.WordsRoute
-import com.learn.deutsch.core.Language
-import com.learn.deutsch.presentation.settings.SettingsRoute
-import com.learn.deutsch.presentation.settings.SettingsViewModel
+import com.learn.deutsch.features.assistant.AssistantTabsRoute
+import com.learn.deutsch.features.conversation.ConversationRoute
+import com.learn.deutsch.features.words.vocabulary.VocabularyViewModel
+import com.learn.deutsch.utils.core.Language
+import com.learn.deutsch.features.settings.SettingsRoute
+import com.learn.deutsch.features.settings.SettingsViewModel
+import com.learn.deutsch.features.words.WordsRoute
 import com.learn.deutsch.presentation.translate.TranslateRoute
 import com.learn.deutsch.presentation.translate.TranslateViewModel
 import com.learn.deutsch.ui.theme.CaptionText
 import com.learn.deutsch.ui.theme.LernDeutschTheme
 import com.learn.deutsch.ui.theme.SmallText
+import androidx.lifecycle.lifecycleScope
+import com.learn.deutsch.ai.LocalAi
+import com.learn.deutsch.data.AppStorage
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 /**
@@ -118,6 +124,9 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var settings: SettingsRepository
     @Inject lateinit var speaker: Speaker
     @Inject lateinit var speechInput: SpeechInput
+    @Inject lateinit var localAi: LocalAi
+    @Inject lateinit var storage: AppStorage
+    private var cleaned = false
 
     /** Reading is paused (its ▶ button continues it) and the microphone is stopped. */
     private fun pauseVoice() {
@@ -129,7 +138,23 @@ class MainActivity : ComponentActivity() {
     // the activity, but only to recreate it at once, so it keeps reading.
     override fun onStop() {
         super.onStop()
-        if (!isChangingConfigurations) pauseVoice()
+        if (!isChangingConfigurations) {
+            pauseVoice()
+            localAi.onBackground()
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        lifecycleScope.launch {
+            // Once per start: too much data or a nearly full phone → delete the cache and old
+            // history (AppStorage) before the offline AI writes its speed-up files there again.
+            if (!cleaned) {
+                cleaned = true
+                withContext(Dispatchers.IO) { storage.autoClean() }
+            }
+            localAi.onForeground()
+        }
     }
 
     // Settings → App language: every screen's text comes from this localized context.
@@ -216,7 +241,7 @@ fun LinguaAiApp(onLeaveTab: () -> Unit = {}) {
         // When IME is not visible, consume navigationBars so the primary strip below handles it.
         // When IME is visible, don't consume so IME insets are cleanly aligned to the keyboard.
         Box(
-            Modifier
+            modifier = Modifier
                 .weight(1f)
                 .consumeWindowInsets(if (!isImeVisible) WindowInsets.navigationBars else WindowInsets(0, 0, 0, 0))
         ) {
@@ -331,7 +356,7 @@ private fun AppSnackbarHost(hostState: SnackbarHostState, modifier: Modifier = M
     val colors = MaterialTheme.colorScheme
     SnackbarHost(hostState = hostState, modifier = modifier) { data ->
         val tone = (data.visuals as? AppSnackbarVisuals)?.tone ?: SnackbarTone.INFO
-        val (container, content, actionColor) = when (tone) {
+        val [container, content, actionColor] = when (tone) {
             SnackbarTone.ERROR -> Triple(colors.errorContainer, colors.onErrorContainer, colors.error)
             SnackbarTone.SUCCESS -> Triple(colors.primaryContainer, colors.onPrimaryContainer, colors.primary)
             SnackbarTone.INFO -> Triple(colors.inverseSurface, colors.inverseOnSurface, colors.inversePrimary)

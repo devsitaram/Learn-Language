@@ -81,14 +81,14 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.learn.deutsch.R
 import com.learn.deutsch.ai.VocabCard
-import com.learn.deutsch.core.Language
-import com.learn.deutsch.core.asString
-import com.learn.deutsch.presentation.components.DropdownButton
-import com.learn.deutsch.presentation.components.LanguagePicker
-import com.learn.deutsch.presentation.components.TypingDots
-import com.learn.deutsch.presentation.components.highlightedText
-import com.learn.deutsch.presentation.components.rememberMicPermissionGate
-import com.learn.deutsch.tts.TtsState
+import com.learn.deutsch.utils.core.Language
+import com.learn.deutsch.utils.core.asString
+import com.learn.deutsch.utils.components.DropdownButton
+import com.learn.deutsch.utils.components.LanguagePicker
+import com.learn.deutsch.utils.components.TypingDots
+import com.learn.deutsch.utils.components.highlightedText
+import com.learn.deutsch.utils.components.rememberMicPermissionGate
+import com.learn.deutsch.utils.tts.TtsState
 
 /** AI Assistant → "Automate": a hands-free vocabulary and speaking session (see [AutomateViewModel]). */
 @Composable

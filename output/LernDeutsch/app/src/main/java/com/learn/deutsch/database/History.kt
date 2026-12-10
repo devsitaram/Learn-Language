@@ -7,7 +7,7 @@ import androidx.room.Insert
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.RoomDatabase
-import com.learn.deutsch.core.Language
+import com.learn.deutsch.utils.core.Language
 import kotlinx.coroutines.flow.Flow
 
 /**

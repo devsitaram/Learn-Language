@@ -6,14 +6,14 @@ import androidx.lifecycle.viewModelScope
 import com.learn.deutsch.R
 import com.learn.deutsch.ai.AiAssistant
 import com.learn.deutsch.ai.VideoWord
-import com.learn.deutsch.core.Language
-import com.learn.deutsch.core.UiText
-import com.learn.deutsch.core.catchingNonCancel
-import com.learn.deutsch.core.toUiText
-import com.learn.deutsch.core.uiText
+import com.learn.deutsch.utils.core.Language
+import com.learn.deutsch.utils.core.UiText
+import com.learn.deutsch.utils.core.catchingNonCancel
+import com.learn.deutsch.utils.core.toUiText
+import com.learn.deutsch.utils.core.uiText
 import com.learn.deutsch.data.SettingsRepository
-import com.learn.deutsch.tts.Speaker
-import com.learn.deutsch.tts.toggle
+import com.learn.deutsch.utils.tts.Speaker
+import com.learn.deutsch.utils.tts.toggle
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -233,6 +233,16 @@ class VideoViewModel @Inject constructor(
 
     fun toggleLater(video: LearningVideo) = changeLibrary {
         it.copy(later = it.later.flip(video.id), videos = it.videos + (video.id to video))
+    }
+
+    /** Removes [video] from the list being shown (History, Favorites or Saved). */
+    fun removeFromList(video: LearningVideo) = changeLibrary { lib ->
+        when (_state.value.list) {
+            VideoList.FOUND -> lib
+            VideoList.RECENT -> lib.copy(recent = lib.recent - video.id)
+            VideoList.FAVORITES -> lib.copy(favorites = lib.favorites - video.id)
+            VideoList.LATER -> lib.copy(later = lib.later - video.id)
+        }
     }
 
     /** Important words of the current video (from its title, topic and description), by the AI. */

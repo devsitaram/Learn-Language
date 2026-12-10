@@ -13,8 +13,8 @@ import com.learn.deutsch.network.ProxyTranslateRequest
 import com.learn.deutsch.network.ProxyTranslateResponse
 import com.learn.deutsch.network.TopicMusic
 import com.learn.deutsch.network.TopicPhotos
-import com.learn.deutsch.presentation.conversation.StoryViewModel
-import com.learn.deutsch.presentation.conversation.StoryViewModel.Companion.AUTO_TELL_MS
+import com.learn.deutsch.features.conversation.StoryViewModel
+import com.learn.deutsch.features.conversation.StoryViewModel.Companion.AUTO_TELL_MS
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first

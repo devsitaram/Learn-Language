@@ -13,7 +13,7 @@ import com.google.ai.edge.litertlm.Conversation
 import com.google.ai.edge.litertlm.ConversationConfig
 import com.google.ai.edge.litertlm.Engine
 import com.google.ai.edge.litertlm.EngineConfig
-import com.learn.deutsch.core.hasInternet
+import com.learn.deutsch.utils.core.hasInternet
 import com.learn.deutsch.data.SettingsRepository
 import com.learn.deutsch.network.ChatMessage
 import com.learn.deutsch.utils.CommonUrl
@@ -203,7 +203,7 @@ class LocalAi @Inject constructor(
      * every few tokens, on the model's thread. Continues the open chat when [messages] is that
      * chat plus its last answer and a new message, so only the new message has to be read.
      */
-    // ponytail: the engine stays loaded after the first reply (fast follow-ups, holds RAM until the app dies).
+    // The engine stays loaded after the first reply (fast follow-ups) until the app goes to the background.
     suspend fun chat(messages: List<ChatMessage>, onText: (String) -> Unit = {}): String = withContext(thread) {
         try {
             generate(messages, onText)
@@ -298,16 +298,34 @@ class LocalAi @Inject constructor(
         }
     }
 
-    /** Warms the model up whenever the phone loses internet (and at app start when it has none). */
-    fun warmUpWhenOffline() {
+    private var offlineWatch: ConnectivityManager.NetworkCallback? = null
+
+    /**
+     * App on screen: continues the automatic download, and keeps the model warm while there is
+     * no internet (now, or whenever the phone loses it).
+     */
+    fun onForeground() {
+        autoDownload()
+        if (offlineWatch != null) return
         if (!online()) warmUp()
         val cm = context.getSystemService(ConnectivityManager::class.java) ?: return
-        cm.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
+        offlineWatch = object : ConnectivityManager.NetworkCallback() {
             override fun onLost(network: Network) {
                 // Wi-Fi → mobile data also passes through "lost": check again after a moment.
                 scope.launch { delay(2.seconds); if (!online()) warmUp() }
             }
-        })
+        }.also(cm::registerDefaultNetworkCallback)
+    }
+
+    /**
+     * App in the background: no network, CPU or memory for the offline AI. The download stops
+     * (the part fetched is kept; [onForeground] continues it) and the loaded model is freed.
+     */
+    fun onBackground() {
+        job?.cancel()
+        offlineWatch?.let { context.getSystemService(ConnectivityManager::class.java)?.unregisterNetworkCallback(it) }
+        offlineWatch = null
+        scope.launch { unload() }
     }
 
     companion object {

@@ -6,9 +6,9 @@ import com.learn.deutsch.BuildConfig
 import com.learn.deutsch.R
 import com.learn.deutsch.ai.AiAssistant
 import com.learn.deutsch.ai.VideoReview
-import com.learn.deutsch.core.AppException
-import com.learn.deutsch.core.Language
-import com.learn.deutsch.core.uiText
+import com.learn.deutsch.utils.core.AppException
+import com.learn.deutsch.utils.core.Language
+import com.learn.deutsch.utils.core.uiText
 import com.learn.deutsch.utils.CommonUrl
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers

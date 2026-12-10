@@ -1,9 +1,9 @@
 package com.learn.deutsch
 
 import com.learn.deutsch.ai.parseStory
-import com.learn.deutsch.tts.SAMPLE_RATE
-import com.learn.deutsch.tts.SoundMood
-import com.learn.deutsch.tts.Synth
+import com.learn.deutsch.utils.tts.SAMPLE_RATE
+import com.learn.deutsch.utils.tts.SoundMood
+import com.learn.deutsch.utils.tts.Synth
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

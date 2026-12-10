@@ -1,10 +1,10 @@
 package com.learn.deutsch
 
-import com.learn.deutsch.core.Language
-import com.learn.deutsch.core.Language.ENGLISH
-import com.learn.deutsch.core.Language.GERMAN
-import com.learn.deutsch.core.Language.NEPALI
-import com.learn.deutsch.core.Suggestions
+import com.learn.deutsch.utils.core.Language
+import com.learn.deutsch.utils.core.Language.ENGLISH
+import com.learn.deutsch.utils.core.Language.GERMAN
+import com.learn.deutsch.utils.core.Language.NEPALI
+import com.learn.deutsch.utils.core.Suggestions
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

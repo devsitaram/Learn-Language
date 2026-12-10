@@ -1,6 +1,6 @@
 package com.learn.deutsch
 
-import com.learn.deutsch.core.Language.GERMAN
+import com.learn.deutsch.utils.core.Language.GERMAN
 import com.learn.deutsch.database.SRS_DAYS
 import com.learn.deutsch.database.VocabCard
 import com.learn.deutsch.database.reviewed

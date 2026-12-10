@@ -1,6 +1,6 @@
 package com.learn.deutsch.presentation.video
 
-import com.learn.deutsch.core.Language
+import com.learn.deutsch.utils.core.Language
 import kotlinx.serialization.Serializable
 
 /** CEFR level the videos are chosen for; [MORE] means general learning content of any level. */

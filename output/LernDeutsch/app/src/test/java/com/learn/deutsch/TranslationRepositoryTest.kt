@@ -1,14 +1,14 @@
 package com.learn.deutsch
 
-import com.learn.deutsch.core.Language.ENGLISH
-import com.learn.deutsch.core.Language.GERMAN
-import com.learn.deutsch.core.Language.NEPALI
+import com.learn.deutsch.utils.core.Language.ENGLISH
+import com.learn.deutsch.utils.core.Language.GERMAN
+import com.learn.deutsch.utils.core.Language.NEPALI
 import com.learn.deutsch.data.AppSettings
 import com.learn.deutsch.data.ProviderMode
-import com.learn.deutsch.translation.TranslationException
-import com.learn.deutsch.translation.TranslationRepository
-import com.learn.deutsch.translation.chunkForByteLimit
-import com.learn.deutsch.translation.toTranslationException
+import com.learn.deutsch.features.translation.TranslationException
+import com.learn.deutsch.features.translation.TranslationRepository
+import com.learn.deutsch.features.translation.chunkForByteLimit
+import com.learn.deutsch.features.translation.toTranslationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals

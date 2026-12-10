@@ -1,8 +1,8 @@
 package com.learn.deutsch
 
-import com.learn.deutsch.core.Language
-import com.learn.deutsch.presentation.conversation.wordStart
-import com.learn.deutsch.tts.toggle
+import com.learn.deutsch.utils.core.Language
+import com.learn.deutsch.features.conversation.wordStart
+import com.learn.deutsch.utils.tts.toggle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
