@@ -32,7 +32,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
@@ -61,8 +61,10 @@ import com.learn.deutsch.ai.WordMeaning
 import com.learn.deutsch.utils.core.Language
 import com.learn.deutsch.utils.core.Suggestions
 import com.learn.deutsch.utils.core.UiText
-import com.learn.deutsch.presentation.automate.AutomateRoute
-import com.learn.deutsch.presentation.automate.AutomateViewModel
+import com.learn.deutsch.features.conversation.exam.ExamRoute
+import com.learn.deutsch.features.conversation.exam.ExamViewModel
+import com.learn.deutsch.features.conversation.quiz.QuizRoute
+import com.learn.deutsch.features.conversation.quiz.QuizViewModel
 import com.learn.deutsch.utils.components.AppTextField
 import com.learn.deutsch.utils.components.LanguagePicker
 import com.learn.deutsch.utils.components.LocalLanguages
@@ -74,25 +76,26 @@ import com.learn.deutsch.utils.components.SpeakIcon
 import com.learn.deutsch.utils.components.clearTextIcon
 import com.learn.deutsch.utils.components.rememberMicPermissionGate
 import com.learn.deutsch.utils.components.spokenText
-import com.learn.deutsch.features.conversation.AiSpeechRoute
-import com.learn.deutsch.features.conversation.StoryViewModel
+import com.learn.deutsch.presentation.automate.AutomateRoute
+import com.learn.deutsch.presentation.automate.AutomateViewModel
 import com.learn.deutsch.presentation.video.VideoRoute
 import com.learn.deutsch.presentation.video.VideoViewModel
 import com.learn.deutsch.ui.theme.LernDeutschTheme
 
 private val assistantTabs = listOf(
+    R.string.conversation_tab_game,
     R.string.automate_tab,
-    R.string.tab_assistant,
-    R.string.conversation_tab_story,
-    R.string.video_tab
+    R.string.video_tab,
+    R.string.conversation_tab_exam,
 )
 
+/** "Quiz", "Automate", "Videos" and "Test & Exam" tabs, under one shared title. */
 @Composable
 fun AssistantTabsRoute(
-    vm: AssistantViewModel,
-    storyVm: StoryViewModel,
+    quizVm: QuizViewModel,
     automateVm: AutomateViewModel,
     videoVm: VideoViewModel,
+    examVm: ExamViewModel,
     onSaveWord: (String, Language, String) -> Unit,
 ) {
     var page by rememberSaveable { mutableIntStateOf(0) }
@@ -106,31 +109,32 @@ fun AssistantTabsRoute(
             fontWeight = FontWeight.SemiBold,
         )
         if (!fullScreen) {
-            PrimaryTabRow(selectedTabIndex = page) {
+            // Scrollable: on narrow phones (or with large font) the labels stay on one line and the row scrolls.
+            PrimaryScrollableTabRow(selectedTabIndex = page, edgePadding = 8.dp) {
                 assistantTabs.forEachIndexed { i, label ->
                     Tab(
                         selected = page == i,
                         onClick = {
                             // All share the microphone and speaker: a hidden tab must not keep using them.
                             if (page != i) {
-                                storyVm.stopActiveVoice()
+                                quizVm.stopVoice()
                                 automateVm.pause()
                                 videoVm.stopVoice()
+                                examVm.stopVoice() // the exam itself keeps running (its time too)
                             }
                             page = i
                         },
-
-                        text = { Text(stringResource(label)) },
+                        text = { Text(stringResource(label), maxLines = 1) },
                     )
                 }
             }
         }
         SlidingScreens(page, order = { it }) { page ->
             when (page) {
-                0 -> AutomateRoute(automateVm)
-                1 -> AssistantRoute(vm, onSaveWord)
-                2 -> AiSpeechRoute(storyVm)
-                else -> VideoRoute(videoVm, onSaveWord)
+                0 -> QuizRoute(quizVm)
+                1 -> AutomateRoute(automateVm)
+                2 -> VideoRoute(videoVm, onSaveWord)
+                else -> ExamRoute(examVm)
             }
         }
     }

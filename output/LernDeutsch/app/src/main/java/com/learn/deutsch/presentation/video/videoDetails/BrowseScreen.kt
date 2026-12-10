@@ -186,7 +186,7 @@ fun BrowseScreen(
                     VideoList.FOUND if state.nothingFound -> NothingFound(state) { vm.setQuery(it); vm.search() }
                     VideoList.FOUND if state.found.isNotEmpty() -> {
                         val first = state.found.first()
-                        SectionTitle(stringResource(R.string.video_recommended))
+                        SectionTitle(text = stringResource(R.string.video_recommended))
                         RecommendedCard(
                             video = first,
                             thumb = state.thumbs[first.id],
@@ -216,15 +216,15 @@ fun BrowseScreen(
                         val videos = state.shown
                         if (videos.isEmpty()) {
                             Text(
-                                stringResource(R.string.video_list_empty),
+                                text = stringResource(R.string.video_list_empty),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         videos.forEach { v ->
                             VideoRow(
-                                v,
-                                state.thumbs[v.id],
-                                lib.progress[v.id],
+                                video = v,
+                                thumb = state.thumbs[v.id],
+                                progress = lib.progress[v.id],
                                 onRemove = { vm.removeFromList(v) }
                             ) { onPlay(v) }
                         }
@@ -282,15 +282,15 @@ fun RecommendedCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(16f / 9f)
-                .clip(RoundedCornerShape(16.dp))
+                .clip(RoundedCornerShape(8.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant)
                 .clickable(onClick = onPlay),
         ) {
             Thumbnail(thumb)
             RoundIcon(
-                Icons.Default.PlayArrow,
+                icon = Icons.Default.PlayArrow,
                 null,
-                60.dp,
+                58.dp,
                 Modifier.align(Alignment.Center),
                 onClick = onPlay
             )
@@ -302,9 +302,9 @@ fun RecommendedCard(
             WatchedBar(video, progress, Modifier.align(Alignment.BottomStart))
         }
         Text(
-            video.title,
+            text = video.title,
             style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.SemiBold,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
@@ -317,7 +317,7 @@ fun RecommendedCard(
             )
             if (video.why.isNotBlank()) {
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(10.dp),
                     color = MaterialTheme.colorScheme.tertiaryContainer
                 ) {
                     Row(
@@ -355,13 +355,13 @@ fun RecommendedCard(
                 onClick = onPlay,
                 modifier = Modifier.weight(1f)
             ) {
-                Icon(Icons.Default.PlayArrow, null)
-                Text(stringResource(R.string.video_play_now), Modifier.padding(start = 6.dp))
+                Icon(imageVector = Icons.Default.PlayArrow, null)
+                Text(text = stringResource(R.string.video_play_now), Modifier.padding(start = 6.dp))
             }
-            OutlinedIconButton(onClick = onLater, modifier = Modifier.size(42.dp)) {
+            OutlinedIconButton(onClick = onLater, modifier = Modifier.size(40.dp)) {
                 Icon(
-                    if (later) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
-                    stringResource(if (later) R.string.video_remove_later else R.string.video_later),
+                    imageVector = if (later) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
+                    contentDescription = stringResource(if (later) R.string.video_remove_later else R.string.video_later),
                 )
             }
         }
@@ -399,14 +399,14 @@ private fun Stats(library: VideoLibrary, onTopic: (String) -> Unit) {
 
 @Composable
 private fun SectionTitle(text: String) =
-    Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+    Text(text, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
 
 @Composable
 private fun NothingFound(state: VideoUiState, onTopic: (String) -> Unit) {
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                stringResource(
+                text = stringResource(
                     R.string.video_nothing_found,
                     stringResource(state.library.language.nameRes)
                 )

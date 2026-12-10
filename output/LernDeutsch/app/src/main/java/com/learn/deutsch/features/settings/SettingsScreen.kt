@@ -19,31 +19,31 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.OutlinedButton
-import com.learn.deutsch.utils.components.AppTextField
-import com.learn.deutsch.utils.components.DropdownButton
-import com.learn.deutsch.utils.components.short
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -62,36 +62,36 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.learn.deutsch.BuildConfig
 import com.learn.deutsch.R
-import com.learn.deutsch.utils.core.AppLocale
-import com.learn.deutsch.utils.core.Language
-import com.learn.deutsch.utils.core.UiText
-import com.learn.deutsch.utils.core.asString
-import com.learn.deutsch.utils.core.hasInternet
-import com.learn.deutsch.utils.components.SettingsTarget
-import com.learn.deutsch.utils.components.LocalLanguages
-import com.learn.deutsch.utils.core.uiText
 import com.learn.deutsch.data.AppSettings
 import com.learn.deutsch.data.ProviderMode
 import com.learn.deutsch.data.SpeechRate
 import com.learn.deutsch.data.ThemeMode
+import com.learn.deutsch.ui.theme.LabelText
 import com.learn.deutsch.utils.components.AppSnackbarMessage
+import com.learn.deutsch.utils.components.AppTextField
+import com.learn.deutsch.utils.components.DropdownButton
 import com.learn.deutsch.utils.components.LocalAppSnackbar
+import com.learn.deutsch.utils.components.LocalLanguages
+import com.learn.deutsch.utils.components.SettingsTarget
 import com.learn.deutsch.utils.components.SmallSwitch
 import com.learn.deutsch.utils.components.SnackbarTone
 import com.learn.deutsch.utils.components.clearTextIcon
 import com.learn.deutsch.utils.components.label
 import com.learn.deutsch.utils.components.rememberSnackbarDispatcher
-import com.learn.deutsch.utils.tts.VoiceChoice
-import com.learn.deutsch.ui.theme.LabelText
+import com.learn.deutsch.utils.components.short
+import com.learn.deutsch.utils.core.AppLocale
+import com.learn.deutsch.utils.core.Language
+import com.learn.deutsch.utils.core.UiText
+import com.learn.deutsch.utils.core.asString
+import com.learn.deutsch.utils.core.hasInternet
+import com.learn.deutsch.utils.core.uiText
 import com.learn.deutsch.utils.noRippleClickable
-import androidx.compose.material3.SnackbarDuration
-import kotlinx.coroutines.launch
+import com.learn.deutsch.utils.tts.VoiceChoice
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
-import com.learn.deutsch.ui.theme.SmallText
 
 @Composable
 fun SettingsRoute(vm: SettingsViewModel) {
@@ -138,7 +138,7 @@ fun SettingsRoute(vm: SettingsViewModel) {
             OfflineAndVoiceSection(offline, voices, vm, focus, clearFocus)
             AppearanceSection(s.themeMode, vm::setThemeMode)
             NepaliSection(s.nepaliEnabled, vm::setNepaliEnabled)
-            StorageSection(vm)
+            AboutSection(vm)
             Section(R.string.settings_privacy) {
                 Text(
                     text = stringResource(R.string.settings_privacy_text),
@@ -171,7 +171,9 @@ private fun Section(
         (scrollTo ?: requester).bringIntoView()
         onFocused()
     }
-    Card(Modifier.fillMaxWidth().bringIntoViewRequester(requester)) {
+    Card(Modifier
+        .fillMaxWidth()
+        .bringIntoViewRequester(requester)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             title?.let {
                 Row(
@@ -274,14 +276,21 @@ private fun AppLanguageSection() = Section {
 private fun NepaliSection(enabled: Boolean, onEnabled: (Boolean) -> Unit) = Section {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text("${Language.NEPALI.flag} ${stringResource(R.string.settings_nepali)}", style = MaterialTheme.typography.titleSmall)
+            Text(
+                "${Language.NEPALI.flag} ${stringResource(R.string.settings_nepali)}",
+                style = MaterialTheme.typography.titleSmall
+            )
             Text(
                 stringResource(R.string.settings_nepali_hint),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        SmallSwitch(checked = enabled, onCheckedChange = onEnabled, modifier = Modifier.testTag("nepali_enabled"))
+        SmallSwitch(
+            checked = enabled,
+            onCheckedChange = onEnabled,
+            modifier = Modifier.testTag("nepali_enabled")
+        )
     }
 }
 
@@ -290,7 +299,11 @@ private fun NepaliSection(enabled: Boolean, onEnabled: (Boolean) -> Unit) = Sect
 private fun SpeechSpeedSection(rate: SpeechRate, onRate: (SpeechRate) -> Unit) = Section {
     var open by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(R.string.translate_speed), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+        Text(
+            stringResource(R.string.translate_speed),
+            Modifier.weight(1f),
+            style = MaterialTheme.typography.titleSmall
+        )
         Box {
             DropdownButton(stringResource(rate.labelRes)) { open = true }
             DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
@@ -313,13 +326,14 @@ private fun SpeechSpeedSection(rate: SpeechRate, onRate: (SpeechRate) -> Unit) =
  * (base URL, model, key) behind every AI feature.
  */
 @Composable
-private fun OnlineServicesSection(s: AppSettings, vm: SettingsViewModel) = Section(R.string.settings_online) {
-    SubHeading(R.string.settings_provider)
-    ProviderContent(s, vm)
-    HorizontalDivider()
-    SubHeading(R.string.settings_ai)
-    AiContent(s, vm)
-}
+private fun OnlineServicesSection(s: AppSettings, vm: SettingsViewModel) =
+    Section(R.string.settings_online) {
+        SubHeading(R.string.settings_provider)
+        ProviderContent(s, vm)
+        HorizontalDivider()
+        SubHeading(R.string.settings_ai)
+        AiContent(s, vm)
+    }
 
 @Composable
 private fun ProviderContent(s: AppSettings, vm: SettingsViewModel) =
@@ -348,7 +362,9 @@ private fun ProviderContent(s: AppSettings, vm: SettingsViewModel) =
         SavedTextField(R.string.settings_proxy_url, s.proxyUrl, vm::setProxyUrl)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.settings_offline_fallback), Modifier.weight(1f))
-            SmallSwitch(checked = s.offlineFallback, onCheckedChange = { vm.setOfflineFallback(it) })
+            SmallSwitch(
+                checked = s.offlineFallback,
+                onCheckedChange = { vm.setOfflineFallback(it) })
         }
     }
 
@@ -377,84 +393,99 @@ private fun OfflineAndVoiceSection(
         SubHeading(R.string.settings_offline)
         OfflineTranslationContent(offline, vm)
         HorizontalDivider()
-        Column(Modifier.bringIntoViewRequester(aiPart), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(
+            Modifier.bringIntoViewRequester(aiPart),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             SubHeading(R.string.offline_ai_title)
             OfflineAiContent(vm)
         }
         HorizontalDivider()
-        Column(Modifier.bringIntoViewRequester(voicePart), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(
+            Modifier.bringIntoViewRequester(voicePart),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             SubHeading(R.string.settings_voices)
-            VoiceContent(voices, vm.speechAvailable, vm::refreshVoices) { vm.downloadOfflineSpeech(languages) }
+            VoiceContent(voices, vm.speechAvailable, vm::refreshVoices) {
+                vm.downloadOfflineSpeech(
+                    languages
+                )
+            }
         }
     }
 }
 
 /** "✓ Downloaded" and a Delete button in the danger (error) color, for anything downloaded. */
 @Composable
-private fun DownloadedDelete(onDelete: () -> Unit) = Row(verticalAlignment = Alignment.CenterVertically) {
-    TextButton(
-        onClick = onDelete,
-        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-    ) {
-        Icon(Icons.Default.Delete, contentDescription = null, Modifier.size(18.dp))
-        Text(stringResource(R.string.action_delete), Modifier.padding(start = 4.dp))
+private fun DownloadedDelete(onDelete: () -> Unit) =
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        TextButton(
+            onClick = onDelete,
+            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+        ) {
+            Icon(Icons.Default.Delete, contentDescription = null, Modifier.size(18.dp))
+            Text(stringResource(R.string.action_delete), Modifier.padding(start = 4.dp))
+        }
     }
-}
 
 /** A part's heading inside a card. */
 @Composable
 private fun SubHeading(@StringRes text: Int) =
-    Text(stringResource(text), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+    Text(
+        stringResource(text),
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.primary
+    )
 
 /** Download / delete the ML Kit offline translation model per language. */
 @Composable
 private fun OfflineTranslationContent(state: OfflineState, vm: SettingsViewModel) {
-        Text(
-            stringResource(R.string.settings_offline_hint),
-            style = MaterialTheme.typography.bodySmall
-        )
-        LocalLanguages.current.forEach { l ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(l.label(), Modifier.weight(1f))
-                when {
-                    !vm.offlineSupported(l) -> Text(
-                        stringResource(R.string.settings_offline_unsupported),
-                        color = MaterialTheme.colorScheme.error
-                    )
+    Text(
+        stringResource(R.string.settings_offline_hint),
+        style = MaterialTheme.typography.bodySmall
+    )
+    LocalLanguages.current.forEach { l ->
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(l.label(), Modifier.weight(1f))
+            when {
+                !vm.offlineSupported(l) -> Text(
+                    stringResource(R.string.settings_offline_unsupported),
+                    color = MaterialTheme.colorScheme.error
+                )
 
-                    l in state.downloading -> CircularProgressIndicator(
-                        Modifier.size(20.dp),
-                        strokeWidth = 2.dp
-                    )
+                l in state.downloading -> CircularProgressIndicator(
+                    Modifier.size(20.dp),
+                    strokeWidth = 2.dp
+                )
 
-                    l in state.downloaded -> DownloadedDelete { vm.deleteModel(l) }
+                l in state.downloaded -> DownloadedDelete { vm.deleteModel(l) }
 
-                    else -> OutlinedButton(onClick = { vm.download(l) }) { Text(stringResource(R.string.settings_offline_download)) }
-                }
-            }
-        }
-        state.message?.let { msg ->
-            val text = msg.asString()
-            val isSuccess = (msg as? UiText.Res)?.id == R.string.settings_model_ready
-            val snackbar = LocalAppSnackbar.current
-            if (snackbar != null) {
-                LaunchedEffect(msg) {
-                    try {
-                        snackbar.show(
-                            AppSnackbarMessage(
-                                text = text,
-                                tone = if (isSuccess) SnackbarTone.SUCCESS else SnackbarTone.ERROR,
-                            )
-                        )
-                    } finally {
-                        vm.clearOfflineMessage()
-                    }
-                }
-            } else {
-                Text(text, style = MaterialTheme.typography.bodySmall)
+                else -> OutlinedButton(onClick = { vm.download(l) }) { Text(stringResource(R.string.settings_offline_download)) }
             }
         }
     }
+    state.message?.let { msg ->
+        val text = msg.asString()
+        val isSuccess = (msg as? UiText.Res)?.id == R.string.settings_model_ready
+        val snackbar = LocalAppSnackbar.current
+        if (snackbar != null) {
+            LaunchedEffect(msg) {
+                try {
+                    snackbar.show(
+                        AppSnackbarMessage(
+                            text = text,
+                            tone = if (isSuccess) SnackbarTone.SUCCESS else SnackbarTone.ERROR,
+                        )
+                    )
+                } finally {
+                    vm.clearOfflineMessage()
+                }
+            }
+        } else {
+            Text(text, style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
 
 /** Download / cancel / delete the on-device model the AI features use without internet. */
 @Composable
@@ -470,6 +501,7 @@ private fun OfflineAiContent(vm: SettingsViewModel) {
             LinearProgressIndicator(progress = { p }, modifier = Modifier.fillMaxWidth())
             TextButton(onClick = vm::cancelLocalAiDownload) { Text(stringResource(R.string.action_cancel)) }
         }
+
         ready -> DownloadedDelete { vm.deleteLocalAi() }
         else -> OutlinedButton(onClick = vm::startLocalAiDownload) { Text(stringResource(R.string.offline_ai_download)) }
     }
@@ -479,13 +511,23 @@ private fun OfflineAiContent(vm: SettingsViewModel) {
         if (snackbar != null) {
             LaunchedEffect(err) {
                 try {
-                    snackbar.show(AppSnackbarMessage(text, SnackbarTone.ERROR, duration = SnackbarDuration.Long))
+                    snackbar.show(
+                        AppSnackbarMessage(
+                            text,
+                            SnackbarTone.ERROR,
+                            duration = SnackbarDuration.Long
+                        )
+                    )
                 } finally {
                     vm.clearLocalAiError()
                 }
             }
         } else {
-            Text(text, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            Text(
+                text,
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall
+            )
         }
     }
 }
@@ -506,11 +548,17 @@ private fun VoiceContent(
     fun open(intent: Intent) = try {
         context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     } catch (_: ActivityNotFoundException) {
-        showSnackbar(AppSnackbarMessage(notSupported, SnackbarTone.ERROR, duration = SnackbarDuration.Long))
+        showSnackbar(
+            AppSnackbarMessage(
+                notSupported,
+                SnackbarTone.ERROR,
+                duration = SnackbarDuration.Long
+            )
+        )
     }
     Text(stringResource(if (speechAvailable) R.string.settings_speech_available else R.string.settings_speech_unavailable))
     LocalLanguages.current.forEach { l ->
-        val (status, isError) = when (val v = voices[l]) {
+        val [status, isError] = when (val v = voices[l]) {
             is VoiceChoice.Native -> uiText(R.string.settings_voice_installed) to false
             is VoiceChoice.Fallback -> v.note to false
             is VoiceChoice.Unavailable -> v.reason to true
@@ -533,7 +581,10 @@ private fun VoiceContent(
         TextButton(onClick = onRefresh) { Text(stringResource(R.string.settings_refresh)) }
     }
     // Voice input without internet needs the phone's offline speech pack for the language.
-    Text(stringResource(R.string.settings_offline_speech_hint), style = MaterialTheme.typography.bodySmall)
+    Text(
+        stringResource(R.string.settings_offline_speech_hint),
+        style = MaterialTheme.typography.bodySmall
+    )
     val requested = stringResource(R.string.settings_offline_speech_requested)
     val needsInternet = stringResource(R.string.settings_offline_speech_needs_internet)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -542,7 +593,13 @@ private fun VoiceContent(
             OutlinedButton(onClick = {
                 if (context.hasInternet()) {
                     onDownloadOfflineSpeech()
-                    showSnackbar(AppSnackbarMessage(requested, SnackbarTone.SUCCESS, duration = SnackbarDuration.Long))
+                    showSnackbar(
+                        AppSnackbarMessage(
+                            requested,
+                            SnackbarTone.SUCCESS,
+                            duration = SnackbarDuration.Long
+                        )
+                    )
                 } else {
                     showSnackbar(AppSnackbarMessage(needsInternet, SnackbarTone.ERROR))
                 }
@@ -555,11 +612,19 @@ private fun VoiceContent(
 }
 
 /**
- * What the app uses on the phone (the app itself, the offline AI, cache, other data), with
+ * The app version ("v1.0(1)") and what the app uses on the phone (the app itself, the offline AI, cache, other data), with
  * buttons to clear the cache and old history. Both also happen automatically (see AppStorage).
  */
 @Composable
-private fun StorageSection(vm: SettingsViewModel) = Section(R.string.settings_storage) {
+private fun AboutSection(vm: SettingsViewModel) = Section(R.string.settings_about) {
+    Text(
+        text = stringResource(
+            R.string.settings_version,
+            BuildConfig.VERSION_NAME,
+            BuildConfig.VERSION_CODE
+        ),
+        style = MaterialTheme.typography.bodySmall,
+    )
     val context = LocalContext.current
     val usage by vm.storageUsage.collectAsStateWithLifecycle()
     var confirmDelete by remember { mutableStateOf(false) }
@@ -570,11 +635,26 @@ private fun StorageSection(vm: SettingsViewModel) = Section(R.string.settings_st
     if (u == null) {
         Text(stringResource(R.string.settings_checking))
     } else {
-        Text(stringResource(R.string.storage_app, size(u.app)), style = SmallText)
-        Text(stringResource(R.string.storage_model, size(u.model)),  style = SmallText)
-        Text(stringResource(R.string.storage_cache, size(u.cache)),  style = SmallText)
-        Text(stringResource(R.string.storage_other, size(u.other)),  style = SmallText)
-        Text(stringResource(R.string.storage_total, size(u.total)), style = SmallText)
+        Text(
+            stringResource(R.string.storage_app, size(u.app)),
+            style = MaterialTheme.typography.bodySmall
+        )
+        Text(
+            stringResource(R.string.storage_model, size(u.model)),
+            style = MaterialTheme.typography.bodySmall
+        )
+        Text(
+            stringResource(R.string.storage_cache, size(u.cache)),
+            style = MaterialTheme.typography.bodySmall
+        )
+        Text(
+            stringResource(R.string.storage_other, size(u.other)),
+            style = MaterialTheme.typography.bodySmall
+        )
+        Text(
+            stringResource(R.string.storage_total, size(u.total)),
+            style = MaterialTheme.typography.bodySmall
+        )
     }
     Text(stringResource(R.string.storage_hint), style = MaterialTheme.typography.bodySmall)
     val cleared = stringResource(R.string.storage_cache_cleared)
@@ -582,7 +662,9 @@ private fun StorageSection(vm: SettingsViewModel) = Section(R.string.settings_st
         OutlinedButton(onClick = {
             vm.clearCache { showSnackbar(AppSnackbarMessage(cleared, SnackbarTone.SUCCESS)) }
         }) { Text(stringResource(R.string.storage_clear_cache)) }
-        OutlinedButton(onClick = { confirmDelete = true }) { Text(stringResource(R.string.storage_delete_history)) }
+        OutlinedButton(onClick = {
+            confirmDelete = true
+        }) { Text(stringResource(R.string.storage_delete_history)) }
     }
     // Deleting all history (★ favourites too) can't be undone, so it is confirmed first.
     if (confirmDelete) AlertDialog(
@@ -594,23 +676,36 @@ private fun StorageSection(vm: SettingsViewModel) = Section(R.string.settings_st
                 onClick = {
                     confirmDelete = false
                     vm.deleteHistory { n ->
-                        showSnackbar(AppSnackbarMessage(resources.getQuantityString(R.plurals.storage_history_deleted, n, n), SnackbarTone.SUCCESS))
+                        showSnackbar(
+                            AppSnackbarMessage(
+                                resources.getQuantityString(
+                                    R.plurals.storage_history_deleted,
+                                    n,
+                                    n
+                                ), SnackbarTone.SUCCESS
+                            )
+                        )
                     }
                 },
                 colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
             ) { Text(stringResource(R.string.action_delete)) }
         },
-        dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.action_cancel)) } },
+        dismissButton = {
+            TextButton(onClick = {
+                confirmDelete = false
+            }) { Text(stringResource(R.string.action_cancel)) }
+        },
     )
 }
 
 @Composable
-private fun AiContent(s: AppSettings, vm: SettingsViewModel) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-    Text(stringResource(R.string.settings_ai_hint), style = MaterialTheme.typography.bodySmall)
-    SavedTextField(R.string.settings_ai_url, s.aiBaseUrl, vm::setAiBaseUrl)
-    SavedTextField(R.string.settings_ai_model, s.aiModel, vm::setAiModel)
-    SavedTextField(R.string.settings_ai_api_key, s.aiApiKey, vm::setAiApiKey)
-}
+private fun AiContent(s: AppSettings, vm: SettingsViewModel) =
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.settings_ai_hint), style = MaterialTheme.typography.bodySmall)
+        SavedTextField(R.string.settings_ai_url, s.aiBaseUrl, vm::setAiBaseUrl)
+        SavedTextField(R.string.settings_ai_model, s.aiModel, vm::setAiModel)
+        SavedTextField(R.string.settings_ai_api_key, s.aiApiKey, vm::setAiApiKey)
+    }
 
 /** Local edit buffer with an explicit Save, so typing never fights asynchronous DataStore writes. */
 @Composable

@@ -140,7 +140,7 @@ fun PlayerScreen(
             Text(
                 text = video.title,
                 modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Start,
                 maxLines = 2,
@@ -428,7 +428,7 @@ private fun Words(
 private fun NextVideo(state: VideoUiState, vm: VideoViewModel) {
     val next = state.next
     Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(8.dp)) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = stringResource(R.string.video_next_title),

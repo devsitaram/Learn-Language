@@ -24,6 +24,7 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -43,29 +44,28 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.learn.deutsch.R
-import com.learn.deutsch.utils.components.LocalLanguages
-import com.learn.deutsch.utils.components.MessageActionButton
-import com.learn.deutsch.utils.components.settingsTarget
-import com.learn.deutsch.utils.core.Suggestions
-import com.learn.deutsch.utils.core.Language
-import com.learn.deutsch.utils.core.UiText
-import com.learn.deutsch.utils.core.asString
-import com.learn.deutsch.utils.components.LanguagePicker
-import com.learn.deutsch.utils.components.SmallSwitch
-import com.learn.deutsch.utils.components.MessageBanner
-import com.learn.deutsch.utils.components.MicLanguageChip
-import androidx.compose.material3.SnackbarDuration
+import com.learn.deutsch.presentation.automate.CheckBoxView
+import com.learn.deutsch.ui.theme.LernDeutschTheme
 import com.learn.deutsch.utils.components.AppSnackbarMessage
 import com.learn.deutsch.utils.components.AppTextField
+import com.learn.deutsch.utils.components.LanguagePicker
 import com.learn.deutsch.utils.components.LocalAppSnackbar
+import com.learn.deutsch.utils.components.LocalLanguages
 import com.learn.deutsch.utils.components.LocalOpenSettings
-import com.learn.deutsch.utils.components.SpeakIcon
+import com.learn.deutsch.utils.components.MessageActionButton
+import com.learn.deutsch.utils.components.MessageBanner
+import com.learn.deutsch.utils.components.MicLanguageChip
 import com.learn.deutsch.utils.components.SnackbarTone
-import com.learn.deutsch.utils.components.spokenText
+import com.learn.deutsch.utils.components.SpeakIcon
 import com.learn.deutsch.utils.components.TypingDots
 import com.learn.deutsch.utils.components.clearTextIcon
 import com.learn.deutsch.utils.components.rememberMicPermissionGate
-import com.learn.deutsch.ui.theme.LernDeutschTheme
+import com.learn.deutsch.utils.components.settingsTarget
+import com.learn.deutsch.utils.components.spokenText
+import com.learn.deutsch.utils.core.Language
+import com.learn.deutsch.utils.core.Suggestions
+import com.learn.deutsch.utils.core.UiText
+import com.learn.deutsch.utils.core.asString
 
 @Composable
 fun AiConversationRoute(vm: AiConversationViewModel) {
@@ -110,7 +110,10 @@ fun AiConversationScreen(
 
     // Re-run when the AI reply fills in (same size, new content); the huge offset clamps to the bottom.
     LaunchedEffect(state.messages.lastOrNull()) {
-        if (state.messages.isNotEmpty()) listState.animateScrollToItem(state.messages.lastIndex, Int.MAX_VALUE)
+        if (state.messages.isNotEmpty()) listState.animateScrollToItem(
+            state.messages.lastIndex,
+            Int.MAX_VALUE
+        )
     }
     val latestError = state.messages.lastOrNull { it.error != null }
     val snackbar = LocalAppSnackbar.current
@@ -140,41 +143,42 @@ fun AiConversationScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Row(
-                Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
+            Column {
                 Row(
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Text(
-                        stringResource(R.string.ai_chat_practice_label),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Medium,
-                    )
-                    LanguagePicker(
-                        selected = state.practiceLanguage,
-                        onSelect = onPracticeLanguage,
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            stringResource(R.string.ai_chat_practice_label),
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Medium,
+                        )
+                        LanguagePicker(
+                            selected = state.practiceLanguage,
+                            onSelect = onPracticeLanguage,
+                        )
+                    }
+
+                    TextButton(onClick = onClear, enabled = state.messages.isNotEmpty()) {
+                        Icon(Icons.Default.DeleteSweep, contentDescription = null)
+                        Text(stringResource(R.string.action_clear))
+                    }
                 }
-                TextButton(onClick = onClear, enabled = state.messages.isNotEmpty()) {
-                    Icon(Icons.Default.DeleteSweep, contentDescription = null)
-                    Text(stringResource(R.string.action_clear))
-                }
+
+                CheckBoxView(
+                    modifier = Modifier, // the rest of the row, aligned to its end
+                    text = stringResource(R.string.ai_chat_auto_speak),
+                    isChecked = state.autoSpeak,
+                    onCheckedChange = onAutoSpeak
+                )
             }
 
-            Row(
-                Modifier
-                    .fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                SmallSwitch(checked = state.autoSpeak, onCheckedChange = onAutoSpeak)
-                Text(text = stringResource(R.string.ai_chat_auto_speak), modifier = Modifier.padding(start = 8.dp))
-            }
-
-            MessageBanner(message, onDismissMessage)
+            message?.let { MessageBanner(message, onDismissMessage) }
 
             LazyColumn(
                 Modifier
@@ -243,11 +247,17 @@ fun AiConversationScreen(
                         ButtonDefaults.buttonColors()
                     },
                 ) {
-                    Icon(if (isListening) Icons.Default.Stop else Icons.Default.Mic, contentDescription = null)
+                    Icon(
+                        if (isListening) Icons.Default.Stop else Icons.Default.Mic,
+                        contentDescription = null
+                    )
                     Text(
                         text = when {
                             isListening -> stringResource(R.string.ai_chat_stop_listening)
-                            else -> stringResource(R.string.ai_chat_tap_to_speak, state.micLanguage.flag)
+                            else -> stringResource(
+                                R.string.ai_chat_tap_to_speak,
+                                state.micLanguage.flag
+                            )
                         },
                         modifier = Modifier.padding(start = 6.dp),
                     )
@@ -277,7 +287,10 @@ fun AiConversationScreen(
                     enabled = draft.isNotBlank() && !state.sending,
                     modifier = Modifier.testTag("ai_chat_send"),
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(R.string.ai_chat_send))
+                    Icon(
+                        Icons.AutoMirrored.Filled.Send,
+                        contentDescription = stringResource(R.string.ai_chat_send)
+                    )
                 }
             }
         }
@@ -324,19 +337,27 @@ internal fun AiChatBubble(
                         )
                         MessageActionButton(message.error)
                     }
+
                     fromUser -> Text(
                         text = message.text,
                         style = MaterialTheme.typography.bodyLarge,
                     )
+
                     else -> {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                text = spokenText(message.text, AiConversationViewModel.speakId(message)),
+                                text = spokenText(
+                                    message.text,
+                                    AiConversationViewModel.speakId(message)
+                                ),
                                 style = MaterialTheme.typography.titleMedium,
                                 modifier = Modifier.weight(1f, fill = false),
                             )
                             IconButton(onClick = onSpeak) {
-                                SpeakIcon(AiConversationViewModel.speakId(message), stringResource(R.string.action_listen))
+                                SpeakIcon(
+                                    AiConversationViewModel.speakId(message),
+                                    stringResource(R.string.action_listen)
+                                )
                             }
                         }
                         if (message.translation.isNotBlank()) {
@@ -376,7 +397,12 @@ private fun CoachFeedback(m: AiChatMessage) {
     if (m.fluency != null || m.pronunciationScore != null) {
         Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             m.fluency?.let { ScoreBadge(stringResource(R.string.coach_fluency), it) }
-            m.pronunciationScore?.let { ScoreBadge(stringResource(R.string.coach_pronunciation), it) }
+            m.pronunciationScore?.let {
+                ScoreBadge(
+                    stringResource(R.string.coach_pronunciation),
+                    it
+                )
+            }
         }
     }
     if (m.better.isNotBlank()) {
@@ -421,7 +447,12 @@ private fun AiConversationScreenPreview() = LernDeutschTheme {
         AiConversationScreen(
             state = AiConversationUiState(
                 messages = listOf(
-                    AiChatMessage(0, fromUser = true, text = "Ich gehe zu Arbeit.", language = Language.GERMAN),
+                    AiChatMessage(
+                        0,
+                        fromUser = true,
+                        text = "Ich gehe zu Arbeit.",
+                        language = Language.GERMAN
+                    ),
                     AiChatMessage(
                         id = 1,
                         fromUser = false,

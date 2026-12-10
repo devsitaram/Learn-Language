@@ -17,19 +17,19 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.learn.deutsch.R
+import com.learn.deutsch.features.assistant.AssistantRoute
+import com.learn.deutsch.features.assistant.AssistantViewModel
 import com.learn.deutsch.utils.components.SlidingScreens
-import com.learn.deutsch.features.conversation.quiz.QuizRoute
-import com.learn.deutsch.features.conversation.quiz.QuizViewModel
-import com.learn.deutsch.features.conversation.exam.ExamRoute
-import com.learn.deutsch.features.conversation.exam.ExamViewModel
+import com.learn.deutsch.utils.core.Language
 
-/** "Talk with AI", "Coach", "Quiz" and "Test & Exam" tabs, under one shared title. */
+/** "Speech", "Talk with AI", "Coach" and "Assistant" tabs, under one shared title. */
 @Composable
 fun ConversationRoute(
+    storyVm: StoryViewModel,
+    assistantVm: AssistantViewModel,
     aiVm: AiConversationViewModel,
     coachVm: CoachViewModel,
-    quizVm: QuizViewModel,
-    examVm: ExamViewModel,
+    onSaveWord: (String, Language, String) -> Unit,
 ) {
     var page by rememberSaveable { mutableIntStateOf(0) }
     Column(Modifier.fillMaxSize()) {
@@ -41,33 +41,32 @@ fun ConversationRoute(
         )
         PrimaryScrollableTabRow(selectedTabIndex = page, edgePadding = 8.dp) {
             listOf(
+                R.string.conversation_tab_story,
                 R.string.conversation_tab_ai,
                 R.string.conversation_tab_coach,
-                R.string.conversation_tab_game,
-                R.string.conversation_tab_exam,
+                R.string.tab_assistant,
             ).forEachIndexed { i, label ->
                 Tab(
                     selected = page == i,
                     onClick = {
                         // All tabs share one microphone and speaker: a hidden tab must not keep using them.
                         if (page != i) {
+                            storyVm.stopActiveVoice()
                             aiVm.stopActiveVoice()
                             coachVm.stopActiveVoice()
-                            quizVm.stopVoice()
-                            examVm.stopVoice() // the exam itself keeps running (its time too)
                         }
                         page = i
                     },
-                    text = { Text(stringResource(label)) },
+                    text = { Text(stringResource(label), maxLines = 1) },
                 )
             }
         }
         SlidingScreens(page, order = { it }) { page ->
             when (page) {
-                0 -> AiConversationRoute(aiVm)
-                1 -> CoachRoute(coachVm)
-                2 -> QuizRoute(quizVm)
-                else -> ExamRoute(examVm)
+                0 -> AiSpeechRoute(storyVm)
+                1 -> AiConversationRoute(aiVm)
+                2 -> CoachRoute(coachVm)
+                else -> AssistantRoute(assistantVm, onSaveWord)
             }
         }
     }

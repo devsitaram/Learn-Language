@@ -611,7 +611,6 @@ fun CheckBoxView(
                 text = text,
                 modifier = Modifier
                     .wrapContentWidth()
-                    .padding(horizontal = 1.dp)
             )
         }
     }
@@ -646,7 +645,7 @@ private fun English(card: VocabCard, onNext: () -> Unit) {
                 Triple(R.string.automate_example, card.exampleEnglish, ""),
                 Triple(R.string.automate_wh_question, card.whEnglish, card.whAnswerEnglish),
                 Triple(R.string.automate_yes_no, card.yesNoEnglish, card.yesNoAnswerEnglish),
-            ).filter { it.second.isNotBlank() }.forEach { (title, text, answer) ->
+            ).filter { it.second.isNotBlank() }.forEach { [title, text, answer] ->
                 HorizontalDivider()
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(

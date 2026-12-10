@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -33,6 +34,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -50,6 +52,10 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -95,13 +101,18 @@ fun VideoRoute(vm: VideoViewModel, onSaveWord: (String, Language, String) -> Uni
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { player.pause() }
 
     val current = state.current
+    // Video plays only on the player screen (fullscreen is part of it, so it stays true there).
+    val watching = state.watching && current != null
     // From the saved position (kept up to date every second), unless the video was finished.
+    // On the list it is only cued: autoplay stays true after a played video, so it alone isn't enough.
     LaunchedEffect(player, current?.id) {
         current?.let { v ->
             val start = state.library.progress[v.id]?.takeIf { !it.completed }?.positionSec ?: 0
-            player.load(v.id, start, state.autoplay)
+            player.load(v.id, start, play = state.autoplay && state.watching)
         }
     }
+    // Leaving the player screen (back, close, another list) always stops the sound.
+    LaunchedEffect(player, watching) { if (!watching) player.pause() }
 
     var speed by rememberSaveable { mutableFloatStateOf(1f) }
     var captions by rememberSaveable { mutableStateOf(CaptionMode.OFF) }
@@ -153,7 +164,6 @@ fun VideoRoute(vm: VideoViewModel, onSaveWord: (String, Language, String) -> Uni
     val ended = state.ended && !state.library.autoNext
 
     // The player screen takes the whole window: the app's bottom bar and sub-tabs hide.
-    val watching = state.watching && current != null
     val fullScreenContent = LocalFullScreenContent.current
     DisposableEffect(watching) {
         fullScreenContent.value = watching
@@ -217,17 +227,17 @@ fun VideoRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(8.dp))
             .clickable(onClick = onPlay)
-            .padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+            .padding(vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             modifier = Modifier
                 .width(120.dp)
                 .aspectRatio(16f / 9f)
-                .clip(RoundedCornerShape(10.dp))
+                .clip(RoundedCornerShape(8.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant)
         ) {
             Thumbnail(thumb)
@@ -255,14 +265,21 @@ fun VideoRow(
                 overflow = TextOverflow.Ellipsis
             )
         }
-        if (onRemove != null) IconButton(onClick = onRemove) {
-            Icon(Icons.Default.Delete, stringResource(R.string.action_delete))
-        }
-        FilledTonalIconButton(onClick = onPlay) {
-            Icon(
-                imageVector = Icons.Default.PlayArrow,
-                contentDescription = stringResource(R.string.video_play)
-            )
+        // Together, without the row's spacing: each button already has a 48 dp touch area.
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (onRemove != null) IconButton(onClick = onRemove) {
+                Icon(
+                    imageVector = Icons.Default.Delete,
+                    contentDescription = stringResource(R.string.action_delete),
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            FilledTonalIconButton(onClick = onPlay) {
+                Icon(
+                    imageVector = Icons.Default.PlayArrow,
+                    contentDescription = stringResource(R.string.video_play)
+                )
+            }
         }
     }
 }
@@ -366,19 +383,21 @@ private fun VideoSettingsSheet(
 ) {
     var language by remember { mutableStateOf(library.language) }
     var level by remember { mutableStateOf(library.level) }
-    ModalBottomSheet(onDismissRequest = { onClose(language, level) }) {
+    // Fully open (no half-open step): otherwise the pinned Done button starts below the screen edge.
+    ModalBottomSheet(
+        onDismissRequest = { onClose(language, level) },
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    ) {
+        val scroll = rememberScrollState()
+        // Settings scroll (scrollbar on the right); Done stays pinned below them.
         Column(
             modifier = Modifier
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 24.dp),
+                .weight(1f, fill = false)
+                .scrollbar(scroll, MaterialTheme.colorScheme.outline)
+                .verticalScroll(scroll)
+                .padding(horizontal = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                text = stringResource(R.string.video_settings),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
-            )
             SettingLabel(R.string.video_settings_language)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(Language.GERMAN, Language.ENGLISH).forEach { l ->
@@ -419,16 +438,34 @@ private fun VideoSettingsSheet(
                 Text(text = stringResource(R.string.video_autonext), modifier = Modifier.weight(1f))
                 Switch(library.autoNext, onAutoNext)
             }
-            Button(
-                onClick = { onClose(language, level) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp)
-            ) {
-                Text(text = stringResource(R.string.video_done))
-            }
+        }
+        Button(
+            onClick = { onClose(language, level) },
+            modifier = Modifier
+                .padding(horizontal = 24.dp)
+                .padding(top = 12.dp, bottom = 24.dp)
+                .fillMaxWidth()
+                .height(46.dp)
+        ) {
+            Text(text = stringResource(R.string.video_done))
         }
     }
+}
+
+/** A thin thumb on the right edge showing where [state] is scrolled; nothing when all content fits. */
+private fun Modifier.scrollbar(state: ScrollState, color: Color) = drawWithContent {
+    drawContent()
+    if (state.maxValue == 0 || state.maxValue == Int.MAX_VALUE) return@drawWithContent
+    val viewport = size.height
+    val thumb = (viewport * viewport / (viewport + state.maxValue)).coerceAtLeast(24.dp.toPx())
+    val top = (viewport - thumb) * state.value / state.maxValue
+    val width = 4.dp.toPx()
+    drawRoundRect(
+        color = color,
+        topLeft = Offset(size.width - width - 4.dp.toPx(), top),
+        size = Size(width, thumb),
+        cornerRadius = CornerRadius(width / 2),
+    )
 }
 
 @Composable
@@ -436,7 +473,8 @@ private fun SettingLabel(id: Int) =
     Text(
         text = stringResource(id),
         style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        fontWeight = FontWeight.SemiBold
     )
 
 private fun CaptionMode.label() = when (this) {
