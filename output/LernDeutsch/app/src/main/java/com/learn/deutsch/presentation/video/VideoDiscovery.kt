@@ -13,6 +13,8 @@ import com.learn.deutsch.utils.CommonUrl
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.booleanOrNull
@@ -80,12 +82,16 @@ class VideoDiscovery @Inject constructor(
             emptyList(),
             aiChecked = true
         ).also { cache[key] = it }
+        // The AI check is optional: when the AIs are slow or busy, the videos show unchecked
+        // after 5 s instead of waiting minutes for every backup AI in turn.
         val review = try {
-            assistant.videoReview(
-                language,
-                level.label,
-                topic,
-                candidates.joinToString("\n") { it.line() })
+            withTimeoutOrNull(5.seconds) {
+                assistant.videoReview(
+                    language,
+                    level.label,
+                    topic,
+                    candidates.joinToString("\n") { it.line() })
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -122,7 +128,7 @@ class VideoDiscovery @Inject constructor(
 
     private fun get(path: String, vararg params: Pair<String, String>): JsonObject {
         val url = "${CommonUrl.YOUTUBE_API}$path".toHttpUrl().newBuilder().apply {
-            params.forEach { (k, v) -> addQueryParameter(k, v) }
+            params.forEach { [k, v] -> addQueryParameter(k, v) }
             addQueryParameter("key", BuildConfig.YOUTUBE_API_KEY)
         }.build()
         val response = try {

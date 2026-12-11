@@ -6,39 +6,10 @@ import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.filled.Forward10
-import androidx.compose.material.icons.filled.FullscreenExit
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Replay10
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.SkipPrevious
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.SliderState
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.DialogWindowProvider
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
-import com.learn.deutsch.presentation.video.RoundIcon
-import com.learn.deutsch.presentation.video.clock
-import kotlinx.coroutines.delay
-import kotlin.time.Duration.Companion.seconds
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -47,11 +18,14 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -61,20 +35,29 @@ import androidx.compose.material.icons.filled.ArrowBackIosNew
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkAdd
 import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ClosedCaption
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Forward10
 import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.RepeatOne
 import androidx.compose.material.icons.filled.Replay
+import androidx.compose.material.icons.filled.Replay10
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -82,37 +65,59 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import com.learn.deutsch.R
 import com.learn.deutsch.ai.VideoWord
 import com.learn.deutsch.presentation.video.CaptionMode
 import com.learn.deutsch.presentation.video.LearningVideo
+import com.learn.deutsch.presentation.video.RoundIcon
 import com.learn.deutsch.presentation.video.VideoLibrary
 import com.learn.deutsch.presentation.video.VideoRow
 import com.learn.deutsch.presentation.video.VideoUiState
 import com.learn.deutsch.presentation.video.VideoViewModel
+import com.learn.deutsch.presentation.video.clock
 import com.learn.deutsch.presentation.video.meta
 import com.learn.deutsch.utils.components.SmallSwitch
+import com.learn.deutsch.utils.noRippleClickable
+import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.seconds
 
 
-// ---------------------------------------------------------------- player screen
+// player screen
 @Composable
 fun PlayerScreen(
     state: VideoUiState,
@@ -134,7 +139,8 @@ fun PlayerScreen(
             IconButton(onClick = onClose) {
                 Icon(
                     imageVector = Icons.Default.ArrowBackIosNew,
-                    contentDescription = stringResource(R.string.video_close)
+                    contentDescription = stringResource(R.string.video_close),
+                    modifier = Modifier.size(20.dp)
                 )
             }
             Text(
@@ -143,7 +149,7 @@ fun PlayerScreen(
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Start,
-                maxLines = 2,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             MoreMenu(video, state.library, actions, vm)
@@ -156,8 +162,31 @@ fun PlayerScreen(
                     .aspectRatio(16f / 9f),
                 inFullScreen = false
             )
-            SeekBarView(player = actions.player, modifier = Modifier.padding(horizontal = 16.dp))
-            ToolBar(actions = actions, modifier = Modifier.padding(horizontal = 16.dp))
+            SeekBarView(player = actions.player, modifier = Modifier.padding(horizontal = 15.dp))
+
+            Row(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // Video name
+                Text(
+                    text = video.title,
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Start,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                // Watch later: filled when saved; tap to save or remove.
+                val later = video.id in state.library.later
+                IconButton(onClick = { vm.toggleLater(video) }) {
+                    Icon(
+                        imageVector = if (later) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
+                        contentDescription = stringResource(if (later) R.string.video_remove_later else R.string.video_later)
+                    )
+                }
+            }
         }
         val learning: @Composable ColumnScope.() -> Unit = {
             LearningTools(state, video, actions, speakingId, vm, onSaveWord)
@@ -203,51 +232,6 @@ fun PlayerScreen(
     }
 }
 
-/** Subtitles · Speed · Translate (English subtitles) · Fullscreen. */
-@Composable
-fun ToolBar(actions: PlayerActions, modifier: Modifier) {
-    Card(modifier.fillMaxWidth(), shape = RoundedCornerShape(8.dp)) {
-        Row(Modifier.padding(vertical = 4.dp)) {
-            ToolButton(
-                Icons.Default.ClosedCaption,
-                stringResource(R.string.video_captions),
-                actions.captions == CaptionMode.ORIGINAL
-            ) {
-                actions.onCaptions(if (actions.captions == CaptionMode.ORIGINAL) CaptionMode.OFF else CaptionMode.ORIGINAL)
-            }
-            var speedOpen by remember { mutableStateOf(false) }
-            Box(Modifier.weight(1f)) {
-                ToolButton(
-                    Icons.Default.Speed,
-                    "${actions.speed}x",
-                    actions.speed != 1f,
-                    modifier = Modifier
-                ) { speedOpen = true }
-                DropdownMenu(expanded = speedOpen, onDismissRequest = { speedOpen = false }) {
-                    SPEEDS.forEach { s ->
-                        DropdownMenuItem(
-                            text = { Text("${s}x") },
-                            onClick = { actions.onSpeed(s); speedOpen = false })
-                    }
-                }
-            }
-            ToolButton(
-                Icons.Default.Translate,
-                stringResource(R.string.video_translate),
-                actions.captions == CaptionMode.ENGLISH
-            ) {
-                actions.onCaptions(if (actions.captions == CaptionMode.ENGLISH) CaptionMode.OFF else CaptionMode.ENGLISH)
-            }
-            ToolButton(
-                Icons.Default.Fullscreen,
-                stringResource(R.string.video_fullscreen),
-                false,
-                onClick = actions.onFullscreen
-            )
-        }
-    }
-}
-
 
 /** Repeat a part (A–B loop), the video's words, and the AI's explanation of the video. */
 @Composable
@@ -260,13 +244,14 @@ fun LearningTools(
     onSaveWord: (VideoWord) -> Unit,
 ) {
     var expanded by rememberSaveable { mutableStateOf(true) }
-    var explain by rememberSaveable(video.id) { mutableStateOf(false) }
+    var showWord by rememberSaveable(video.id) { mutableStateOf(false) }
+    var aiExplain by rememberSaveable(video.id) { mutableStateOf(false) }
     Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(8.dp)) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { expanded = !expanded },
+                    .noRippleClickable { expanded = !expanded },
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
@@ -274,7 +259,7 @@ fun LearningTools(
                     modifier = Modifier
                         .weight(1f)
                         .padding(start = 4.dp),
-                    style = MaterialTheme.typography.titleMedium
+                    style = MaterialTheme.typography.titleSmall
                 )
                 Icon(
                     imageVector = if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
@@ -290,25 +275,33 @@ fun LearningTools(
                             0 -> R.string.video_loop; 1 -> R.string.video_loop_a; else -> R.string.video_loop_ab
                         }
                     ),
-                    actions.loop > 0,
+                    on = actions.loop > 0,
                     onClick = actions.onLoop,
                 )
                 ToolTile(
                     icon = Icons.AutoMirrored.Filled.MenuBook,
-                    stringResource(R.string.video_words),
-                    state.words != null
-                ) {
-                    if (state.words == null && !state.wordsLoading) vm.loadWords()
-                }
+                    label = stringResource(R.string.video_words),
+                    on = state.words != null || showWord,
+                    onClick = {
+                        if (state.words == null && !state.wordsLoading) vm.loadWords()
+                        showWord = !showWord
+                        aiExplain = false
+                    }
+                )
                 ToolTile(
                     icon = Icons.Default.Psychology,
-                    stringResource(R.string.video_explain),
-                    explain
-                ) { explain = !explain }
+                    label = stringResource(R.string.video_explain),
+                    on = aiExplain
+                ) {
+                    aiExplain = !aiExplain
+                    showWord = false
+                }
             }
-            if (state.wordsLoading) LinearProgressIndicator(Modifier.fillMaxWidth())
-            state.words?.let { Words(it, speakingId, vm::speak, onSaveWord) }
-            if (explain) Explanation(video)
+            if (showWord) {
+                if (state.wordsLoading) LinearProgressIndicator(Modifier.fillMaxWidth())
+                state.words?.let { Words(it, speakingId, vm::speak, onSaveWord) }
+            }
+            if (aiExplain) Explanation(video)
         }
     }
 }
@@ -354,8 +347,8 @@ private fun Explanation(video: LearningVideo) {
         if (video.why.isNotBlank()) {
             Row(verticalAlignment = Alignment.Top) {
                 Icon(
-                    Icons.Default.Verified,
-                    null,
+                    imageVector = Icons.Default.Verified,
+                    contentDescription = null,
                     modifier = Modifier
                         .size(18.dp)
                         .padding(top = 2.dp),
@@ -428,14 +421,14 @@ private fun Words(
 private fun NextVideo(state: VideoUiState, vm: VideoViewModel) {
     val next = state.next
     Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(8.dp)) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = stringResource(R.string.video_next_title),
                     modifier = Modifier
                         .weight(1f)
                         .padding(start = 4.dp),
-                    style = MaterialTheme.typography.titleMedium
+                    style = MaterialTheme.typography.titleSmall
                 )
                 Text(
                     text = stringResource(R.string.video_autoplay),
@@ -474,81 +467,76 @@ fun MoreMenu(
     vm: VideoViewModel
 ) {
     var open by remember { mutableStateOf(false) }
+    var speeds by remember { mutableStateOf(false) } // the menu shows the speeds instead
     Box {
-        IconButton(onClick = { open = true }) {
+        IconButton(onClick = { open = true; speeds = false }) {
             Icon(
                 imageVector = Icons.Default.MoreVert,
                 contentDescription = stringResource(R.string.video_more_options)
             )
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            if (speeds) {
+                SPEEDS.forEach { s ->
+                    DropdownMenuItem(
+                        text = { Text("${s}x") },
+                        trailingIcon = { if (s == actions.speed) Icon(Icons.Default.Check, null) },
+                        onClick = { actions.onSpeed(s); open = false },
+                    )
+                }
+                return@DropdownMenu
+            }
             val favorite = video.id in library.favorites
-            val later = video.id in library.later
+//            val later = video.id in library.later
             DropdownMenuItem(
                 text = { Text(text = stringResource(if (favorite) R.string.video_unfavorite else R.string.video_favorite)) },
                 leadingIcon = {
                     Icon(
-                        if (favorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                        null
+                        imageVector = if (favorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                        contentDescription = null
                     )
                 },
                 onClick = { vm.toggleFavorite(video); open = false },
             )
+            // Subtitles and Translate (English subtitles): tap again to turn off.
+            listOf(
+                Triple(CaptionMode.ORIGINAL, Icons.Default.ClosedCaption, R.string.video_captions),
+                Triple(CaptionMode.ENGLISH, Icons.Default.Translate, R.string.video_translate),
+            ).forEach { [mode, icon, label] ->
+                val on = actions.captions == mode
+                DropdownMenuItem(
+                    text = { Text(stringResource(label)) },
+                    leadingIcon = { Icon(icon, null) },
+                    trailingIcon = { if (on) Icon(Icons.Default.Check, null) },
+                    onClick = {
+                        actions.onCaptions(if (on) CaptionMode.OFF else mode); open = false
+                    },
+                )
+            }
             DropdownMenuItem(
-                text = { Text(text = stringResource(if (later) R.string.video_remove_later else R.string.video_later)) },
-                leadingIcon = {
-                    Icon(
-                        if (later) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
-                        null
-                    )
-                },
-                onClick = { vm.toggleLater(video); open = false },
+                text = { Text("${actions.speed}x") },
+                leadingIcon = { Icon(Icons.Default.Speed, null) },
+                onClick = { speeds = true },
             )
-            DropdownMenuItem(
-                text = { Text(text = stringResource(R.string.video_repeat)) },
-                leadingIcon = { Icon(Icons.Default.Replay, null) },
-                onClick = { actions.player.seekTo(0f); actions.player.play(); open = false },
-            )
+//            DropdownMenuItem(
+//                text = { Text(text = stringResource(if (later) R.string.video_remove_later else R.string.video_later)) },
+//                leadingIcon = {
+//                    Icon(
+//                        imageVector = if (later) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
+//                        contentDescription = null
+//                    )
+//                },
+//                onClick = { vm.toggleLater(video); open = false },
+//            )
+//            DropdownMenuItem(
+//                text = { Text(text = stringResource(R.string.video_repeat)) },
+//                leadingIcon = { Icon(Icons.Default.Replay, null) },
+//                onClick = { actions.player.seekTo(0f); actions.player.play(); open = false },
+//            )
         }
     }
 }
 
-
-@Composable
-fun RowScope.ToolButton(
-    icon: ImageVector,
-    label: String,
-    on: Boolean,
-    onClick: () -> Unit
-) = ToolButton(icon, label, on, Modifier.weight(1f), onClick)
-
-@Composable
-private fun ToolButton(
-    icon: ImageVector,
-    label: String,
-    on: Boolean,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
-    val color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick)
-            .padding(vertical = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Icon(icon, null, tint = color)
-        Text(
-            text = label,
-            modifier = Modifier.padding(top = 4.dp),
-            style = MaterialTheme.typography.labelMedium,
-            color = color,
-            maxLines = 1
-        )
-    }
-}
 
 // ---------------------------------------------------------------- player controls
 val SPEEDS = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f)
@@ -566,6 +554,11 @@ class PlayerActions(
     val onPrevious: () -> Unit,
     val onNext: () -> Unit,
     val onFullscreen: () -> Unit,
+    /** False: no video before / after this one, so the button is disabled. */
+    val hasPrevious: Boolean = true,
+    val hasNext: Boolean = true,
+    /** The video's thumbnail, shown until it starts playing. */
+    val poster: ImageBitmap? = null,
 )
 
 /**
@@ -583,12 +576,16 @@ private fun PlayerSurface(
     var visible by remember { mutableStateOf(true) }
     LaunchedEffect(visible, player.playing) {
         if (visible && player.playing) {
-            delay(2.seconds)
+            delay(3.seconds)
             visible = false
         }
     }
     Box(modifier.background(Color.Black), contentAlignment = Alignment.Center) {
-        PlayerView(player = player, modifier = Modifier.fillMaxSize())
+        PlayerView(player = player, inFullScreen = inFullScreen, modifier = Modifier.fillMaxSize())
+        // The thumbnail at once instead of a black box and YouTube's loading screen.
+        if (!player.started) actions.poster?.let {
+            Image(it, null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+        }
         // Over the WebView, which would otherwise take the tap.
         Box(
             modifier = Modifier
@@ -611,14 +608,14 @@ private fun PlayerSurface(
             ) {
                 Row(
                     modifier = Modifier.align(Alignment.Center),
-                    horizontalArrangement = Arrangement.spacedBy(28.dp),
+                    horizontalArrangement = Arrangement.spacedBy(24.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Previous/next only in fullscreen; the player screen has the Next video card.
-                    if (inFullScreen) RoundIcon(
+                    RoundIcon(
                         Icons.Default.SkipPrevious,
                         stringResource(R.string.video_previous),
-                        40.dp,
+                        48.dp,
+                        enabled = actions.hasPrevious,
                         onClick = actions.onPrevious
                     )
                     RoundIcon(
@@ -627,12 +624,15 @@ private fun PlayerSurface(
                         48.dp
                     ) { player.seekBy(-10f) }
                     when {
+                        // At the end: watch it again (Next is right beside).
                         ended -> RoundIcon(
-                            Icons.Default.SkipNext,
-                            stringResource(R.string.video_next_up),
-                            64.dp,
-                            onClick = actions.onNext
-                        )
+                            Icons.Default.Replay,
+                            stringResource(R.string.video_repeat),
+                            66.dp
+                        ) {
+//                            player.seekTo(0f);
+                            player.play()
+                        }
 
                         player.playing -> RoundIcon(
                             Icons.Default.Pause,
@@ -653,10 +653,11 @@ private fun PlayerSurface(
                         stringResource(R.string.video_forward),
                         48.dp
                     ) { player.seekBy(10f) }
-                    if (inFullScreen) RoundIcon(
+                    RoundIcon(
                         Icons.Default.SkipNext,
                         stringResource(R.string.video_next),
-                        40.dp,
+                        48.dp,
+                        enabled = actions.hasNext,
                         onClick = actions.onNext
                     )
                 }
@@ -675,7 +676,7 @@ private fun PlayerSurface(
                         .padding(10.dp)
                         .size(36.dp)
                         .clip(RoundedCornerShape(8.dp))
-                        .background(Color.Black.copy(alpha = 0.55f))
+//                        .background(Color.Black.copy(alpha = 0.55f))
                         .clickable(onClick = actions.onFullscreen),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -692,9 +693,14 @@ private fun PlayerSurface(
 }
 
 @Composable
-private fun PlayerView(player: YouTubePlayerController, modifier: Modifier) {
-    // One player view for the player screen and fullscreen: moved to whichever is shown.
-    AndroidView(
+private fun PlayerView(player: YouTubePlayerController, inFullScreen: Boolean, modifier: Modifier) {
+    // One player view for the player screen and fullscreen: fullscreen holds it while open; on
+    // close the player screen gets a new AndroidView (a kept one never re-adds the view).
+    if (inFullScreen) DisposableEffect(player) {
+        player.fullscreenHosts++
+        onDispose { player.fullscreenHosts-- }
+    }
+    if (inFullScreen || player.fullscreenHosts == 0) AndroidView(
         factory = { player.view.also { (it.parent as? ViewGroup)?.removeView(it) } },
         modifier = modifier
     )
@@ -831,6 +837,9 @@ fun FullscreenPlayer(
                 actions.onPrevious,
                 onNext,
                 onExit,
+                actions.hasPrevious,
+                actions.hasNext,
+                actions.poster,
             )
             PlayerSurface(
                 actions = exitActions,

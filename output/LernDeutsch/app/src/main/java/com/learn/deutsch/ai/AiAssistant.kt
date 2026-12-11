@@ -16,6 +16,7 @@ import com.learn.deutsch.network.ResponseFormat
 import com.learn.deutsch.network.endpointUrl
 import com.learn.deutsch.utils.CommonUrl
 import com.learn.deutsch.features.translation.toTranslationException
+import com.learn.deutsch.features.conversation.quiz.Noun
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.Serializable
@@ -127,6 +128,13 @@ data class VideoWord(val word: String = "", val article: String = "", val englis
 @Serializable
 data class VideoWords(val words: List<VideoWord> = emptyList())
 
+@Serializable
+data class QuizNouns(val nouns: List<Noun> = emptyList(), val sentences: List<QuizSentence> = emptyList())
+
+/** A German sentence and its English meaning, for Sentence Builder. */
+@Serializable
+data class QuizSentence(val german: String = "", val english: String = "")
+
 /**
  * A documentary-style explanation: a catchy [title] line, the [text] paragraphs, the background
  * [mood] the model picked (ocean, rain, forest, space or calm, for the built-in music), the
@@ -183,7 +191,7 @@ class AiAssistant @Inject constructor(
         var sentAt = 0L
         var done = false
         val reply = completeChat(messages, temperature = 0.5) { written ->
-            val (text, complete) = partialJsonString(written, "reply") ?: return@completeChat
+            val [text, complete] = partialJsonString(written, "reply") ?: return@completeChat
             val now = System.currentTimeMillis()
             if (done || text == sent || (!complete && now - sentAt < 300)) return@completeChat
             sent = text
@@ -344,7 +352,7 @@ class AiAssistant @Inject constructor(
         """.trimIndent()
         val content = completeChat(
             listOf(ChatMessage("system", system), ChatMessage("user", "Topic: $topic\n\nVideos:\n$videos")),
-            temperature = 0.1, // a judgement, not creativity
+            temperature = 0.1, // a judgment, not creativity
         ).content
         return decodeObject(content, VideoReview.serializer())
     }
@@ -363,6 +371,34 @@ class AiAssistant @Inject constructor(
             temperature = 0.3,
         ).content
         return decodeObject(content, VideoWords.serializer()).words.filter { it.word.isNotBlank() }
+    }
+
+    /**
+     * 12 different German words on [topic] for the Quiz: 8 nouns with der/die/das and 4 verbs
+     * (infinitive, article ""), each with an emoji when one fits; and 6 short sentences on it.
+     */
+    suspend fun quizNouns(topic: String): QuizNouns {
+        val system = """
+            Give 12 different common German words about the topic the user names, for an A1-A2 learner:
+            8 nouns and 4 verbs. Reply with only one JSON object: {"nouns": [{"article": for a noun "der",
+            "die" or "das", for a verb "", "word": the noun without article or the verb in the infinitive,
+            "english": its English meaning (1 to 3 words, verbs with "to", e.g. "to cook"),
+            "urlOrEmoji": one emoji that clearly shows it, or "" when no emoji fits}],
+            "sentences": 6 different short, simple German sentences on the topic, 4 to 8 words each,
+            [{"german": the sentence, "english": its English meaning}]}
+        """.trimIndent()
+        val content = completeChat(
+            listOf(ChatMessage("system", system), ChatMessage("user", topic)),
+            temperature = 0.7,
+        ).content
+        val got = decodeObject(content, QuizNouns.serializer())
+        return QuizNouns(
+            got.nouns
+                .filter { it.article in setOf("der", "die", "das", "") && it.word.isNotBlank() && it.english.isNotBlank() }
+                .distinctBy { it.word.lowercase() },
+            // At least 3 different words, so the shuffled order can differ from the sentence.
+            got.sentences.filter { it.english.isNotBlank() && it.german.split(" ").filter(String::isNotBlank).toSet().size >= 3 },
+        )
     }
 
     /** The JSON object in the model's [content] (it sometimes adds prose around it). */

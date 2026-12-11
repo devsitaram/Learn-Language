@@ -60,12 +60,16 @@ data class VideoUiState(
         }
     val suggestions: List<String> get() = curriculum(library.language, library.level).take(5)
 
-    /** The video after [current] in the list it is in (the found videos when in none). */
-    val next: LearningVideo?
-        get() {
-            val list = shown.takeIf { l -> l.any { it.id == current?.id } } ?: found
-            return list.getOrNull(list.indexOfFirst { it.id == current?.id } + 1)
-        }
+    /** The list [current] is in (the found videos when in none), and its place there. */
+    val playlist: List<LearningVideo> get() = shown.takeIf { l -> l.any { it.id == current?.id } } ?: found
+    val index: Int get() = playlist.indexOfFirst { it.id == current?.id }
+
+    /** The video after [current] in [playlist]. */
+    val next: LearningVideo? get() = playlist.getOrNull(index + 1)
+    val hasPrevious: Boolean get() = index > 0
+
+    /** A next video, or (found videos, no search) the next topic's videos after the last one. */
+    val hasNext: Boolean get() = next != null || (playlist === found && query.isBlank())
 }
 
 /**
@@ -107,7 +111,10 @@ class VideoViewModel @Inject constructor(
     fun closePlayer() = _state.update { it.copy(watching = false) }
     fun setAutoNext(on: Boolean) = changeLibrary { it.copy(autoNext = on) }
     fun setQuery(query: String) = _state.update { it.copy(query = query) }
-    fun showList(list: VideoList) = _state.update { it.copy(list = list) }
+    fun showList(list: VideoList) {
+        _state.update { it.copy(list = list) }
+        loadThumbs(_state.value.shown) // History, Favorites, Saved: only search results load them otherwise.
+    }
     fun dismissError() = _state.update { it.copy(error = null) }
 
     fun clearQuery() {
@@ -180,15 +187,13 @@ class VideoViewModel @Inject constructor(
     fun next() = step(1)
     fun previous() = step(-1)
 
-    /** The neighbour in the list shown; past the end of the found videos, the next topic's videos. */
+    /** The neighbor in the list shown; past the end of the found videos, the next topic's videos. */
     private fun step(by: Int) {
         val s = _state.value
-        val list = s.shown.takeIf { l -> l.any { it.id == s.current?.id } } ?: s.found
-        val i = list.indexOfFirst { it.id == s.current?.id }
-        val target = list.getOrNull(i + by)
+        val target = s.playlist.getOrNull(s.index + by)
         when {
             target != null -> select(target)
-            by > 0 && list === s.found && s.query.isBlank() -> recommend(after = s.topic, autoplay = true)
+            by > 0 && s.hasNext -> recommend(after = s.topic, autoplay = true)
         }
     }
 
@@ -196,6 +201,8 @@ class VideoViewModel @Inject constructor(
     fun onTick(videoId: String, positionSec: Int, durationSec: Int, playing: Boolean) {
         // A tick from the previous video, just after a new one was picked: not this video's position.
         val video = _state.value.current?.takeIf { it.id == videoId } ?: return
+        // Playing again after the end (Replay, seek back, play): no longer "ended".
+        if (playing && _state.value.ended) _state.update { it.copy(ended = false) }
         changeLibrary { lib ->
             val old = lib.progress[video.id] ?: VideoProgress()
             val watched = if (playing) 1 else 0

@@ -14,6 +14,7 @@
     <string name="tab_words">Wörter</string>
     <string name="tab_settings">Einstellungen</string>
     <string name="status_offline">Offline</string>
+    <string name="status_no_internet">Keine Internetverbindung</string>
     <string name="action_expand">Aufklappen</string>
     <string name="action_collapse">Zuklappen</string>
     <string name="cd_typing">Schreibt…</string>

@@ -34,11 +34,17 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.runtime.Composable
+import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -73,7 +79,6 @@ import com.learn.deutsch.R
 import com.learn.deutsch.presentation.video.playerscreen.FullscreenPlayer
 import com.learn.deutsch.presentation.video.playerscreen.PlayerActions
 import com.learn.deutsch.presentation.video.playerscreen.PlayerScreen
-import com.learn.deutsch.presentation.video.playerscreen.SPEEDS
 import com.learn.deutsch.presentation.video.playerscreen.YouTubePlayerController
 import com.learn.deutsch.presentation.video.videoDetails.BrowseScreen
 import com.learn.deutsch.utils.components.LocalFullScreenContent
@@ -117,6 +122,16 @@ fun VideoRoute(vm: VideoViewModel, onSaveWord: (String, Language, String) -> Uni
     var speed by rememberSaveable { mutableFloatStateOf(1f) }
     var captions by rememberSaveable { mutableStateOf(CaptionMode.OFF) }
     var fullscreen by rememberSaveable { mutableStateOf(false) }
+    // Moving the WebView between the fullscreen window and the screen pauses it: play on if it was playing.
+    var resume by remember { mutableStateOf(false) }
+    val setFullscreen = { on: Boolean -> resume = player.playing; fullscreen = on }
+    LaunchedEffect(fullscreen) {
+        if (resume) {
+            delay(500.milliseconds) // until the view is in its new window
+            if (!player.playing) player.play()
+            resume = false
+        }
+    }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
     // A–B loop to replay a part: first tap marks A, second B, third clears.
     var loopA by remember { mutableStateOf<Float?>(null) }
@@ -130,6 +145,8 @@ fun VideoRoute(vm: VideoViewModel, onSaveWord: (String, Language, String) -> Uni
             if (a != null && b != null && pos >= b) player.seekTo(a)
         }
     }
+    val thumb = current?.let { state.thumbs[it.id] }
+    val poster = remember(thumb) { thumb?.asImageBitmap() }
     val actions = PlayerActions(
         player = player,
         speed = speed,
@@ -159,7 +176,10 @@ fun VideoRoute(vm: VideoViewModel, onSaveWord: (String, Language, String) -> Uni
         },
         onPrevious = vm::previous,
         onNext = vm::next,
-        onFullscreen = { fullscreen = !fullscreen },
+        onFullscreen = { setFullscreen(!fullscreen) },
+        hasPrevious = state.hasPrevious,
+        hasNext = state.hasNext,
+        poster = poster,
     )
     val ended = state.ended && !state.library.autoNext
 
@@ -171,7 +191,7 @@ fun VideoRoute(vm: VideoViewModel, onSaveWord: (String, Language, String) -> Uni
     }
 
     if (fullscreen) {
-        FullscreenPlayer(actions, ended, vm::next) { fullscreen = false }
+        FullscreenPlayer(actions, ended, vm::next) { setFullscreen(false) }
     }
     if (settingsOpen) {
         VideoSettingsSheet(
@@ -214,7 +234,7 @@ fun VideoRoute(vm: VideoViewModel, onSaveWord: (String, Language, String) -> Uni
     }
 }
 
-// ---------------------------------------------------------------- shared by list and player screens
+// shared by list and player screens
 /** One video in a list: thumbnail, title, level · topic · length and a play button. */
 @Composable
 fun VideoRow(
@@ -228,8 +248,7 @@ fun VideoRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(8.dp))
-            .clickable(onClick = onPlay)
-            .padding(vertical = 8.dp),
+            .clickable(onClick = onPlay),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -249,7 +268,7 @@ fun VideoRow(
             )
             WatchedBar(video, progress, modifier = Modifier.align(Alignment.BottomStart))
         }
-        Column(modifier = Modifier.weight(1f)) {
+        Column(modifier = Modifier.weight(1f).padding(start = 8.dp)) {
             Text(
                 text = video.title,
                 style = MaterialTheme.typography.bodySmall,
@@ -277,7 +296,8 @@ fun VideoRow(
             FilledTonalIconButton(onClick = onPlay) {
                 Icon(
                     imageVector = Icons.Default.PlayArrow,
-                    contentDescription = stringResource(R.string.video_play)
+                    contentDescription = stringResource(R.string.video_play),
+                    modifier = Modifier.size(20.dp)
                 )
             }
         }
@@ -325,13 +345,14 @@ fun LearningVideo.meta(): String =
     )
         .joinToString(" · ")
 
-/** A white icon on a dark circle, for use over video and thumbnails. */
+/** A white icon on a dark circle, for use over video and thumbnails; faded and not clickable when not [enabled]. */
 @Composable
 fun RoundIcon(
     icon: ImageVector,
     description: String?,
     size: Dp,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     onClick: () -> Unit
 ) {
     Box(
@@ -339,9 +360,9 @@ fun RoundIcon(
             .size(size)
             .clip(CircleShape)
             .background(Color.Black.copy(alpha = 0.55f))
-            .clickable(onClick = onClick),
+            .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { Icon(icon, description, Modifier.size(size * 0.55f), tint = Color.White) }
+    ) { Icon(icon, description, Modifier.size(size * 0.55f), tint = Color.White.copy(alpha = if (enabled) 1f else 0.38f)) }
 }
 
 /** "A1 · Beginner" */
@@ -383,20 +404,26 @@ private fun VideoSettingsSheet(
 ) {
     var language by remember { mutableStateOf(library.language) }
     var level by remember { mutableStateOf(library.level) }
-    // Fully open (no half-open step): otherwise the pinned Done button starts below the screen edge.
+    // About half the window for the settings: the sheet never covers the whole screen.
+    val maxSettings = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } * 0.45f
     ModalBottomSheet(
         onDismissRequest = { onClose(language, level) },
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        // Only open or closed: a half-open step would leave the pinned Done button below the screen edge.
+        sheetState = rememberBottomSheetState(
+            initialValue = SheetValue.Hidden,
+            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+        ),
     ) {
         val scroll = rememberScrollState()
         // Settings scroll (scrollbar on the right); Done stays pinned below them.
         Column(
             modifier = Modifier
                 .weight(1f, fill = false)
+                .heightIn(max = maxSettings)
                 .scrollbar(scroll, MaterialTheme.colorScheme.outline)
                 .verticalScroll(scroll)
                 .padding(horizontal = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             SettingLabel(R.string.video_settings_language)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -425,15 +452,15 @@ private fun VideoSettingsSheet(
                         label = { Text(stringResource(m.label())) })
                 }
             }
-            SettingLabel(R.string.video_settings_speed)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SPEEDS.forEach { s ->
-                    FilterChip(
-                        selected = actions.speed == s,
-                        onClick = { actions.onSpeed(s) },
-                        label = { Text("${s}x") })
-                }
-            }
+//            SettingLabel(R.string.video_settings_speed)
+//            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+//                SPEEDS.forEach { s ->
+//                    FilterChip(
+//                        selected = actions.speed == s,
+//                        onClick = { actions.onSpeed(s) },
+//                        label = { Text("${s}x") })
+//                }
+//            }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(text = stringResource(R.string.video_autonext), modifier = Modifier.weight(1f))
                 Switch(library.autoNext, onAutoNext)

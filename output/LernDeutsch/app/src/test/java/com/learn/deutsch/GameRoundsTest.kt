@@ -45,6 +45,18 @@ class GameRoundsTest {
     }
 
     @Test
+    fun verbsWorkButNeverInDerDieDas() {
+        val kochen = Noun("", "kochen", "to cook", "")
+        val words = listOf(apfel, kochen, Noun("die", "Pfanne", "pan", ""), Noun("", "essen", "to eat", ""))
+        val random = Random(4)
+        repeat(100) {
+            assertNotEquals("", (newRound(GameType.ARTICLE, random, words) as Round.Choice).answer)
+        }
+        assertEquals("kochen", kochen.full)
+        assertTrue(isSaidCorrectly("Kochen!", kochen))
+    }
+
+    @Test
     fun saidAnswerIgnoresCaseArticleAndPunctuation() {
         assertTrue(isSaidCorrectly("apfel", apfel))
         assertTrue(isSaidCorrectly("Der Apfel.", apfel))

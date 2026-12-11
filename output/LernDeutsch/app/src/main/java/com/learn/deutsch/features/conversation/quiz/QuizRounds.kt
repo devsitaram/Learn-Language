@@ -2,14 +2,19 @@ package com.learn.deutsch.features.conversation.quiz
 
 import androidx.annotation.StringRes
 import com.learn.deutsch.R
+import kotlinx.serialization.Serializable
 import kotlin.random.Random
 
-/** A German noun with its article, English meaning and an emoji used as its picture. */
-data class Noun(val article: String, val word: String, val english: String, val emoji: String) {
-    val full get() = "$article $word"
+/**
+ * A German word for the Quiz: a noun with its [article], or a verb ([article] ""), its English
+ * meaning and its picture: an emoji, a photo URL, or "" for none.
+ */
+@Serializable
+data class Noun(val article: String = "", val word: String = "", val english: String = "", val urlOrEmoji: String = "") {
+    val full get() = if (article.isBlank()) word else "$article $word"
 }
 
-// ponytail: fixed built-in list; mix in the user's Vocabulary nouns if more variety is wanted.
+/** Only for offline Built-in nouns: the first game, and whenever the AI can't give new ones (offline, error). */
 val NOUNS = listOf(
     Noun("der", "Apfel", "apple", "🍎"), Noun("die", "Banane", "banana", "🍌"), Noun("das", "Brot", "bread", "🍞"),
     Noun("der", "Hund", "dog", "🐕"), Noun("die", "Katze", "cat", "🐈"), Noun("das", "Haus", "house", "🏠"),
@@ -24,7 +29,7 @@ val NOUNS = listOf(
     Noun("die", "Tasche", "bag", "👜"), Noun("der", "Schuh", "shoe", "👟"), Noun("das", "Bett", "bed", "🛏️"),
 )
 
-/** German sentence and its English meaning, for Sentence Builder. */
+/** Built-in German sentences and their English meaning for Sentence Builder, when the AI can't give new ones (offline, error). */
 val SENTENCES = listOf(
     "Ich trinke jeden Morgen Kaffee." to "I drink coffee every morning.",
     "Wo ist der Bahnhof?" to "Where is the train station?",
@@ -85,14 +90,34 @@ sealed interface Round {
 
 const val ROUNDS_PER_GAME = 10
 
-/** A new random round of [type]. */
-fun newRound(type: GameType, random: Random = Random): Round {
-    val noun = NOUNS.random(random)
-    fun others(n: Int) = (NOUNS - noun).shuffled(random).take(n)
+/** What makes the question itself (Der/Die/Das's answer alone is only der, die or das). */
+val Round.key get() = if (this is Round.Choice) "$type $prompt $emoji $spoken $answer" else "$type $answer"
+
+/** The round's picture: an emoji, a photo URL, or "" for none. */
+val Round.picture get() = when (this) {
+    is Round.Choice -> if (spoken == null) emoji else ""
+    is Round.Say -> noun.urlOrEmoji
+    else -> ""
+}
+
+/** A new random round of [type], using words from [nouns] (at least 4). */
+fun newRound(
+    type: GameType,
+    random: Random = Random,
+    nouns: List<Noun> = NOUNS,
+    sentences: List<Pair<String, String>> = SENTENCES,
+): Round {
+    // Der/Die/Das needs a noun and Picture a picture; the other games take any word.
+    val noun = when (type) {
+        GameType.ARTICLE -> nouns.filter { it.article.isNotBlank() }.ifEmpty { NOUNS }
+        GameType.PICTURE -> nouns.filter { it.urlOrEmoji.isNotBlank() }.ifEmpty { nouns }
+        else -> nouns
+    }.random(random)
+    fun others(n: Int) = (nouns - noun).shuffled(random).take(n)
     return when (type) {
-        GameType.ARTICLE -> Round.Choice(type, noun.word, noun.emoji, null, listOf("der", "die", "das"), noun.article)
+        GameType.ARTICLE -> Round.Choice(type, noun.word, noun.urlOrEmoji, null, listOf("der", "die", "das"), noun.article)
         GameType.PICTURE -> Round.Choice(
-            type, "", noun.emoji, null, (others(3) + noun).shuffled(random).map { it.full }, noun.full,
+            type, "", noun.urlOrEmoji, null, (others(3) + noun).shuffled(random).map { it.full }, noun.full,
         )
         GameType.LISTEN -> Round.Choice(
             type, "", "🔊", noun.full, (others(3) + noun).shuffled(random).map { it.english }, noun.english,
@@ -103,8 +128,8 @@ fun newRound(type: GameType, random: Random = Random): Round {
             Round.Match(pairs, pairs.map { it.english }.shuffled(random))
         }
         GameType.SENTENCE -> {
-            val (german, english) = SENTENCES.random(random)
-            val words = german.split(" ")
+            val [german, english] = sentences.random(random)
+            val words = german.split(" ").filter(String::isNotBlank)
             // Shuffle until the order differs (every sentence has several different words).
             var shuffled = words.shuffled(random)
             while (shuffled == words) shuffled = words.shuffled(random)

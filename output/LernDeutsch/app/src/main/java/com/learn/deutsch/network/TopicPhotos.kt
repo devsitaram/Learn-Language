@@ -23,7 +23,7 @@ import javax.inject.Inject
 
 /**
  * A photo, the [site] it comes from (e.g. "Flickr") and its full [credit] as the license asks,
- * e.g. "Koshyk · Flickr · CC BY 2.0" (just "Wikipedia" for the article's own photos).
+ * e.g. "Oshkosh · Flickr · CC BY 2.0" (just "Wikipedia" for the article's own photos).
  */
 data class TopicPhoto(val bitmap: Bitmap, val site: String, val credit: String)
 
@@ -31,7 +31,7 @@ private data class Candidate(val url: String, val site: String, val credit: Stri
 
 /**
  * Photos of a topic from free, keyless sources: first the photos of its English Wikipedia
- * article (they show exactly the topic), then openly licensed photos found by Openverse
+ * article (they show exactly the topic), then openly licensed photos found by Open verse
  * (Flickr, Wikimedia Commons, museums, ...). Everything fails soft: no network, no results or
  * an undecodable file just give fewer photos.
  */
@@ -43,9 +43,9 @@ class TopicPhotos @Inject constructor(private val client: OkHttpClient, private 
 
     private suspend fun search(wikiTitle: String, max: Int): List<TopicPhoto> = coroutineScope {
         val wiki = runCatching { wikipediaCandidates(wikiTitle) }.getOrDefault(emptyList())
-        // Openverse also returns Wikimedia files the article already has: skip the same file names.
+        // Open verse also returns Wikimedia files the article already has: skip the same file names.
         val seen = wiki.map { fileKey(it.url) }.toSet()
-        val more = if (wiki.size >= max) emptyList() else runCatching { openverseCandidates(wikiTitle) }
+        val more = if (wiki.size >= max) emptyList() else runCatching { openVerseCandidates(wikiTitle) }
             .getOrDefault(emptyList()).filterNot { fileKey(it.url) in seen }
         // A few spare candidates, because some downloads fail.
         val candidates = (wiki + more).take(max + 3)
@@ -55,6 +55,14 @@ class TopicPhotos @Inject constructor(private val client: OkHttpClient, private 
         }
         photos.ifEmpty { listOfNotNull(leadImage(wikiTitle)?.let { TopicPhoto(it, WIKIPEDIA, WIKIPEDIA) }) }
     }
+
+    /** URL of the first photo of [wikiTitle]'s English Wikipedia article, or null. */
+    suspend fun firstPhotoUrl(wikiTitle: String): String? = withContext(Dispatchers.IO) {
+        runCatching { wikipediaCandidates(wikiTitle).firstOrNull()?.url }.getOrNull()
+    }
+
+    /** The picture at [url], or null when it can't be downloaded. */
+    suspend fun bitmap(url: String): Bitmap? = withContext(Dispatchers.IO) { runCatching { get(url)?.let(::decode) }.getOrNull() }
 
     /** The article's gallery photos (no SVG drawings or maps), in article order. */
     private fun wikipediaCandidates(title: String): List<Candidate> {
@@ -68,7 +76,7 @@ class TopicPhotos @Inject constructor(private val client: OkHttpClient, private 
     }
 
     /** Openly licensed photos from other sites, most relevant first; small ones are skipped. */
-    private fun openverseCandidates(query: String): List<Candidate> {
+    private fun openVerseCandidates(query: String): List<Candidate> {
         val q = URLEncoder.encode(query.trim(), "UTF-8")
         val body = get("${CommonUrl.OPEN_VERSE_IMAGES}?q=$q&page_size=10&mature=false")?.decodeToString() ?: return emptyList()
         return json.parseToJsonElement(body).jsonObject["results"]?.jsonArray.orEmpty().map { it.jsonObject }
@@ -76,15 +84,15 @@ class TopicPhotos @Inject constructor(private val client: OkHttpClient, private 
                 val width = r["width"]?.jsonPrimitive?.intOrNull ?: 0
                 val height = r["height"]?.jsonPrimitive?.intOrNull ?: 0
                 if (width in 1..<400 || height in 1..<300) return@mapNotNull null
-                // Big originals (several MB) come as Openverse's smaller thumbnail instead.
+                // Big originals (several MB) come as Open verse's smaller thumbnail instead.
                 val url = if (maxOf(width, height) in 1..2000) r.string("url") else r.string("thumbnail") ?: r.string("url")
                 val site = r.string("source").orEmpty().replace('_', ' ').replaceFirstChar(Char::uppercase)
-                url?.let { Candidate(it, site, openverseCredit(r, site)) }
+                url?.let { Candidate(it, site, openVerseCredit(r, site)) }
             }
     }
 
-    /** "Koshyk · Flickr · CC BY 2.0": creator (if known), site and license, as the licenses require. */
-    private fun openverseCredit(r: JsonObject, site: String): String {
+    /** "Oshkosh · Flickr · CC BY 2.0": creator (if known), site and license, as the licenses require. */
+    private fun openVerseCredit(r: JsonObject, site: String): String {
         val license = when (val l = r.string("license").orEmpty()) {
             "cc0" -> "CC0"
             "pdm" -> "Public domain"

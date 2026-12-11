@@ -60,6 +60,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.learn.deutsch.BuildConfig
@@ -171,9 +172,11 @@ private fun Section(
         (scrollTo ?: requester).bringIntoView()
         onFocused()
     }
-    Card(Modifier
-        .fillMaxWidth()
-        .bringIntoViewRequester(requester)) {
+    Card(
+        Modifier
+            .fillMaxWidth()
+            .bringIntoViewRequester(requester)
+    ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             title?.let {
                 Row(
@@ -633,30 +636,34 @@ private fun AboutSection(vm: SettingsViewModel) = Section(R.string.settings_abou
     fun size(bytes: Long) = Formatter.formatShortFileSize(context, bytes)
     val u = usage
     if (u == null) {
-        Text(stringResource(R.string.settings_checking))
+        Text(text = stringResource(R.string.settings_checking))
     } else {
         Text(
-            stringResource(R.string.storage_app, size(u.app)),
+            text = stringResource(R.string.storage_app, size(u.app)),
             style = MaterialTheme.typography.bodySmall
         )
         Text(
-            stringResource(R.string.storage_model, size(u.model)),
+            text = stringResource(R.string.storage_model, size(u.model)),
             style = MaterialTheme.typography.bodySmall
         )
         Text(
-            stringResource(R.string.storage_cache, size(u.cache)),
+            text = stringResource(R.string.storage_cache, size(u.cache)),
             style = MaterialTheme.typography.bodySmall
         )
         Text(
-            stringResource(R.string.storage_other, size(u.other)),
+            text = stringResource(R.string.storage_other, size(u.other)),
             style = MaterialTheme.typography.bodySmall
         )
         Text(
-            stringResource(R.string.storage_total, size(u.total)),
+            text = stringResource(R.string.storage_total, size(u.total)),
             style = MaterialTheme.typography.bodySmall
         )
     }
-    Text(stringResource(R.string.storage_hint), style = MaterialTheme.typography.bodySmall)
+    Text(
+        text = stringResource(R.string.storage_hint),
+        style = MaterialTheme.typography.bodySmall,
+        textAlign = TextAlign.Justify
+    )
     val cleared = stringResource(R.string.storage_cache_cleared)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton(onClick = {
@@ -713,7 +720,7 @@ private fun SavedTextField(@StringRes label: Int, value: String, onSave: (String
     var text by rememberSaveable(value) { mutableStateOf(value) }
     Row(verticalAlignment = Alignment.CenterVertically) {
         AppTextField(
-            text, { text = it }, Modifier.weight(1f),
+            value = text, onValueChange = { text = it }, modifier = Modifier.weight(1f),
             label = { Text(stringResource(label)) },
             // Clearing only empties the field; Save still applies it (a cleared AI field = free default).
             trailingIcon = clearTextIcon(text) { text = "" },

@@ -76,6 +76,7 @@ import com.learn.deutsch.data.SettingsRepository
 import com.learn.deutsch.utils.core.enabledLanguages
 import com.learn.deutsch.utils.components.LocalLanguages
 import com.learn.deutsch.utils.components.AppSnackbarMessage
+import androidx.compose.runtime.LaunchedEffect
 import com.learn.deutsch.utils.components.AppSnackbarShower
 import com.learn.deutsch.utils.components.LocalAppSnackbar
 import com.learn.deutsch.utils.components.LocalFullScreenContent
@@ -332,8 +333,13 @@ private fun AppScaffold(
                     .pointerInput(Unit) { detectTapGestures { focusManager.clearFocus() } },
             ) {
                 TabContent(tab, translateVm, onTab)
-                // Top-right, level with each screen's title.
-                NetworkStatus(Modifier.align(Alignment.TopEnd).padding(top = 20.dp, end = 16.dp))
+                val online = rememberIsOnline()
+                // Losing the connection: a short snackbar once, then the badge stays.
+                val showSnackbar = rememberSnackbarDispatcher()
+                val noInternet = stringResource(R.string.status_no_internet)
+                LaunchedEffect(online) { if (!online) showSnackbar(AppSnackbarMessage(noInternet, SnackbarTone.ERROR)) }
+                // Top-right, level with each screen's title; not over the full-window video player's title.
+                if (!online && !fullScreen) NetworkStatus(Modifier.align(Alignment.TopEnd).padding(top = 20.dp, end = 16.dp))
                 AppSnackbarHost(
                     snackbarHostState,
                     Modifier.align(Alignment.BottomCenter).padding(8.dp).testTag("app_snackbar"),
@@ -371,10 +377,9 @@ private fun AppSnackbarHost(hostState: SnackbarHostState, modifier: Modifier = M
     }
 }
 
-/** "Offline" badge, shown only while there is no internet (live from the system's default network). */
+/** "Offline" badge, shown while there is no internet. */
 @Composable
 private fun NetworkStatus(modifier: Modifier = Modifier) {
-    if (rememberIsOnline()) return
     val color = MaterialTheme.colorScheme.primary
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         Icon(Icons.Default.WifiOff, null, Modifier.size(16.dp), tint = color)

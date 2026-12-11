@@ -42,6 +42,7 @@ import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -84,12 +85,15 @@ fun BrowseScreen(
     onPlay: (LearningVideo) -> Unit
 ) {
     val lib = state.library
+    val scroll = rememberScrollState()
+    // A new search (e.g. a Studied topic at the bottom): back to the top, to the search box.
+    LaunchedEffect(state.loading) { if (state.loading) scroll.animateScrollTo(0) }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
             Modifier
                 .widthIn(max = 720.dp)
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scroll)
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
@@ -195,13 +199,13 @@ fun BrowseScreen(
                             onPlay = { onPlay(first) },
                             onLater = { vm.toggleLater(first) },
                         )
-                        if (!state.aiChecked) {
-                            Text(
-                                text = stringResource(R.string.video_not_checked),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.error
-                            )
-                        }
+//                        if (!state.aiChecked) {
+//                            Text(
+//                                text = stringResource(R.string.video_not_checked),
+//                                style = MaterialTheme.typography.bodySmall,
+//                                color = MaterialTheme.colorScheme.error
+//                            )
+//                        }
                         if (state.found.size > 1) SectionTitle(stringResource(R.string.video_more))
                         state.found.drop(1).forEach { v ->
                             VideoRow(
@@ -295,7 +299,7 @@ fun RecommendedCard(
                 onClick = onPlay
             )
             DurationBadge(
-                video, Modifier
+                video = video, modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .padding(8.dp)
             )
@@ -317,7 +321,7 @@ fun RecommendedCard(
             )
             if (video.why.isNotBlank()) {
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(12.dp),
                     color = MaterialTheme.colorScheme.tertiaryContainer
                 ) {
                     Row(

@@ -28,6 +28,10 @@ class YouTubePlayerController(context: Context, language: String) {
         private set
     var buffering by mutableStateOf(false)
         private set
+
+    /** False after [load] until the video first plays: the app shows the thumbnail meanwhile. */
+    var started by mutableStateOf(false)
+        private set
     var position by mutableFloatStateOf(0f)
         private set
     var duration by mutableFloatStateOf(0f)
@@ -40,6 +44,9 @@ class YouTubePlayerController(context: Context, language: String) {
     /** Changes for every new video, so loop marks and similar UI state can reset. */
     var loads by mutableIntStateOf(0)
         private set
+
+    /** Fullscreen players shown: while there is one, it holds [view], else the player screen. */
+    var fullscreenHosts by mutableIntStateOf(0)
 
     /** The video last passed to [load]. */
     private var videoId = ""
@@ -76,6 +83,7 @@ class YouTubePlayerController(context: Context, language: String) {
     fun load(id: String, startSec: Int, play: Boolean) {
         videoId = id
         current = false
+        started = false
         captionsApplied = false
         position = startSec.toFloat()
         duration = 0f
@@ -86,7 +94,7 @@ class YouTubePlayerController(context: Context, language: String) {
 
     fun play() = run { it.play() }
     fun pause() = run { it.pause() }
-    fun toggle() = if (playing) pause() else play()
+//    fun toggle() = if (playing) pause() else play()
 
     fun seekTo(sec: Float) {
         val to = sec.coerceIn(0f, duration.takeIf { it > 0 } ?: Float.MAX_VALUE)
@@ -153,6 +161,7 @@ class YouTubePlayerController(context: Context, language: String) {
             buffering = state == PlayerConstants.PlayerState.BUFFERING
             if (playing) {
                 current = true
+                started = true
                 if (rate != 1f) js("player.setPlaybackRate($rate)")
                 if (!captionsApplied) applyCaptions()
             }

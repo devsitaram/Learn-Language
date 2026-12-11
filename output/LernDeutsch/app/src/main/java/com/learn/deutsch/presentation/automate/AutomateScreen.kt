@@ -6,7 +6,6 @@ import android.content.res.Configuration
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
@@ -44,7 +43,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -86,6 +84,7 @@ import com.learn.deutsch.utils.core.asString
 import com.learn.deutsch.utils.components.DropdownButton
 import com.learn.deutsch.utils.components.LanguagePicker
 import com.learn.deutsch.utils.components.TypingDots
+import com.learn.deutsch.features.assistant.rememberShimmerBrush
 import com.learn.deutsch.utils.components.highlightedText
 import com.learn.deutsch.utils.components.rememberMicPermissionGate
 import com.learn.deutsch.utils.tts.TtsState
@@ -233,9 +232,8 @@ private fun <T> OptionPicker(
 
 @Composable
 private fun Session(s: AutomateUiState, vm: AutomateViewModel, retryMic: () -> Unit) {
-    val progress by animateFloatAsState(s.elapsedMs.toFloat() / s.totalMs, label = "session")
     // Top, kept compact: word count and time stacked beside the controls (they share the buttons'
-    // 48 dp height), the progress bar right below.
+    // 48 dp height).
     Column(
         horizontalAlignment = Alignment.Start,
         verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -275,14 +273,15 @@ private fun Session(s: AutomateUiState, vm: AutomateViewModel, retryMic: () -> U
                 )
             }
         }
-        LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
     }
     if (s.paused) Text(
         text = stringResource(R.string.automate_paused),
         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary,
     )
 
-    s.card?.let { WordAndResults(s, it, vm, retryMic) }
+    // No word yet (the first one is loading): a shimmer where it will be.
+    val card = s.card
+    if (card != null) WordAndResults(s, card, vm, retryMic) else if (!s.paused) WordSkeleton()
     // What happens now, under the newest content (also under the previous word's results while
     // the next word loads): dots that hop while the app works, speaks or listens.
     val status = when {
@@ -587,7 +586,6 @@ private fun Results(
 }
 
 // With the results and in the 2 s before the next word: tick to stop and read it all in English.
-
 @Composable
 fun CheckBoxView(
     modifier: Modifier = Modifier,
@@ -698,6 +696,18 @@ private fun PhotoShimmer() {
                 )
             }
     )
+}
+
+/** Placeholder of the word card: photo, word, meaning and example lines. */
+@Composable
+private fun WordSkeleton() {
+    val brush = rememberShimmerBrush()
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.fillMaxWidth().height(180.dp).clip(RoundedCornerShape(16.dp)).background(brush))
+        listOf(0.5f to 28.dp, 0.9f to 16.dp, 0.75f to 16.dp, 0.85f to 16.dp).forEach { [width, height] ->
+            Box(Modifier.fillMaxWidth(width).height(height).clip(RoundedCornerShape(6.dp)).background(brush))
+        }
+    }
 }
 
 /** 125 000 ms → "02:05". */

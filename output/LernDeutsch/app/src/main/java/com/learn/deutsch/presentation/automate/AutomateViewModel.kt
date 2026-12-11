@@ -102,105 +102,276 @@ private const val WORD_MS = 8_000L
 /** With "Practise": also the user's turn (5 s), the score and the details read aloud. */
 private const val PRACTICE_WORD_MS = 25_000L
 
-/** Topics handed to the AI in turn, so the words don't all come from one area. */
-private val TOPICS = listOf(
-    // 1. Everyday life
-    "daily life", "morning routine", "evening routine", "personal habits",
-    "daily activities", "common expressions", "greetings",
+/**
+ * Comprehensive German learning topics for AI Automate and Quiz.
+ * Topics cover everyday vocabulary, CEFR learning, grammar,
+ * communication, professional life and advanced German.
+ */
+val TOPICS = listOf(
+
+    // 1. Everyday life and routines
+    "daily life", "morning routine", "evening routine",
+    "personal habits", "daily activities", "household routines",
+    "common expressions", "greetings", "farewells",
 
     // 2. Food and drinks
-    "food", "fruits", "vegetables", "drinks", "meat", "seafood",
-    "spices", "desserts", "bakery", "cooking",
+    "food", "fruits", "vegetables", "drinks", "meat",
+    "seafood", "spices", "desserts", "bakery",
+    "dairy products", "grains", "cooking ingredients",
 
-    // 3. Home and living
+    // 3. Home and household
     "home", "rooms", "furniture", "household appliances",
-    "kitchen", "bathroom", "garden", "cleaning",
+    "kitchen", "bathroom", "bedroom", "living room",
+    "garden", "cleaning", "household objects",
 
     // 4. People and relationships
     "family", "friends", "relationships", "personality",
     "emotions", "feelings", "human characteristics",
+    "physical appearance", "personal qualities",
 
     // 5. Human body and health
     "body parts", "internal organs", "human body systems",
-    "health", "illnesses", "medical terms", "fitness",
-    "hygiene", "nutrition",
+    "health", "illnesses", "medical terminology",
+    "fitness", "hygiene", "nutrition", "dental care",
 
-    // 6. Nature and environment
-    "nature", "animals", "wild animals", "domestic animals",
-    "birds", "insects", "marine animals", "plants", "flowers",
-    "trees", "forests", "mountains", "rivers", "lakes",
-    "oceans", "weather", "seasons", "environment",
-    "climate", "natural disasters",
+    // 6. Animals and wildlife
+    "domestic animals", "wild animals", "pets", "birds",
+    "insects", "marine animals", "farm animals",
+    "reptiles", "amphibians", "animal habitats",
 
-    // 7. Geography and Earth
+    // 7. Plants and nature
+    "plants", "flowers", "trees", "forests",
+    "mountains", "rivers", "lakes", "oceans",
+    "deserts", "islands", "natural landscapes",
+
+    // 8. Weather and environment
+    "weather", "seasons", "climate", "natural disasters",
+    "environment", "pollution", "recycling",
+    "waste management", "renewable energy",
+    "sustainable living", "climate protection",
+
+    // 9. Geography and Earth
     "countries", "continents", "cities", "villages",
-    "geography", "landforms", "deserts", "islands",
-    "volcanoes", "earth science",
+    "geography", "landforms", "volcanoes",
+    "earth science", "world geography", "oceans and seas",
 
-    // 8. Education and learning
+    // 10. Education and learning
     "school", "classroom", "university", "education",
-    "subjects", "mathematics", "science", "languages",
-    "books", "stationery", "examinations",
+    "school subjects", "mathematics", "science",
+    "languages", "books", "stationery", "examinations",
+    "homework", "academic life",
 
-    // 9. Work and professions
+    // 11. Work and professions
     "jobs", "professions", "office", "business",
-    "workplace", "technology careers", "communication",
-    "meetings", "interviews",
+    "workplace", "technology careers", "meetings",
+    "employment", "colleagues", "teamwork",
+    "career development", "working hours",
 
-    // 10. Travel and transportation
-    "travel", "transport", "vehicles", "road travel",
+    // 12. Travel and transportation
+    "travel", "transportation", "vehicles", "road travel",
     "air travel", "railway", "public transport",
-    "hotel", "airport", "tourism", "directions",
+    "hotel", "airport", "tourism", "travel documents",
+    "tickets and reservations",
 
-    // 11. Shopping and money
+    // 13. Shopping and money
     "shopping", "clothes shopping", "supermarket",
-    "money", "banking", "prices", "payments",
-    "business transactions",
+    "money", "prices", "payments", "cash and cards",
+    "banking", "online banking", "savings",
+    "loans", "financial transactions",
 
-    // 12. Clothing and appearance
+    // 14. Clothing and fashion
     "clothes", "footwear", "accessories", "fashion",
-    "colours", "patterns", "materials", "appearance",
+    "jewellery", "materials", "fabrics",
+    "clothing sizes", "clothing styles",
 
-    // 13. Sports and fitness
-    "sport", "football", "cricket", "basketball",
+    // 15. Colors and patterns
+    "colours", "basic colours", "primary colours",
+    "secondary colours", "light colours", "dark colours",
+    "colour shades", "colour combinations",
+    "colour descriptions", "patterns",
+
+    // 16. Sports and fitness
+    "sports", "football", "cricket", "basketball",
     "tennis", "swimming", "athletics", "exercise",
-    "outdoor activities",
+    "outdoor activities", "sports equipment",
+    "competitions and tournaments",
 
-    // 14. Entertainment and hobbies
+    // 17. Entertainment and hobbies
     "hobbies", "music", "movies", "television",
     "gaming", "photography", "art", "dance",
-    "reading", "instruments",
+    "reading", "musical instruments", "leisure activities",
 
-    // 15. Science and technology
+    // 18. Science and technology
     "technology", "computers", "mobile phones",
     "internet", "software", "programming",
     "artificial intelligence", "robotics",
     "physics", "chemistry", "biology", "astronomy",
+    "digital technology",
 
-    // 16. Time and measurements
+    // 19. Time, numbers and measurements
     "time", "days", "months", "years", "calendar",
-    "numbers", "measurements", "units", "shapes",
-    "mathematical terms",
+    "numbers", "ordinal numbers", "measurements",
+    "units", "shapes", "mathematical terms",
+    "dates and appointments",
 
-    // 17. Society and culture
+    // 20. Society, culture and history
     "culture", "traditions", "festivals", "religion",
     "history", "government", "society", "community",
-    "languages", "nationalities",
+    "nationalities", "cultural differences",
+    "historical events",
 
-    // 18. Buildings and public places
+    // 21. Buildings and public places
     "buildings", "hospitals", "restaurants", "markets",
     "libraries", "parks", "museums", "public services",
+    "churches", "train stations", "shopping centres",
 
-    // 19. Communication and language
+    // 22. Communication and language
     "communication", "conversation", "questions",
     "answers", "verbs", "adjectives", "adverbs",
     "prepositions", "conjunctions", "idioms",
+    "pronunciation", "spelling", "word formation",
 
-    // 20. Advanced and abstract vocabulary
+    // 23. Advanced and abstract vocabulary
     "abstract concepts", "problem solving", "opinions",
     "decision making", "success", "failure",
     "responsibility", "knowledge", "freedom",
-    "society and ethics"
+    "society and ethics", "critical thinking",
+
+    // 24. Personal information and identity
+    "personal information", "personal details",
+    "introductions", "addresses", "contact information",
+    "personal documents", "marital status",
+    "nationality and identity",
+
+    // 25. Accommodation and housing
+    "renting an apartment", "house hunting",
+    "moving house", "rent and utilities",
+    "landlords and tenants", "accommodation problems",
+    "house maintenance", "property descriptions",
+
+    // 26. Directions and navigation
+    "asking for directions", "giving directions",
+    "left and right", "turning directions",
+    "location and position", "distance",
+    "maps and navigation", "spatial relationships",
+
+    // 27. Medical care and emergencies
+    "doctor appointments", "hospitals and clinics",
+    "pharmacies", "medicines", "medical equipment",
+    "first aid", "emergency situations", "accidents",
+    "emergency services", "medical instructions",
+
+    // 28. Government and official services
+    "government offices", "immigration", "visas",
+    "residence permits", "registration",
+    "official documents", "taxes",
+    "public administration", "legal vocabulary",
+
+    // 29. Insurance and contracts
+    "insurance", "health insurance", "life insurance",
+    "rental contracts", "employment contracts",
+    "terms and conditions", "legal agreements",
+    "consumer rights",
+
+    // 30. Family life and childcare
+    "parenting", "pregnancy", "babies", "childcare",
+    "kindergarten", "child development",
+    "family celebrations", "generations",
+
+    // 31. Events and social occasions
+    "birthday parties", "weddings", "invitations",
+    "celebrations", "congratulations", "social gatherings",
+    "accepting invitations", "declining invitations",
+    "making appointments",
+
+    // 32. Media and digital communication
+    "social media", "email", "text messages",
+    "video calls", "online meetings", "news",
+    "newspapers", "advertisements", "digital privacy",
+    "cybersecurity", "online communication",
+
+    // 33. Workplace communication and applications
+    "job applications", "CV and resume", "cover letters",
+    "job interviews", "salary negotiations",
+    "workplace communication", "professional emails",
+    "workplace problems", "career planning",
+
+    // 34. German-speaking countries
+    "Germany", "Austria", "Switzerland",
+    "German-speaking regions", "German cities",
+    "regional differences", "German culture",
+    "Austrian culture", "Swiss culture",
+    "German expressions and dialects",
+
+    // 35. Everyday services and customer support
+    "post office", "postal services", "parcel delivery",
+    "hairdresser", "repair services", "laundry",
+    "customer service", "making complaints",
+    "returns and refunds",
+
+    // 36. Food preparation and dining
+    "recipes", "ingredients", "kitchen utensils",
+    "cooking methods", "tableware", "restaurant ordering",
+    "food allergies", "dietary preferences",
+    "restaurant conversations",
+
+    // 37. Human behavior and social interaction
+    "manners", "politeness", "requests", "apologies",
+    "agreement and disagreement", "arguments",
+    "conflict resolution", "negotiation",
+    "social etiquette", "interpersonal skills",
+
+    // 38. Transportation services and road safety
+    "traffic signs", "road rules", "driving lessons",
+    "driving licences", "parking", "fuel stations",
+    "car maintenance", "vehicle problems",
+
+    // 39. Religion, beliefs and philosophy
+    "beliefs", "religious practices", "religious celebrations",
+    "philosophy", "moral values", "ethics",
+    "worldviews", "human values",
+
+    // 40. Art, literature and creativity
+    "literature", "poetry", "novels", "storytelling",
+    "painting", "sculpture", "creative writing",
+    "theatre", "design", "architecture",
+
+    // 41. Politics and economics
+    "politics", "elections", "democracy",
+    "political systems", "economics", "inflation",
+    "unemployment", "globalisation", "international relations",
+
+    // 42. Agriculture and farming
+    "farming", "agriculture", "crops", "livestock",
+    "gardening", "harvesting", "farm equipment",
+    "food production",
+
+    // 43. Materials and physical properties
+    "wood", "metal", "plastic", "glass", "paper",
+    "stone", "fabric", "weight", "temperature",
+    "texture", "size and dimensions",
+
+    // 44. German grammar and sentence structure
+    "definite articles", "indefinite articles",
+    "negative articles", "possessive articles",
+    "nominative", "accusative", "dative", "genitive",
+    "personal pronouns", "possessive pronouns",
+    "reflexive pronouns", "modal verbs",
+    "regular verbs", "irregular verbs",
+    "separable verbs", "inseparable verbs",
+    "present tense", "perfect tense", "simple past",
+    "future tense", "word order", "main clauses",
+    "subordinate clauses", "imperative",
+    "adjective endings", "comparative and superlative",
+    "passive voice", "relative clauses",
+    "Konjunktiv II",
+
+    // 45. Academic and advanced German
+    "academic vocabulary", "research terminology",
+    "formal writing", "professional presentations",
+    "scientific terminology", "advanced idioms",
+    "rhetorical expressions", "complex discussions",
+    "argumentation", "literary expressions"
 )
 
 /**
@@ -435,10 +606,12 @@ class AutomateViewModel @Inject constructor(
                     delay(1.seconds); Phase.SPEAK
                 }
 
-                // Twice, 1 s apart, as long as the word takes. Then the user's turn when "Practise"
-                // is ticked; otherwise straight on to the next word.
+                // Twice, 1 s apart: the word, then with its article ("Haus", "das Haus"; verbs
+                // twice the same). Then the user's turn when "Practise" is ticked; otherwise
+                // straight on to the next word.
                 Phase.SPEAK -> {
-                    say(word); delay(1.seconds); say(word)
+                    say(word); delay(1.seconds)
+                    say(_state.value.card?.withArticle?.ifBlank { null } ?: word)
                     when {
                         !_state.value.showDetails -> Phase.WAIT
                         replaying -> Phase.RESULT // ↻: listen and read again, no new turn
@@ -616,10 +789,10 @@ class AutomateViewModel @Inject constructor(
                 YES_NO_TITLE_ID,
                 listOf(card.yesNoQuestion to YES_NO_ID, card.yesNoAnswer to YES_NO_ANSWER_ID)
             ),
-        ).filter { it.third.first().first.isNotBlank() }.forEach { (title, titleId, lines) ->
+        ).filter { it.third.first().first.isNotBlank() }.forEach { [title, titleId, lines] ->
             say(texts.getString(title), titleId)
             delay(300.milliseconds)
-            lines.forEach { (text, id) ->
+            lines.forEach { [text, id] ->
                 say(text, id)
                 delay(400.milliseconds)
             }
