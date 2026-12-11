@@ -281,7 +281,8 @@ fun LearningTools(
                 ToolTile(
                     icon = Icons.AutoMirrored.Filled.MenuBook,
                     label = stringResource(R.string.video_words),
-                    on = state.words != null || showWord,
+                    enabled = state.words != null,
+                    on = showWord,
                     onClick = {
                         if (state.words == null && !state.wordsLoading) vm.loadWords()
                         showWord = !showWord
@@ -312,10 +313,12 @@ private fun RowScope.ToolTile(
     icon: ImageVector,
     label: String,
     on: Boolean,
+    enabled: Boolean = true,
     onClick: () -> Unit
 ) {
     Surface(
         onClick = onClick,
+        enabled = enabled,
         modifier = Modifier.weight(1f),
         shape = RoundedCornerShape(16.dp),
         color = if (on) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
