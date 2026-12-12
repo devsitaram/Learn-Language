@@ -152,6 +152,27 @@ fun DropdownButton(text: String, onClick: () -> Unit) {
     }
 }
 
+/** "value ▾" button with a menu of [options]. */
+@Composable
+fun <T> OptionPicker(
+    options: List<T>,
+    selected: T,
+    label: @Composable (T) -> String,
+    onSelect: (T) -> Unit
+) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        DropdownButton(label(selected)) { open = true }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            options.forEach { o ->
+                DropdownMenuItem(
+                    text = { Text(label(o)) },
+                    onClick = { onSelect(o); open = false })
+            }
+        }
+    }
+}
+
 /** Tone for app-wide Snack bars so errors and successes use distinct Material 3 colors. */
 enum class SnackbarTone { INFO, SUCCESS, ERROR }
 

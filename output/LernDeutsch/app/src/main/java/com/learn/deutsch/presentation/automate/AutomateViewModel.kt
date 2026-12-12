@@ -48,7 +48,6 @@ enum class Phase(@StringRes val status: Int?) {
     SPEAK(R.string.automate_status_speaking),
     LISTEN(R.string.automate_status_listening),
     CHECK(R.string.automate_status_checking),
-//    REPEAT(R.string.automate_status_repeat),
     RESULT(null),
 
     /** 2 s before the next word, with "Show in English" to stop and read it all in English. */

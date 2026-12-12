@@ -2,6 +2,8 @@ package com.learn.deutsch.utils.speech
 
 import android.content.Context
 import android.content.Intent
+import android.annotation.SuppressLint
+import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
@@ -19,7 +21,13 @@ import com.learn.deutsch.utils.core.Language
 import com.learn.deutsch.utils.core.UiText
 import com.learn.deutsch.utils.core.uiText
 import dagger.hilt.android.qualifiers.ApplicationContext
+import com.learn.deutsch.utils.tts.Speaker
+import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import javax.inject.Inject
@@ -37,6 +45,9 @@ interface SpeechListener {
 interface SpeechInput {
     val state: StateFlow<SpeechState>
     val isAvailable: Boolean
+
+    /** True when sound plays on headphones, so the mic can listen while the app talks without hearing it. */
+    val headphones: Boolean get() = false
 
     /**
      * Must be called on the main thread after RECORD_AUDIO is granted.
@@ -101,20 +112,41 @@ private fun onlineSpeechErrorMessage(code: Int, language: Language): UiText = wh
  * The recognizer delivers its callbacks on the main thread.
  */
 @Singleton
-class AndroidSpeechInput @Inject constructor(@ApplicationContext private val context: Context) : SpeechInput {
+class AndroidSpeechInput @Inject constructor(
+    @ApplicationContext private val context: Context,
+    private val speaker: Speaker,
+) : SpeechInput {
     private val _state = MutableStateFlow(SpeechState())
     override val state: StateFlow<SpeechState> = _state.asStateFlow()
     private var recognizer: SpeechRecognizer? = null
     private val main = Handler(Looper.getMainLooper())
     private val audioManager by lazy { context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager }
-    /** Media volume before [muteMicChimeTemporarily] set it to 0; non-null only while muted by us. */
-    private var savedMusicVolume: Int? = null
-    private var restoreVolumeRunnable: Runnable? = null
+    /** Streams muteChimes muted (and only those, so a stream the user muted stays muted). */
+    private val mutedStreams = mutableListOf<Int>()
+    private val unmute = Runnable { unmuteChimes() }
+
+    /** The app's own voice (its reading aloud) is on: media must stay audible. */
+    private val appSpeaking get() = speaker.state.value.speakingId != null
+
+    init {
+        // Reading starts right after the mic stops (a fast answer), inside a beep's mute: unmute
+        // media at once, so its first words are never lost.
+        MainScope().launch {
+            speaker.state.map { it.speakingId != null }.distinctUntilChanged().filter { it }.collect {
+                if (mutedStreams.remove(AudioManager.STREAM_MUSIC)) {
+                    runCatching { audioManager?.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_UNMUTE, 0) }
+                }
+            }
+        }
+    }
 
     /** Pending "user went silent" check of an untilSilence session. */
     private var silenceCheck: Runnable? = null
 
     override val isAvailable: Boolean get() = SpeechRecognizer.isRecognitionAvailable(context)
+
+    override val headphones: Boolean
+        get() = audioManager?.getDevices(AudioManager.GET_DEVICES_OUTPUTS).orEmpty().any { it.type in HEADPHONE_TYPES }
 
     /**
      * One listening attempt: the recognizer ([onDevice] = Android's on-device recognizer, else the
@@ -215,7 +247,7 @@ class AndroidSpeechInput @Inject constructor(@ApplicationContext private val con
                 // if no new speech starts within silenceMs.
                 if (text != null) heard = withHeard(text)
                 listener.onPartial(heard)
-                muteMicChimeTemporarily()
+                muteChimes(CHIME_HOLD_MS) // until it is ready again (its start beep)
                 r.startListening(intent)
                 main.postDelayed(check, silence)
             }
@@ -238,14 +270,16 @@ class AndroidSpeechInput @Inject constructor(@ApplicationContext private val con
                 else finish(speechErrorMessage(error, language, attempt.offline))
             }
 
-            override fun onReadyForSpeech(params: Bundle?) {}
+            // The start beep plays now: keep it silent a moment longer, then sound is back.
+            override fun onReadyForSpeech(params: Bundle?) = muteChimes()
             override fun onRmsChanged(rmsdB: Float) {}
             override fun onBufferReceived(buffer: ByteArray?) {}
-            override fun onEndOfSpeech() {}
+            // The stop beep comes before the result: silent until then (results / finish end it).
+            override fun onEndOfSpeech() = muteChimes(CHIME_HOLD_MS)
             override fun onEvent(eventType: Int, params: Bundle?) {}
         })
         silenceCheck = check
-        muteMicChimeTemporarily()
+        muteChimes(CHIME_HOLD_MS) // until it is ready (its start beep)
         r.startListening(intent)
     }
 
@@ -265,7 +299,7 @@ class AndroidSpeechInput @Inject constructor(@ApplicationContext private val con
     private fun finish(error: UiText?) {
         silenceCheck?.let(main::removeCallbacks)
         silenceCheck = null
-        recognizer?.destroy()
+        recognizer?.let { muteChimes(); it.destroy() }
         recognizer = null
         _state.value = SpeechState(error = error)
     }
@@ -275,53 +309,47 @@ class AndroidSpeechInput @Inject constructor(@ApplicationContext private val con
         silenceCheck?.let(main::removeCallbacks)
         silenceCheck = null
         recognizer?.let {
+            muteChimes() // its stop beep
             it.cancel()
             it.destroy()
         }
         recognizer = null
-        restoreMicChimeVolume()
         _state.value = _state.value.copy(listening = null)
     }
 
     /**
-     * Temporarily drops [AudioManager.STREAM_MUSIC] volume to 0 for 700 ms whenever the microphone
-     * opens so the platform speech recognizer's start chime isn't heard. Only captures the prior
-     * volume when not already muted by us, so repeated calls never overwrite it with 0.
+     * Silences the recognizer's start / stop beep for [forMs]: the short [CHIME_MUTE_MS] once it
+     * played, or up to [CHIME_HOLD_MS] while it is still to come (the next call shortens it).
+     * Devices play it on different streams, so all three are muted; media only when nothing is
+     * playing, as the app's own voice may be reading an answer while the mic listens.
      */
-    private fun muteMicChimeTemporarily() {
+    private fun muteChimes(forMs: Long = CHIME_MUTE_MS) {
+        main.removeCallbacks(unmute)
         val am = audioManager ?: return
-        try {
-            if (savedMusicVolume == null) {
-                if (am.isStreamMute(AudioManager.STREAM_MUSIC)) return
-                val previousVolume = am.getStreamVolume(AudioManager.STREAM_MUSIC)
-                if (previousVolume <= 0) return
-                savedMusicVolume = previousVolume
-            }
-            restoreVolumeRunnable?.let(main::removeCallbacks)
-            am.setStreamVolume(AudioManager.STREAM_MUSIC, 0, 0)
-            val restore = Runnable { restoreMicChimeVolume() }
-            restoreVolumeRunnable = restore
-            main.postDelayed(restore, CHIME_MUTE_MS)
-        } catch (_: SecurityException) {
-            savedMusicVolume = null
+        for (s in CHIME_STREAMS) {
+            if (s == AudioManager.STREAM_MUSIC && (am.isMusicActive || appSpeaking)) continue
+            if (s in mutedStreams || am.isStreamMute(s)) continue
+            // Throws SecurityException e.g. for notifications while Do Not Disturb is on.
+            runCatching { am.adjustStreamVolume(s, AudioManager.ADJUST_MUTE, 0); mutedStreams += s }
         }
+        main.postDelayed(unmute, forMs)
     }
 
-    private fun restoreMicChimeVolume() {
-        restoreVolumeRunnable?.let(main::removeCallbacks)
-        restoreVolumeRunnable = null
-        val previousVolume = savedMusicVolume ?: return
-        savedMusicVolume = null
-        val am = audioManager ?: return
-        try {
-            am.setStreamVolume(AudioManager.STREAM_MUSIC, previousVolume, 0)
-        } catch (_: SecurityException) {
-            // Restricted by device policy.
-        }
+    private fun unmuteChimes() {
+        audioManager?.let { am -> mutedStreams.forEach { runCatching { am.adjustStreamVolume(it, AudioManager.ADJUST_UNMUTE, 0) } } }
+        mutedStreams.clear()
     }
 
     private companion object {
-        const val CHIME_MUTE_MS = 700L
+        const val CHIME_MUTE_MS = 600L
+        /** Safety cap while waiting for a beep: sound always comes back, even without a callback. */
+        const val CHIME_HOLD_MS = 4_000L
+        @SuppressLint("InlinedApi") // plain ints: on older Android they just never match
+        val HEADPHONE_TYPES = setOf(
+            AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_USB_HEADSET,
+            AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_BLUETOOTH_SCO, AudioDeviceInfo.TYPE_BLE_HEADSET,
+        )
+        val CHIME_STREAMS = listOf(AudioManager.STREAM_MUSIC, AudioManager.STREAM_NOTIFICATION, AudioManager.STREAM_SYSTEM)
     }
 
     override fun clearError() {

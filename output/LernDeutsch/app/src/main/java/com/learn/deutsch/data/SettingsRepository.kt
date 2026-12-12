@@ -12,6 +12,7 @@ import com.learn.deutsch.utils.CommonUrl
 import com.learn.deutsch.R
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.io.IOException
 import javax.inject.Inject
@@ -35,8 +36,8 @@ enum class ProviderMode(@StringRes val labelRes: Int, @StringRes val description
  * user stops speaking before it sends (Talk with AI, AI Speech). Fast users get a shorter wait.
  */
 enum class SpeechRate(@StringRes val labelRes: Int, val rate: Float, val silenceMs: Long) {
-    NORMAL(R.string.rate_normal, 1.2f, 2_000L),
-    FAST(R.string.rate_fast, 1.6f, 1_500L),
+    NORMAL(R.string.rate_normal, 1.25f, 1_800L),
+    FAST(R.string.rate_fast, 1.6f, 1_400L),
     VERY_FAST(R.string.rate_very_fast, 2.0f, 1_200L),
     SLOW(R.string.rate_slow, 1.0f, 2_000L),
     VERY_SLOW(R.string.rate_very_slow, 0.7f, 2_000L),
@@ -107,7 +108,17 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         val REVIEW_REMINDER = booleanPreferencesKey("review_reminder")
         val OFFLINE_AI_AUTO = booleanPreferencesKey("offline_ai_auto")
         val NEPALI = booleanPreferencesKey("nepali_enabled")
+        val QUIZ_SEEN = stringPreferencesKey("quiz_seen")
     }
+
+    /** Quiz words and sentences already asked, oldest first, one per line; kept across app starts. */
+    suspend fun quizSeen(): List<String> = store.data
+        .catch { e -> if (e is IOException) emit(emptyPreferences()) else throw e }
+        .first()[Keys.QUIZ_SEEN]?.lines()?.filter { it.isNotBlank() }.orEmpty()
+
+    /** Saves the newest [MAX_QUIZ_SEEN] of [seen] (oldest first). */
+    suspend fun setQuizSeen(seen: List<String>) =
+        set(Keys.QUIZ_SEEN, seen.takeLast(MAX_QUIZ_SEEN).joinToString("\n") { it.replace('\n', ' ') })
 
     /** AI Speech topics, newest first (at most [MAX_RECENT_TOPICS]), one per line. */
     val recentTopics: Flow<List<String>> = store.data
@@ -184,6 +195,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
 }
 
 const val MAX_RECENT_TOPICS = 5
+const val MAX_QUIZ_SEEN = 2000
 
 /** Parses a stored enum name; anything unknown or missing becomes [default]. */
 private inline fun <reified E : Enum<E>> String?.toEnum(default: E): E =

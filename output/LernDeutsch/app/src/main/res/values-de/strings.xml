@@ -117,32 +117,36 @@
     <string name="conversation_tab_ai">Mit KI sprechen</string>
     <string name="conversation_listening">Hört zu (%1$s)… %2$s</string>
 
-    <!-- Spiele -->
-    <string name="conversation_tab_game">Quiz</string>
-    <string name="game_random">🎲 Zufallsmix</string>
-    <string name="game_article">Der/Die/Das</string>
-    <string name="game_picture">Bild</string>
-    <string name="game_listen">Hören &amp; wählen</string>
-    <string name="game_say">Sag es</string>
-    <string name="game_match">Wörter zuordnen</string>
-    <string name="game_sentence">Satzbau</string>
-    <string name="game_article_hint">Welcher Artikel ist richtig?</string>
-    <string name="game_picture_hint">Was ist das auf Deutsch?</string>
-    <string name="game_listen_hint">Hör zu und wähle die Bedeutung.</string>
-    <string name="game_say_hint">Schreib es oder sag es auf Deutsch.</string>
-    <string name="game_say_placeholder">Deutsches Wort…</string>
-    <string name="game_match_hint">Tippe ein deutsches Wort, dann seine Bedeutung.</string>
-    <string name="game_sentence_hint">Tippe die Wörter in der richtigen Reihenfolge.</string>
-    <string name="game_check">Prüfen</string>
-    <string name="game_progress">Runde %1$d/%2$d · Punkte %3$d</string>
-    <string name="game_streak">🔥 %1$d in Folge</string>
-    <string name="game_correct">✓ Richtig!</string>
-    <string name="game_wrong">✗ Lösung: %1$s</string>
-    <string name="game_next">Weiter</string>
-    <string name="game_results">Ergebnis</string>
-    <string name="game_done">Punkte: %1$d / %2$d</string>
-    <string name="game_best_streak">Beste Serie: %1$d</string>
-    <string name="game_play_again">Nochmal spielen</string>
+    <!-- Quiz (Gespräch-Tab) -->
+    <string name="conversation_tab_quiz">Quiz</string>
+    <string name="quiz_random">Zufalls</string>
+    <string name="quiz_article">Der/Die/Das</string>
+    <string name="quiz_picture">Bild</string>
+    <string name="quiz_listen">Hören</string>
+    <string name="quiz_read">Lesen</string>
+    <string name="quiz_write">Schreiben</string>
+    <string name="quiz_say">Sprechen</string>
+    <string name="quiz_match">Wörter zuordnen</string>
+    <string name="quiz_sentence">Satzbau</string>
+    <string name="quiz_article_hint">Welcher Artikel ist richtig?</string>
+    <string name="quiz_picture_hint">Was ist das auf Deutsch?</string>
+    <string name="quiz_listen_hint">Hör zu und wähle die Bedeutung.</string>
+    <string name="quiz_read_hint">Lies und wähle die Bedeutung.</string>
+    <string name="quiz_write_hint">Hör zu und schreib es auf Deutsch, mit der / die / das.</string>
+    <string name="quiz_say_hint">Sag es auf Deutsch.</string>
+    <string name="quiz_say_placeholder">Deutsches Wort…</string>
+    <string name="quiz_match_hint">Tippe ein deutsches Wort, dann seine Bedeutung.</string>
+    <string name="quiz_sentence_hint">Tippe die Wörter in der richtigen Reihenfolge.</string>
+    <string name="quiz_check">Prüfen</string>
+    <string name="quiz_progress">Runde %1$d/%2$d · Punkte %3$d</string>
+    <string name="quiz_streak">🔥 %1$d infolge</string>
+    <string name="quiz_correct">✓ Richtig: \n%1$s</string>
+    <string name="quiz_wrong">✗ Lösung: \n%1$s</string>
+    <string name="quiz_next">Weiter</string>
+    <string name="quiz_results">Ergebnis</string>
+    <string name="quiz_done">Punkte: %1$d / %2$d</string>
+    <string name="quiz_best_streak">Beste Serie: %1$d</string>
+    <string name="quiz_play_again">Neues Quiz</string>
 
     <!-- AI Stories -->
     <string name="conversation_tab_story">Vortrag</string>
@@ -279,6 +283,13 @@
     <string name="coach_pronunciation">Aussprache</string>
     <string name="coach_better">Besser: %1$s</string>
     <string name="coach_pronunciation_tip">🗣 %1$s</string>
+    <string name="coach_suggestions">Du könntest sagen (zum Anhören tippen):</string>
+    <string name="coach_toggle_settings">Einstellungen ein- oder ausblenden</string>
+    <string name="coach_mode_free">Freies Gespräch</string>
+    <string name="coach_mode_daily">Alltag</string>
+    <string name="coach_mode_travel">Reisen</string>
+    <string name="coach_mode_interview">Vorstellungsgespräch</string>
+    <string name="coach_mode_exam">Prüfung (Goethe)</string>
 
     <!-- Vokabeln &amp; Karteikarten (Wörter) -->
     <string name="vocab_title">Vokabeln</string>

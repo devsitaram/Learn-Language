@@ -122,32 +122,36 @@
     <string name="conversation_tab_ai">Talk with AI</string>
     <string name="conversation_listening">Listening (%1$s)… %2$s</string>
 
-    <!-- Games (Conversation tab) -->
-    <string name="conversation_tab_game">Quiz</string>
-    <string name="game_random">🎲 Random mix</string>
-    <string name="game_article">Der/Die/Das</string>
-    <string name="game_picture">Picture</string>
-    <string name="game_listen">Listen &amp; choose</string>
-    <string name="game_say">Say it</string>
-    <string name="game_match">Word match</string>
-    <string name="game_sentence">Sentence builder</string>
-    <string name="game_article_hint">Which article is right?</string>
-    <string name="game_picture_hint">What is this in German?</string>
-    <string name="game_listen_hint">Listen, then choose the meaning.</string>
-    <string name="game_say_hint">Type it or say it in German.</string>
-    <string name="game_say_placeholder">German word…</string>
-    <string name="game_match_hint">Tap a German word, then its meaning.</string>
-    <string name="game_sentence_hint">Tap the words in the right order.</string>
-    <string name="game_check">Check</string>
-    <string name="game_progress">Round %1$d/%2$d · Score %3$d</string>
-    <string name="game_streak">🔥 %1$d in a row</string>
-    <string name="game_correct">✓ Correct!</string>
-    <string name="game_wrong">✗ Answer: %1$s</string>
-    <string name="game_next">Next</string>
-    <string name="game_results">See result</string>
-    <string name="game_done">Score: %1$d / %2$d</string>
-    <string name="game_best_streak">Best streak: %1$d</string>
-    <string name="game_play_again">Play again</string>
+    <!-- Quiz (Conversation tab) -->
+    <string name="conversation_tab_quiz">Quiz</string>
+    <string name="quiz_random">Random</string>
+    <string name="quiz_article">Der/Die/Das</string>
+    <string name="quiz_picture">Picture</string>
+    <string name="quiz_listen">Listen</string>
+    <string name="quiz_read">Read</string>
+    <string name="quiz_write">Write</string>
+    <string name="quiz_say">Say</string>
+    <string name="quiz_match">Word match</string>
+    <string name="quiz_sentence">Sentence builder</string>
+    <string name="quiz_article_hint">Which article is right?</string>
+    <string name="quiz_picture_hint">What is this in German?</string>
+    <string name="quiz_listen_hint">Listen, then choose the meaning.</string>
+    <string name="quiz_read_hint">Read, then choose the meaning.</string>
+    <string name="quiz_write_hint">Listen, then write it in German, with der / die / das.</string>
+    <string name="quiz_say_hint">Say it in German.</string>
+    <string name="quiz_say_placeholder">German word…</string>
+    <string name="quiz_match_hint">Tap a German word, then its meaning.</string>
+    <string name="quiz_sentence_hint">Tap the words in the right order.</string>
+    <string name="quiz_check">Check</string>
+    <string name="quiz_progress">Round %1$d/%2$d · Score %3$d</string>
+    <string name="quiz_streak">🔥 %1$d in a row</string>
+    <string name="quiz_correct">✓ Correct: \n%1$s</string>
+    <string name="quiz_wrong">✗ Answer: \n%1$s</string>
+    <string name="quiz_next">Next</string>
+    <string name="quiz_results">See result</string>
+    <string name="quiz_done">Score: %1$d / %2$d</string>
+    <string name="quiz_best_streak">Best streak: %1$d</string>
+    <string name="quiz_play_again">New quiz</string>
 
     <!-- AI Stories (Conversation tab): the AI explains a topic documentary-style and reads it aloud -->
     <string name="conversation_tab_story">Speech</string>
@@ -287,6 +291,13 @@
     <string name="coach_pronunciation">Pronunciation</string>
     <string name="coach_better">Better: %1$s</string>
     <string name="coach_pronunciation_tip">🗣 %1$s</string>
+    <string name="coach_suggestions">You could say (tap to hear):</string>
+    <string name="coach_toggle_settings">Show or hide settings</string>
+    <string name="coach_mode_free">Free talk</string>
+    <string name="coach_mode_daily">Daily life</string>
+    <string name="coach_mode_travel">Travel</string>
+    <string name="coach_mode_interview">Job interview</string>
+    <string name="coach_mode_exam">Exam (Goethe)</string>
 
     <!-- Vocabulary & flashcards (Words tab) -->
     <string name="vocab_title">Vocabulary</string>

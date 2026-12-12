@@ -52,10 +52,10 @@ class SilenceWaitTest {
 
     @Test
     fun waitFollowsListeningSpeed() = runTest(dispatcher) {
-        for ((rate, expected) in listOf(
+        for ([rate, expected] in listOf(
             SpeechRate.VERY_FAST to 1_200L,
-            SpeechRate.FAST to 1_500L,
-            SpeechRate.NORMAL to 2_000L,
+            SpeechRate.FAST to 1_400L,
+            SpeechRate.NORMAL to 1_800L,
             SpeechRate.SLOW to 2_000L,
             SpeechRate.VERY_SLOW to 2_000L
         )) {

@@ -83,7 +83,7 @@ import com.learn.deutsch.presentation.video.VideoViewModel
 import com.learn.deutsch.ui.theme.LernDeutschTheme
 
 private val assistantTabs = listOf(
-    R.string.conversation_tab_game,
+    R.string.conversation_tab_quiz,
     R.string.automate_tab,
     R.string.video_tab,
     R.string.conversation_tab_exam,

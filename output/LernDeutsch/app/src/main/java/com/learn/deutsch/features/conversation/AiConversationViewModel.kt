@@ -1,5 +1,6 @@
 package com.learn.deutsch.features.conversation
 
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.learn.deutsch.R
@@ -18,9 +19,8 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.job
 import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -42,6 +42,8 @@ data class AiChatMessage(
     val pronunciationTips: List<String> = emptyList(),
     val fluency: Int? = null,
     val pronunciationScore: Int? = null,
+    /** Coach: sentences the user could say next (tap to hear them). */
+    val suggestions: List<String> = emptyList(),
     /** Answered by the on-device model (no internet). */
     val offline: Boolean = false,
     val loading: Boolean = false,
@@ -58,7 +60,21 @@ data class AiConversationUiState(
     val sending: Boolean = false,
     /** Hands-free conversation running (Coach): listen → answer aloud → listen, until stopped. */
     val voiceSession: Boolean = false,
+    /** Coach: the learner's CEFR level and what they practise. */
+    val level: String = "A1",
+    val mode: CoachMode = CoachMode.FREE,
 )
+
+/** What the Coach practises; [topic] tells the AI. */
+enum class CoachMode(@param:StringRes val label: Int, val topic: String) {
+    FREE(R.string.coach_mode_free, "free conversation about anything the learner likes"),
+    DAILY(R.string.coach_mode_daily, "everyday life: family, home, food, shopping, work, hobbies"),
+    TRAVEL(R.string.coach_mode_travel, "travel: tickets, hotel, directions, restaurant, sightseeing"),
+    INTERVIEW(R.string.coach_mode_interview, "a job interview; you are the interviewer, ask typical interview questions"),
+    EXAM(R.string.coach_mode_exam, "Goethe-Zertifikat-style speaking exam tasks at the learner's level: introduce yourself, ask and answer questions, plan something together"),
+}
+
+val COACH_LEVELS = listOf("A1", "A2", "B1", "B2", "C1", "C2")
 
 @HiltViewModel
 open class AiConversationViewModel @Inject constructor(
@@ -83,6 +99,8 @@ open class AiConversationViewModel @Inject constructor(
     fun setMicLanguage(language: Language) = _state.update { it.copy(micLanguage = language) }
 
     fun setAutoSpeak(enabled: Boolean) = _state.update { it.copy(autoSpeak = enabled) }
+    fun setLevel(level: String) = _state.update { it.copy(level = level) }
+    fun setMode(mode: CoachMode) = _state.update { it.copy(mode = mode) }
 
     /**
      * Voice turn: listens until the user has been silent for a moment (1.5 s at Fast listening
@@ -145,9 +163,10 @@ open class AiConversationViewModel @Inject constructor(
             // it is complete, instead of after the translation and tips are written too.
             var spoken = false
             var finished = false
+            val request = coroutineContext.job
             val onReply = { text: String, complete: Boolean ->
                 viewModelScope.launch {
-                    if (finished) return@launch
+                    if (finished || !request.isActive) return@launch // done, or interrupted by the user
                     if (text.isNotBlank()) updateMessage(aiMsgId) { it.copy(text = text, loading = false) }
                     if (complete && !spoken && _state.value.autoSpeak && text.isNotBlank()) {
                         spoken = true
@@ -156,7 +175,9 @@ open class AiConversationViewModel @Inject constructor(
                 }
                 Unit
             }
-            catchingNonCancel { assistant.converse(history, s.practiceLanguage, input, coach, onReply) }
+            catchingNonCancel {
+                assistant.converse(history, s.practiceLanguage, input, coach, s.level, s.mode.topic, onReply)
+            }
                 .onSuccess { reply ->
                     finished = true
                     updateMessage(aiMsgId) {
@@ -168,6 +189,7 @@ open class AiConversationViewModel @Inject constructor(
                             pronunciationTips = reply.pronunciation.filter(String::isNotBlank),
                             fluency = reply.fluency?.coerceIn(0, 100),
                             pronunciationScore = reply.pronunciationScore?.coerceIn(0, 100),
+                            suggestions = reply.suggestions.filter(String::isNotBlank).take(3),
                             offline = reply.offline,
                             loading = false,
                         )
@@ -207,6 +229,11 @@ open class AiConversationViewModel @Inject constructor(
         }
     }
 
+    /** Reads a suggested reply aloud (tap again to stop), so the user can hear and repeat it. */
+    fun speakSuggestion(text: String) = speak(
+        AiChatMessage(id = -1L - (text.hashCode().toLong() and 0xFFFFFFFFL), fromUser = false, text = text, language = _state.value.practiceLanguage)
+    )
+
     // --- Hands-free conversation (like a voice chat): one tap starts it, it runs until stopped. ---
 
     private var sessionJob: Job? = null
@@ -215,9 +242,11 @@ open class AiConversationViewModel @Inject constructor(
     fun toggleVoiceSession() = if (_state.value.voiceSession) endVoiceSession() else startVoiceSession()
 
     /**
-     * Listens until the user stops talking, sends it, waits for the answer to be read aloud, and
-     * listens again, over and over. Silence just keeps listening. It ends on [endVoiceSession]
-     * (mic tapped, screen or tab left, app in the background) or on a mic / AI error, which is shown.
+     * Listens all the time, like a real conversation: whatever the user says is sent, also while
+     * the answer is still written, which it then replaces. While the app talks, the loudspeaker
+     * would reach the mic, so it pauses; with headphones it keeps listening and the user can cut
+     * the answer off. Silence just keeps listening. It ends on [endVoiceSession] (mic tapped, screen or tab left, app in the
+     * background) or on a mic error, which is shown.
      */
     private fun startVoiceSession() {
         speaker.stop()
@@ -226,16 +255,14 @@ open class AiConversationViewModel @Inject constructor(
         sessionJob = viewModelScope.launch {
             try {
                 while (_state.value.voiceSession) {
+                    if (!speech.headphones) speaker.state.first { it.speakingId == null }
                     val heard = listenOnce()
                     if (heard == null) {
                         if (speech.state.value.error != null) break // mic or recognizer problem: stop, show it
                         continue // nothing said: keep listening
                     }
+                    interrupt()
                     send(heard)
-                    _state.first { !it.sending }
-                    val answer = _state.value.messages.lastOrNull()
-                    if (answer == null || answer.fromUser || answer.error != null) break // AI error: shown in the bubble
-                    if (_state.value.autoSpeak) awaitSpoken(answer)
                 }
             } finally {
                 _state.update { it.copy(voiceSession = false, listening = false, partial = "") }
@@ -269,21 +296,27 @@ open class AiConversationViewModel @Inject constructor(
             delay(300.milliseconds)
             heard.complete(null)
         }
+        // The app starts talking (an answer, a tapped suggestion): on the loudspeaker, stop listening.
+        val talking = if (speech.headphones) null else viewModelScope.launch {
+            speaker.state.first { it.speakingId != null }
+            heard.complete(null)
+        }
         return try {
             heard.await()
         } finally {
             ended.cancel()
+            talking?.cancel()
             if (speech.state.value.listening != null) speech.stop() // cancelled while listening
             _state.update { it.copy(listening = false, partial = "") }
         }
     }
 
-    /** Waits while [message] is read aloud, so the microphone never hears the app's own voice. */
-    private suspend fun awaitSpoken(message: AiChatMessage) {
-        val id = speakId(message)
-        // Reading starts a moment after the answer arrives (or already while it was written).
-        withTimeoutOrNull(3.seconds) { speaker.state.first { it.speakingId == id } } ?: return
-        speaker.state.first { it.speakingId != id }
+    /** The user spoke again: drop the answer still being read aloud or written. */
+    private fun interrupt() {
+        speaker.stop()
+        if (!_state.value.sending) return
+        requestJob?.cancel()
+        _state.update { s -> s.copy(sending = false, messages = s.messages.filterNot { it.loading }) }
     }
 
     /** Stops the microphone and speaker, which are shared with the interpreter tab, whoever started them. */

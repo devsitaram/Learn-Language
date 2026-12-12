@@ -25,13 +25,13 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * [mode] null = Random mix (a different game type each round). [correct] is null until the
- * current round is answered. [roundNo] counts from 1 to [ROUNDS_PER_GAME]; [finished] after that.
+ * [mode] null = Random mix (a different quiz type each round). [correct] is null until the
+ * current round is answered. [roundNo] counts from 1 to [ROUNDS_PER_QUIZ]; [finished] after that.
  * [heard] is what the microphone heard for a "Say it" round. [pictures]: downloaded photos by URL.
  */
 data class QuizUiState(
-    val mode: GameType? = null,
-    val round: Round = newRound(GameType.entries.random()),
+    val mode: QuizType? = null,
+    val round: Round = newRound(QuizType.entries.random()),
     val roundNo: Int = 1,
     val score: Int = 0,
     val streak: Int = 0,
@@ -54,23 +54,49 @@ class QuizViewModel @Inject constructor(
     val state: StateFlow<QuizUiState> = _state.asStateFlow()
     val speechState = speech.state
 
-    /** Words and sentences for the rounds: the built-in ones until the AI sends some of a random topic. */
-    private var nouns = NOUNS
-    private var sentences = SENTENCES
+    /**
+     * The AI's words and sentences of a random topic, fetched together ([fetchNouns] →
+     * [AiAssistant.quizNouns]). Empty until then (offline, AI error): only then do rounds use the
+     * built-in [NOUNS] / [SENTENCES].
+     */
+    private var nouns = emptyList<Noun>()
+    private var sentences = emptyList<Pair<String, String>>()
     private var fetch: Job? = null
 
-    /** Questions already asked in this game, so none comes twice. */
+    /** Questions already asked in this quiz, so none comes twice. */
     private val asked = mutableSetOf(_state.value.round.key)
 
-    init { fetchNouns() }
+    /**
+     * German words and sentences ever asked (saved across app starts), oldest first: rounds skip
+     * them, and the AI is told to avoid them, so each quiz brings new ones.
+     */
+    private val used = linkedSetOf<String>().apply { addAll(_state.value.round.asked) }
 
-    /** A round of [type] not asked yet in this game (after 20 tries a repeat is allowed). */
-    private fun freshRound(type: GameType): Round {
-        repeat(20) {
-            val r = newRound(type, nouns = nouns, sentences = sentences)
-            if (asked.add(r.key)) return r
+    init {
+        viewModelScope.launch {
+            val now = used.toList()
+            used.clear()
+            used += settings.quizSeen()
+            used.removeAll(now.toSet())
+            used += now
+            fetchNouns() // after loading, so the AI avoids them too
         }
-        return newRound(type, nouns = nouns, sentences = sentences)
+    }
+
+    /** A round of [type] not asked yet in this quiz (after 20 tries a repeat is allowed). */
+    private fun freshRound(type: QuizType): Round {
+        val r = (1..20).asSequence()
+            .map { newRound(type, nouns = nouns, sentences = sentences, exclude = used) }
+            .firstOrNull { asked.add(it.key) }
+            ?: newRound(type, nouns = nouns, sentences = sentences, exclude = used)
+        used.removeAll(r.asked.toSet()) // re-added at the end: the newest last
+        used += r.asked
+        val seen = used.toList()
+        viewModelScope.launch { settings.setQuizSeen(seen) }
+        // Ask for more before the new words or sentences run out, instead of repeating old ones.
+        val low = nouns.count { it.word !in used } < 4 || sentences.count { it.first !in used } < 2
+        if (low && fetch?.isActive != true) fetchNouns()
+        return r
     }
 
     /**
@@ -80,7 +106,8 @@ class QuizViewModel @Inject constructor(
     private fun fetchNouns() {
         fetch?.cancel()
         fetch = viewModelScope.launch {
-            val got = runCatching { assistant.quizNouns(TOPICS.random()) }.getOrNull() ?: return@launch
+            val avoid = used.toList().takeLast(AVOID_MAX)
+            val got = runCatching { assistant.quizNouns(TOPICS.random(), avoid) }.getOrNull() ?: return@launch
             if (got.sentences.size >= 3) sentences = got.sentences.map { it.german to it.english }
             if (got.nouns.size < 4) return@launch
             val withPhotos = got.nouns.map { n ->
@@ -93,18 +120,27 @@ class QuizViewModel @Inject constructor(
                 }
             }.awaitAll()
             nouns = withPhotos.map { it.first }
+            // A first round still untouched was made from the old words: swap it for a new one.
+            val s0 = _state.value
+            val swap = s0.roundNo == 1 && s0.correct == null && !s0.finished
+            val round = if (swap) freshRound(s0.mode ?: QuizType.entries.random()) else s0.round
             // Keep only the current round's photo from the old words, so memory doesn't grow.
             _state.update { s ->
-                s.copy(pictures = s.pictures.filterKeys { it == s.round.picture } + withPhotos.mapNotNull { it.second })
+                s.copy(
+                    round = round,
+                    heard = if (swap) "" else s.heard,
+                    pictures = s.pictures.filterKeys { it == round.picture } + withPhotos.mapNotNull { it.second },
+                )
             }
+            if (swap) speakIfListening()
         }
     }
 
-    /** Picks a game (null = Random mix) and starts a new session with words of a new topic. */
-    fun setMode(mode: GameType?) {
+    /** Picks a quiz type (null = Random mix) and starts a new session with words of a new topic. */
+    fun setMode(mode: QuizType?) {
         stopVoice()
         asked.clear()
-        _state.value = QuizUiState(mode = mode, round = freshRound(mode ?: GameType.entries.random()), pictures = _state.value.pictures)
+        _state.value = QuizUiState(mode = mode, round = freshRound(mode ?: QuizType.entries.random()), pictures = _state.value.pictures)
         fetchNouns()
         speakIfListening()
     }
@@ -128,13 +164,13 @@ class QuizViewModel @Inject constructor(
 
     fun next() {
         val s = _state.value
-        if (s.roundNo >= ROUNDS_PER_GAME) {
+        if (s.roundNo >= ROUNDS_PER_QUIZ) {
             _state.value = s.copy(finished = true)
             return
         }
         _state.value = s.copy(
-            // Random mix never repeats the game just played.
-            round = freshRound(s.mode ?: (GameType.entries - s.round.type).random()),
+            // Random mix never repeats the quiz type just played.
+            round = freshRound(s.mode ?: (QuizType.entries - s.round.type).random()),
             roundNo = s.roundNo + 1,
             correct = null,
             heard = "",
@@ -142,7 +178,7 @@ class QuizViewModel @Inject constructor(
         speakIfListening()
     }
 
-    /** Reads [text] aloud in German (Listen rounds, and the 🔊 on answers). */
+    /** Reads [text] aloud in German (Listen and Write rounds, and the 🔊 on answers). */
     fun speak(text: String) = viewModelScope.launch {
         speaker.speak(text, Language.GERMAN, settings.settings.first().speechRate.rate, SPEAK_ID)
     }
@@ -166,12 +202,15 @@ class QuizViewModel @Inject constructor(
     }
 
     private fun speakIfListening() {
-        (_state.value.round as? Round.Choice)?.spoken?.let(::speak)
+        _state.value.round.audio?.let(::speak)
     }
 
     override fun onCleared() = stopVoice()
 
     companion object {
         const val SPEAK_ID = "quiz"
+
+        /** Most recent words sent to the AI to avoid (keeps the prompt short). */
+        const val AVOID_MAX = 80
     }
 }

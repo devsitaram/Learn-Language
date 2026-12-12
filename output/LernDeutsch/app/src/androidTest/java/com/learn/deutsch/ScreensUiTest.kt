@@ -20,7 +20,7 @@ import com.learn.deutsch.database.HistoryEntry
 import com.learn.deutsch.features.assistant.AssistantScreen
 import com.learn.deutsch.features.assistant.AssistantUiState
 import com.learn.deutsch.features.conversation.quiz.QuizScreen
-import com.learn.deutsch.features.conversation.quiz.GameType
+import com.learn.deutsch.features.conversation.quiz.QuizType
 import com.learn.deutsch.features.conversation.quiz.QuizUiState
 import com.learn.deutsch.features.conversation.quiz.Round
 import com.learn.deutsch.features.words.history.HistoryScreen
@@ -60,9 +60,9 @@ class ScreensUiTest {
     }
 
     @Test
-    fun articleGameReportsTheAnswerAndShowsNext() {
+    fun articleQuizReportsTheAnswerAndShowsNext() {
         val answers = mutableListOf<Boolean>()
-        val round = Round.Choice(GameType.ARTICLE, "Apfel", "🍎", null, listOf("der", "die", "das"), "der")
+        val round = Round.Choice(QuizType.ARTICLE, "Apfel", "🍎", null, listOf("der", "die", "das"), "der")
         val state = mutableStateOf(QuizUiState(round = round))
         rule.setContent {
             LernDeutschTheme {
@@ -75,8 +75,8 @@ class ScreensUiTest {
         }
         rule.onNodeWithText("die").performClick()
         assertEquals(listOf(false), answers)
-        rule.onNodeWithTag("game_feedback").assertIsDisplayed()
-        rule.onNodeWithTag("game_next").assertIsEnabled()
+        rule.onNodeWithTag("quiz_feedback").assertIsDisplayed()
+        rule.onNodeWithTag("quiz_next").assertIsEnabled()
     }
 
     @Test

@@ -23,12 +23,13 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
-/** Coach hands-free mode: one tap, then listen → answer aloud → listen again, until stopped. */
+/** Coach hands-free mode: one tap, then it listens all the time (also while answering) until stopped. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class VoiceSessionTest {
     private val dispatcher = StandardTestDispatcher()
@@ -63,25 +64,59 @@ class VoiceSessionTest {
         speech.listener!!.onFinal("Mir geht es gut")
         advanceUntilIdle()
 
-        // The answer is read aloud, and the microphone waits instead of hearing it.
+        // It listens while the answer is written; once it is read aloud on the loudspeaker, the
+        // microphone pauses instead of hearing it.
         assertEquals("Gut! Und dir?", speaker.spoken.last().first)
-        assertEquals(1, speech.starts)
+        assertEquals(2, speech.starts)
+        assertNull(speech.state.value.listening)
 
         speaker.state.value = speaker.state.value.copy(speakingId = null) // finished reading
         advanceUntilIdle()
-        assertEquals("listening again by itself", 2, speech.starts)
+        assertEquals("listening again by itself", 3, speech.starts)
+
+        // A tapped suggestion read aloud also pauses the mic, then it listens again.
+        vm.speakSuggestion("Ich fange um acht an.")
+        advanceUntilIdle()
+        assertNull(speech.state.value.listening)
+        speaker.state.value = speaker.state.value.copy(speakingId = null)
+        advanceUntilIdle()
+        assertEquals(4, speech.starts)
 
         // Silence (stopped without words) keeps the conversation going.
         speech.state.value = SpeechState()
         advanceUntilIdle()
-        assertEquals(3, speech.starts)
+        assertEquals(5, speech.starts)
 
         // Tapping the mic again ends it.
         vm.toggleVoiceSession()
         advanceUntilIdle()
         assertFalse(vm.state.value.voiceSession)
         assertNull(speech.state.value.listening)
+        assertEquals(5, speech.starts)
+    }
+
+    @Test
+    fun withHeadphonesItListensWhileAnsweringAndCanBeInterrupted() = runTest(dispatcher) {
+        val settings = SettingsRepository(FakeDataStore())
+        val speech = FakeSpeech().apply { headphones = true }
+        val speaker = FakeSpeaker()
+        val vm = CoachViewModel(AiAssistant(api, settings, AppModule.json()), speech, speaker, settings)
+        vm.toggleVoiceSession()
+        advanceUntilIdle()
+
+        speech.state.value = SpeechState()
+        speech.listener!!.onFinal("Mir geht es gut")
+        advanceUntilIdle()
+        assertNotNull(speaker.state.value.speakingId)
+        assertEquals("listening while answering", 2, speech.starts)
+
+        // The user talking meanwhile cuts the answer off and is sent.
+        speech.state.value = SpeechState()
+        speech.listener!!.onFinal("Ich habe eine Frage")
+        advanceUntilIdle()
+        assertEquals("Ich habe eine Frage", vm.state.value.messages[2].text)
         assertEquals(3, speech.starts)
+        vm.endVoiceSession()
     }
 
     @Test

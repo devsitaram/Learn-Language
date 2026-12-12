@@ -11,6 +11,7 @@ import com.learn.deutsch.data.OPENROUTER_AI_MODEL
 import com.learn.deutsch.data.SettingsRepository
 import com.learn.deutsch.network.ChatMessage
 import com.learn.deutsch.network.ChatRequest
+import com.learn.deutsch.network.ChatResponse
 import com.learn.deutsch.network.LinguaApi
 import com.learn.deutsch.network.ResponseFormat
 import com.learn.deutsch.network.endpointUrl
@@ -18,7 +19,21 @@ import com.learn.deutsch.utils.CommonUrl
 import com.learn.deutsch.features.translation.toTranslationException
 import com.learn.deutsch.features.conversation.quiz.Noun
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.ResponseBody.Companion.toResponseBody
+import retrofit2.Response
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import kotlinx.serialization.json.Json
@@ -60,6 +75,8 @@ data class AiChatReply(
     val pronunciation: List<String> = emptyList(),
     val fluency: Int? = null,
     val pronunciationScore: Int? = null,
+    /** Coach: 2-3 sentences the user could say next, in the practice language. */
+    val suggestions: List<String> = emptyList(),
     /** True when the on-device model answered (no internet). */
     @Transient val offline: Boolean = false,
 )
@@ -162,6 +179,8 @@ class AiAssistant @Inject constructor(
     private val settings: SettingsRepository,
     private val json: Json,
     private val localAi: LocalAi? = null,
+    /** For streamed replies (the reply is read aloud before the rest is written); null: no streaming. */
+    private val http: OkHttpClient? = null,
 ) {
     suspend fun ask(question: String, target: Language): AiAnswer {
         val messages = listOf(ChatMessage("system", systemPrompt(target)), ChatMessage("user", question))
@@ -171,17 +190,20 @@ class AiAssistant @Inject constructor(
     /**
      * Multi-turn voice/text conversation turn that keeps recent [history] for context. While the
      * on-device model writes, [onReply] gets the reply text so far, and `complete = true` once the
-     * reply itself is finished (the translation and tips still follow). The online AI doesn't stream.
+     * reply itself is finished (the translation and tips still follow). The online AI streams too.
      */
     suspend fun converse(
         history: List<ChatMessage>,
         practiceLanguage: Language,
         userMessage: String,
         coach: Boolean = false,
+        /** Coach only: the learner's CEFR level ("A2") and what to practise (e.g. "travel"). */
+        level: String = "A1",
+        topic: String = "free conversation",
         onReply: (text: String, complete: Boolean) -> Unit = { _, _ -> },
     ): AiChatReply {
         val messages = buildList {
-            add(ChatMessage("system", if (coach) coachPrompt(practiceLanguage) else conversationPrompt(practiceLanguage)))
+            add(ChatMessage("system", if (coach) coachPrompt(practiceLanguage, level, topic) else conversationPrompt(practiceLanguage)))
             addAll(history.takeLast(12))
             add(ChatMessage("user", userMessage))
         }
@@ -374,22 +396,26 @@ class AiAssistant @Inject constructor(
     }
 
     /**
-     * 12 different German words on [topic] for the Quiz: 8 nouns with der/die/das and 4 verbs
-     * (infinitive, article ""), each with an emoji when one fits; and 6 short sentences on it.
+     * 22 different German words on [topic] for the Quiz: 16 nouns with der/die/das and 6 verbs
+     * (infinitive, article ""), each with an emoji when one fits; and 8 short sentences on it.
+     * [avoid]: words the player already had, so every quiz brings new ones.
      */
-    suspend fun quizNouns(topic: String): QuizNouns {
+    suspend fun quizNouns(topic: String, avoid: Collection<String> = emptyList()): QuizNouns {
+        // The JSON keys must stay lowercase: they are the Noun / QuizSentence field names.
         val system = """
-            Give 12 different common German words about the topic the user names, for an A1-A2 learner:
-            8 nouns and 4 verbs. Reply with only one JSON object: {"nouns": [{"article": for a noun "der",
+            Give 22 different German words about the topic the user names, for an A1-B1 learner:
+            16 nouns and 6 verbs. Mix everyday words with less obvious ones; not only the most basic.
+            ${if (avoid.isEmpty()) "" else "Do NOT use any of these, the learner had them already: ${avoid.joinToString()}."}
+            Reply with only one JSON object: {"nouns": [{"article": for a noun "der",
             "die" or "das", for a verb "", "word": the noun without article or the verb in the infinitive,
             "english": its English meaning (1 to 3 words, verbs with "to", e.g. "to cook"),
             "urlOrEmoji": one emoji that clearly shows it, or "" when no emoji fits}],
-            "sentences": 6 different short, simple German sentences on the topic, 4 to 8 words each,
+            "sentences": 8 different short, simple German sentences on the topic, 4 to 8 words each,
             [{"german": the sentence, "english": its English meaning}]}
         """.trimIndent()
         val content = completeChat(
             listOf(ChatMessage("system", system), ChatMessage("user", topic)),
-            temperature = 0.7,
+            temperature = 0.9, // varied words each time
         ).content
         val got = decodeObject(content, QuizNouns.serializer())
         return QuizNouns(
@@ -436,20 +462,21 @@ class AiAssistant @Inject constructor(
         messages: List<ChatMessage>,
         temperature: Double,
         jsonReply: Boolean = true,
-        onText: (String) -> Unit = {},
+        /** The text written so far, while it is written (on-device model, streamed online reply). */
+        onText: ((String) -> Unit)? = null,
     ): Completion {
         val local = localAi
         // No internet: answer on the phone at once instead of waiting for the request to fail.
         if (local != null && !local.online()) {
             if (!local.ready.value) throw AiException(uiText(R.string.offline_ai_needed))
-            return Completion(local.complete(messages, onText), local = true)
+            return Completion(local.complete(messages, onText ?: {}), local = true)
         }
         return try {
-            Completion(online(messages, temperature, jsonReply), local = false)
+            Completion(online(messages, temperature, jsonReply, onText), local = false)
         } catch (e: AiException) {
             if (local == null || !local.ready.value) throw e
             try {
-                Completion(local.complete(messages, onText), local = true)
+                Completion(local.complete(messages, onText ?: {}), local = true)
             } catch (c: CancellationException) {
                 throw c
             } catch (_: Exception) {
@@ -482,18 +509,23 @@ class AiAssistant @Inject constructor(
      * configured AI). When all fail, the first error is reported: it says what is wrong with the
      * user's AI.
      */
-    private suspend fun online(messages: List<ChatMessage>, temperature: Double, jsonReply: Boolean): String {
+    private suspend fun online(
+        messages: List<ChatMessage>,
+        temperature: Double,
+        jsonReply: Boolean,
+        onText: ((String) -> Unit)? = null,
+    ): String {
         val s = settings.settings.first()
         val configured = AiService(s.aiBaseUrl, s.aiModel, s.aiApiKey)
         val first = try {
-            return completeOnline(configured, messages, temperature, jsonReply)
+            return completeOnline(configured, messages, temperature, jsonReply, onText)
         } catch (e: AiException) {
             e
         }
         for (backup in AiService.BACKUPS) {
             if (backup.baseUrl == configured.baseUrl.trimEnd('/')) continue
             try {
-                return completeOnline(backup, messages, temperature, jsonReply)
+                return completeOnline(backup, messages, temperature, jsonReply, onText)
             } catch (_: AiException) {
                 // next one
             }
@@ -506,6 +538,7 @@ class AiAssistant @Inject constructor(
         messages: List<ChatMessage>,
         temperature: Double,
         jsonReply: Boolean,
+        onText: ((String) -> Unit)? = null,
     ): String {
         val url = endpointUrl(service.baseUrl, CommonUrl.CHAT_COMPLETIONS)
             ?: throw AiException(uiText(R.string.error_invalid_url, service.baseUrl))
@@ -517,19 +550,66 @@ class AiAssistant @Inject constructor(
             responseFormat = if (jsonReply) ResponseFormat() else null,
         )
         val content = try {
-            api.chat(url, authHeader, request).choices.firstOrNull()?.message?.content
+            val client = http
+            if (onText != null && client != null) stream(client, url, authHeader, request, onText)
+            else api.chat(url, authHeader, request).choices.firstOrNull()?.message?.content
         } catch (e: CancellationException) {
             throw e
         } catch (e: HttpException) {
             // JSON mode: Grow (and others) answer 400 when the model's output is not valid JSON.
             // Ask once more without it; the parsers still find the JSON object in plain text.
-            if (e.code() == 400 && jsonReply) return completeOnline(service, messages, temperature, jsonReply = false)
+            if (e.code() == 400 && jsonReply) return completeOnline(service, messages, temperature, jsonReply = false, onText)
             throw AiException(e.toTranslationException().text, e)
         } catch (e: Exception) {
             throw AiException(e.toTranslationException().text, e)
         }
         if (content.isNullOrBlank()) throw AiException(uiText(R.string.error_ai_empty))
         return content
+    }
+
+    /**
+     * The reply as server-sent events: [onText] gets the text so far after every piece, so the
+     * spoken reply can start long before the whole answer is written. A server that ignores
+     * "stream" and sends one normal answer works too.
+     */
+    private suspend fun stream(
+        client: OkHttpClient,
+        url: String,
+        authHeader: String?,
+        request: ChatRequest,
+        onText: (String) -> Unit,
+    ): String? = withContext(Dispatchers.IO) {
+        val body = json.encodeToString(ChatRequest.serializer(), request.copy(stream = true))
+            .toRequestBody("application/json".toMediaType())
+        val call = client.newCall(
+            Request.Builder().url(url).post(body).apply { authHeader?.let { header("Authorization", it) } }.build()
+        )
+        currentCoroutineContext()[Job]?.invokeOnCompletion { call.cancel() }
+        call.execute().use { response ->
+            if (!response.isSuccessful) {
+                throw HttpException(Response.error<Any>(response.code, response.body.string().toResponseBody()))
+            }
+            val text = StringBuilder()
+            val other = StringBuilder() // a normal (not streamed) answer
+            val source = response.body.source()
+            while (true) {
+                val line = source.readUtf8Line() ?: break
+                if (!line.startsWith("data:")) {
+                    other.append(line).append('\n'); continue
+                }
+                val data = line.removePrefix("data:").trim()
+                if (data == "[DONE]") break
+                val piece = runCatching {
+                    json.parseToJsonElement(data).jsonObject["choices"]?.jsonArray?.firstOrNull()
+                        ?.jsonObject?.get("delta")?.jsonObject?.get("content")?.jsonPrimitive?.contentOrNull
+                }.getOrNull() ?: continue
+                text.append(piece)
+                onText(text.toString())
+            }
+            if (text.isNotEmpty()) text.toString()
+            else runCatching { json.decodeFromString(ChatResponse.serializer(), other.toString()) }
+                .getOrNull()?.choices?.firstOrNull()?.message?.content
+        }
     }
 
     /** Instructions for the model. This is protocol text, not UI text, so it stays in code and in English. */
@@ -570,20 +650,39 @@ class AiAssistant @Inject constructor(
         {"reply":"...","translation":"...","correction":"..."}
     """.trimIndent()
 
-    private fun coachPrompt(language: Language) = """
-        You are a ${language.englishName} speaking coach (A1-B2). The user practises speaking; each
-        user message is a speech-recognizer transcript of what they said in ${language.englishName}.
-        Words that look out of place, misspelled or nonsensical in context were probably mispronounced.
-        For every user turn:
-        1. "reply": continue the conversation naturally in ${language.englishName}, 1-2 sentences, ending with a simple question.
+    private fun coachPrompt(language: Language, level: String, topic: String) = """
+        You are the learner's friend, chatting with them out loud in ${language.englishName}, like two people
+        talking over coffee: not a quiz, not question-answer. You are also a good teacher, so you help
+        with their mistakes without stopping the chat. The learner is at CEFR level $level: use words and
+        sentence length that fit $level, a bit harder when they do well. Topic: $topic.
+        Each user message is a speech-recognizer transcript of what they said in ${language.englishName};
+        words that look out of place or nonsensical in context were probably mispronounced.
+        For every user turn, first work out what they meant, then:
+        1. "reply", in ${language.englishName}, spoken aloud right away, so SHORT: 1-2 sentences, like a real person.
+           - React to what they said (surprise, interest, a joke, your own short opinion or experience),
+             and sometimes, not always, ask something back. Don't repeat questions or jump to new topics.
+           - Have a personality and match their mood by yourself: playful and teasing, a little joke or
+             pun when it fits, warm and sweetly charming when they are, calm and kind when they are down.
+             Show real human feelings, varied and fitting the moment, never the same twice: joy, excitement,
+             surprise, curiosity, sympathy, pride in them, playful doubt, nostalgia, a little drama.
+             Let them show in natural spoken ${language.englishName}: interjections, laughter, sighs, hesitations
+             and thinking sounds, emphasis, rhetorical questions, short reactions before the real answer,
+             the everyday expressions and idioms natives really use. It is read aloud, so it must sound alive.
+           - Mistakes: say their idea back correctly as part of your natural answer, like a friend would
+             (they say "Yesterday I go market", you say "Oh, you went to the market yesterday? Nice! What did you buy?").
+             Only for a mistake that changes the meaning, add a quick friendly hint ("Little tip: we say 'went' here.").
+           - Correct sentences: just carry on chatting; a short "Perfect!" now and then is enough.
+           Never invent corrections, never lecture, never embarrass them.
         2. "translation": English translation of "reply" ("" if ${language.englishName} is English).
-        3. "correction": grammar or vocabulary mistakes in the user's sentence and why, in short simple English ("" if none).
-        4. "better": a more natural way a native speaker would say the user's sentence, in ${language.englishName}.
+        3. "correction": why the correction is needed, briefly in simple English, e.g. "go → went: past tense
+           for yesterday"; for German name the rule (article, case, verb position, conjugation). "" if no mistakes.
+        4. "better": the corrected, natural version of the user's sentence in ${language.englishName} ("" if it was already natural).
         5. "pronunciation": array of short tips, one per probably mispronounced word, like "Arbeit: say AR-bite" ([] if none).
         6. "fluency": 0-100, how natural, complete and grammatical the user's sentence is.
         7. "pronunciationScore": 0-100, lower when words look misrecognized.
-        Reply ONLY with a JSON object with these keys:
-        {"reply":"","translation":"","correction":"","better":"","pronunciation":[],"fluency":0,"pronunciationScore":0}
+        8. "suggestions": 2-3 short, natural sentences at $level the learner could say next, in ${language.englishName}.
+        Reply ONLY with a JSON object with these keys, "reply" first (it is read aloud while the rest is written):
+        {"reply":"","translation":"","correction":"","better":"","pronunciation":[],"fluency":0,"pronunciationScore":0,"suggestions":[]}
     """.trimIndent()
 
     private fun wordPrompt(language: Language) = """

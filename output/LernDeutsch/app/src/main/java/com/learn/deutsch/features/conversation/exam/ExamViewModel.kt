@@ -10,6 +10,7 @@ import com.learn.deutsch.utils.core.UiText
 import com.learn.deutsch.utils.core.catchingNonCancel
 import com.learn.deutsch.utils.core.uiText
 import com.learn.deutsch.data.SettingsRepository
+import com.learn.deutsch.presentation.automate.TOPICS
 import com.learn.deutsch.utils.speech.SpeechInput
 import com.learn.deutsch.utils.speech.SpeechListener
 import com.learn.deutsch.utils.tts.Speaker
@@ -383,7 +384,7 @@ class ExamViewModel @Inject constructor(
     /** "Listening 3/4, Reading 2/4. Wrong: …" for the AI's report. */
     private fun objectiveSummary(result: ExamResult): String {
         val bySkill = result.marks.groupBy { m -> result.questions.first { it.id == m.questionId }.skill }
-        val scores = bySkill.entries.joinToString { (skill, ms) -> "${skill.name.lowercase()} ${ms.count { it.correct == true }}/${ms.size}" }
+        val scores = bySkill.entries.joinToString { [skill, ms] -> "${skill.name.lowercase()} ${ms.count { it.correct == true }}/${ms.size}" }
         val wrong = result.marks.filter { it.correct == false }.take(8).joinToString("; ") { m ->
             val q = result.questions.first { it.id == m.questionId }
             "\"${q.prompt}\" answered «${result.answers[q.id].orEmpty()}», correct «${q.answer}»"
@@ -402,10 +403,5 @@ class ExamViewModel @Inject constructor(
         /** Shown as feedback (English like the AI's): these marks weren't given by the examiner. */
         const val NO_ANSWER = "No answer was given."
         const val NOT_ASSESSED = "Not assessed yet: the AI examiner could not be reached. Use “Assess again”."
-
-        private val TOPICS = listOf(
-            "work", "travel", "health", "environment", "technology", "education", "city life", "shopping",
-            "family", "free time", "food", "housing", "media", "sport", "culture", "science", "transport",
-        )
     }
 }

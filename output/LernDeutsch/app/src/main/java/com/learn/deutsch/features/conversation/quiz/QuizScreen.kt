@@ -1,6 +1,10 @@
 package com.learn.deutsch.features.conversation.quiz
 
+import android.Manifest
+import android.content.pm.PackageManager
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -19,15 +23,17 @@ import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -40,7 +46,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.core.content.ContextCompat
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -58,6 +66,13 @@ fun QuizRoute(vm: QuizViewModel) {
     val state by vm.state.collectAsStateWithLifecycle()
     val speech by vm.speechState.collectAsStateWithLifecycle()
     val withMic = rememberMicPermissionGate()
+    val context = LocalContext.current
+    // Say it: the microphone opens by itself for each new round, once the permission is given
+    // (until then the mic button asks for it).
+    LaunchedEffect(state.round) {
+        val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+        if (state.round.type == QuizType.SAY && state.correct == null && speech.listening == null && granted) vm.toggleMic()
+    }
     QuizScreen(
         state = state,
         listening = speech.listening != null,
@@ -71,12 +86,12 @@ fun QuizRoute(vm: QuizViewModel) {
     )
 }
 
-/** Mini language games, 10 rounds per session. Random mix picks a different game each round. */
+/** Language quizzes, 10 rounds per session. Random mix picks a different quiz type each round. */
 @Composable
 fun QuizScreen(
     state: QuizUiState,
     listening: Boolean,
-    onMode: (GameType?) -> Unit,
+    onMode: (QuizType?) -> Unit,
     onAnswer: (Boolean) -> Unit,
     onNext: () -> Unit,
     onRestart: () -> Unit,
@@ -100,8 +115,8 @@ fun QuizScreen(
             FilterChip(
                 state.mode == null,
                 onClick = { onMode(null) },
-                label = { Text(stringResource(R.string.game_random)) })
-            GameType.entries.forEach { t ->
+                label = { Text(stringResource(R.string.quiz_random)) })
+            QuizType.entries.forEach { t ->
                 FilterChip(
                     state.mode == t,
                     onClick = { onMode(t) },
@@ -114,12 +129,12 @@ fun QuizScreen(
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                stringResource(R.string.game_progress, state.roundNo, ROUNDS_PER_GAME, state.score),
+                stringResource(R.string.quiz_progress, state.roundNo, ROUNDS_PER_QUIZ, state.score),
                 Modifier.weight(1f),
                 style = MaterialTheme.typography.labelLarge,
             )
             if (state.streak > 1) Text(
-                stringResource(R.string.game_streak, state.streak),
+                stringResource(R.string.quiz_streak, state.streak),
                 style = MaterialTheme.typography.labelLarge
             )
         }
@@ -139,7 +154,8 @@ fun QuizScreen(
                 listening,
                 onAnswer,
                 onMic,
-                onHeard
+                onHeard,
+                onSpeak,
             )
 
             is Round.Match -> MatchRound(r, answered, onAnswer)
@@ -147,22 +163,20 @@ fun QuizScreen(
         }
         state.correct?.let { correct ->
             Text(
-                if (correct) stringResource(R.string.game_correct) else stringResource(
-                    R.string.game_wrong,
-                    state.round.answer
-                ),
+                // Right or wrong, show the full solution: with its article and meaning.
+                text = stringResource(if (correct) R.string.quiz_correct else R.string.quiz_wrong, state.round.reveal),
                 style = MaterialTheme.typography.titleMedium,
                 color = if (correct) Right else Wrong,
-                modifier = Modifier.testTag("game_feedback"),
+                modifier = Modifier.testTag("quiz_feedback"),
             )
             Button(
                 onClick = onNext,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .testTag("game_next"),
+                    .testTag("quiz_next"),
                 shape = MaterialTheme.shapes.small
             ) {
-                Text(stringResource(if (state.roundNo >= ROUNDS_PER_GAME) R.string.game_results else R.string.game_next))
+                Text(stringResource(if (state.roundNo >= ROUNDS_PER_QUIZ) R.string.quiz_results else R.string.quiz_next))
             }
         }
     }
@@ -207,29 +221,19 @@ private fun ChoiceRound(
     var picked by remember(r) { mutableStateOf<String?>(null) }
     Hint(
         when (r.type) {
-            GameType.ARTICLE -> R.string.game_article_hint
-            GameType.LISTEN -> R.string.game_listen_hint
-            else -> R.string.game_picture_hint
+            QuizType.ARTICLE -> R.string.quiz_article_hint
+            QuizType.LISTEN -> R.string.quiz_listen_hint
+            QuizType.READ -> R.string.quiz_read_hint
+            else -> R.string.quiz_picture_hint
         }
     )
-    if (r.spoken != null) {
-        FilledTonalButton(
-            onClick = { onSpeak(r.spoken) },
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("game_play")
-        ) {
-            Icon(Icons.AutoMirrored.Filled.VolumeUp, null)
-            Text(stringResource(R.string.action_listen), Modifier.padding(start = 8.dp))
-        }
-    } else {
-        Picture(r.emoji, pictures)
-    }
+    if (r.spoken != null) ListenButton { onSpeak(r.spoken) } else Picture(r.emoji, pictures)
     if (r.prompt.isNotBlank()) {
         Text(
             r.prompt,
             Modifier.fillMaxWidth(),
-            style = MaterialTheme.typography.headlineMedium,
+            // Read: a whole sentence.
+            style = if (r.type == QuizType.READ) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium,
             textAlign = TextAlign.Center
         )
     }
@@ -250,7 +254,7 @@ private fun ChoiceRound(
                     enabled = !answered,
                     modifier = Modifier
                         .weight(1f)
-                        .testTag("game_option"),
+                        .testTag("quiz_option"),
                     shape = MaterialTheme.shapes.small,
                     colors = ButtonDefaults.outlinedButtonColors(
                         containerColor = container,
@@ -263,7 +267,21 @@ private fun ChoiceRound(
     }
 }
 
-/** Say it: picture + English; type the German word or say it with the microphone, then Check. */
+@Composable
+private fun ListenButton(onClick: () -> Unit) = FilledTonalButton(
+    onClick = onClick,
+    modifier = Modifier
+        .fillMaxWidth()
+        .testTag("quiz_play")
+) {
+    Icon(Icons.AutoMirrored.Filled.VolumeUp, null)
+    Text(stringResource(R.string.action_listen), Modifier.padding(start = 8.dp))
+}
+
+/**
+ * Say it: picture + English; type the German word or say it with the microphone, then Check.
+ * Write: hear the word (+ English), type it; no microphone.
+ */
 @Composable
 private fun SayRound(
     r: Round.Say,
@@ -274,45 +292,60 @@ private fun SayRound(
     onAnswer: (Boolean) -> Unit,
     onMic: () -> Unit,
     onHeard: (String) -> Unit,
+    onSpeak: (String) -> Unit,
 ) {
-    Hint(R.string.game_say_hint)
-    Picture(r.noun.urlOrEmoji, pictures)
+    val write = r.type == QuizType.WRITE
+    Hint(if (write) R.string.quiz_write_hint else R.string.quiz_say_hint)
+    if (write) ListenButton { onSpeak(r.noun.full) } else Picture(r.noun.urlOrEmoji, pictures)
     Text(
         r.noun.english,
         Modifier.fillMaxWidth(),
         style = MaterialTheme.typography.headlineSmall,
         textAlign = TextAlign.Center
     )
-    AppTextField(
+    if (write) AppTextField(
         value = heard,
         onValueChange = onHeard,
         singleLine = true,
         modifier = Modifier
             .fillMaxWidth()
-            .testTag("game_say_input"),
-        placeholder = { Text(stringResource(R.string.game_say_placeholder)) },
-        trailingIcon = {
-            IconButton(onClick = onMic, enabled = !answered) {
-                if (listening) Icon(
-                    Icons.Default.Stop,
-                    stringResource(R.string.cd_stop_listening),
-                    tint = MaterialTheme.colorScheme.error
-                )
-                else Icon(
-                    Icons.Default.Mic,
-                    stringResource(R.string.cd_mic, stringResource(R.string.lang_german))
-                )
+            .testTag("quiz_say_input"),
+        placeholder = { Text(stringResource(R.string.quiz_say_placeholder)) },
+    ) else {
+        // Sprechen: voice only. The mic opens by itself (QuizRoute); tap it to try again.
+        Text(
+            heard.ifBlank { "…" },
+            Modifier
+                .fillMaxWidth()
+                .testTag("quiz_heard"),
+            style = MaterialTheme.typography.headlineSmall,
+            textAlign = TextAlign.Center,
+            color = if (listening) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+        )
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            FilledIconButton(
+                onClick = onMic,
+                enabled = !answered,
+                modifier = Modifier
+                    .size(64.dp)
+                    .testTag("quiz_mic"),
+                colors = if (listening) IconButtonDefaults.filledIconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.error,
+                ) else IconButtonDefaults.filledIconButtonColors(),
+            ) {
+                if (listening) Icon(Icons.Default.Stop, stringResource(R.string.cd_stop_listening), Modifier.size(32.dp))
+                else Icon(Icons.Default.Mic, stringResource(R.string.cd_mic, stringResource(R.string.lang_german)), Modifier.size(32.dp))
             }
-        },
-    )
+        }
+    }
     Button(
         onClick = { onAnswer(isSaidCorrectly(heard, r.noun)) },
         enabled = !answered && heard.isNotBlank(),
         modifier = Modifier
             .fillMaxWidth()
-            .testTag("game_check"),
+            .testTag("quiz_check"),
         shape = MaterialTheme.shapes.small,
-    ) { Text(stringResource(R.string.game_check)) }
+    ) { Text(stringResource(R.string.quiz_check)) }
 }
 
 /** Word Match: tap a German word, then its meaning. Done when all pairs match; perfect = no mistakes. */
@@ -323,7 +356,7 @@ private fun MatchRound(r: Round.Match, answered: Boolean, onAnswer: (Boolean) ->
     var mistakes by remember(r) { mutableIntStateOf(0) }
     var wrong by remember(r) { mutableStateOf<String?>(null) } // last wrong meaning, red until the next tap
     val colors = MaterialTheme.colorScheme
-    Hint(R.string.game_match_hint)
+    Hint(R.string.quiz_match_hint)
     r.pairs.zip(r.english).forEach { [noun, english] ->
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val germanDone = noun in matched
@@ -372,7 +405,7 @@ private fun RowScope.MatchButton(
         enabled = enabled,
         modifier = Modifier
             .weight(1f)
-            .testTag("game_match"),
+            .testTag("quiz_match"),
         shape = MaterialTheme.shapes.small,
         colors = ButtonDefaults.outlinedButtonColors(
             containerColor = container,
@@ -389,7 +422,7 @@ private fun SentenceRound(r: Round.Sentence, answered: Boolean, onAnswer: (Boole
     val placed = remember(r) { mutableStateListOf<Int>() } // indexes into r.words (words can repeat)
     // After answering, the built sentence turns green (right) or red (wrong).
     val result = if (placed.joinToString(" ") { r.words[it] } == r.german) Right else Wrong
-    Hint(R.string.game_sentence_hint)
+    Hint(R.string.quiz_sentence_hint)
     Text(r.english, style = MaterialTheme.typography.titleMedium)
     Surface(
         shape = MaterialTheme.shapes.small,
@@ -420,7 +453,7 @@ private fun SentenceRound(r: Round.Sentence, answered: Boolean, onAnswer: (Boole
                 },
                 enabled = !answered,
                 shape = MaterialTheme.shapes.small,
-                modifier = Modifier.testTag("game_word"),
+                modifier = Modifier.testTag("quiz_word"),
             ) { Text(text = r.words[i]) }
         }
     }
@@ -439,17 +472,17 @@ private fun Results(state: QuizUiState, onRestart: () -> Unit, modifier: Modifie
         ) {
             Text(text = "🎉", fontSize = 64.sp)
             Text(
-                text = stringResource(R.string.game_done, state.score, ROUNDS_PER_GAME),
+                text = stringResource(R.string.quiz_done, state.score, ROUNDS_PER_QUIZ),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.SemiBold,
             )
-            Text(text = stringResource(R.string.game_best_streak, state.bestStreak))
+            Text(text = stringResource(R.string.quiz_best_streak, state.bestStreak))
             Button(
                 onClick = onRestart,
                 shape = MaterialTheme.shapes.small,
-                modifier = Modifier.testTag("game_again")
+                modifier = Modifier.testTag("quiz_again")
             ) {
-                Text(text = stringResource(R.string.game_play_again))
+                Text(text = stringResource(R.string.quiz_play_again))
             }
         }
     }
@@ -462,7 +495,7 @@ private fun QuizScreenPreview() = LernDeutschTheme {
         QuizScreen(
             state = QuizUiState(
                 round = Round.Choice(
-                    GameType.ARTICLE,
+                    QuizType.ARTICLE,
                     "Apfel",
                     "🍎",
                     null,

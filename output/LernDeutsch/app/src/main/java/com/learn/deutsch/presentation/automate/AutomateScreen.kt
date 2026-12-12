@@ -38,8 +38,6 @@ import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -81,8 +79,8 @@ import com.learn.deutsch.R
 import com.learn.deutsch.ai.VocabCard
 import com.learn.deutsch.utils.core.Language
 import com.learn.deutsch.utils.core.asString
-import com.learn.deutsch.utils.components.DropdownButton
 import com.learn.deutsch.utils.components.LanguagePicker
+import com.learn.deutsch.utils.components.OptionPicker
 import com.learn.deutsch.utils.components.TypingDots
 import com.learn.deutsch.features.assistant.rememberShimmerBrush
 import com.learn.deutsch.utils.components.highlightedText
@@ -208,27 +206,6 @@ private fun SettingRow(label: String, picker: @Composable () -> Unit) =
         Text(label, Modifier.weight(1f))
         picker()
     }
-
-/** "value ▾" button with a menu of [options]. */
-@Composable
-private fun <T> OptionPicker(
-    options: List<T>,
-    selected: T,
-    label: (T) -> String,
-    onSelect: (T) -> Unit
-) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        DropdownButton(label(selected)) { open = true }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            options.forEach { o ->
-                DropdownMenuItem(
-                    text = { Text(label(o)) },
-                    onClick = { onSelect(o); open = false })
-            }
-        }
-    }
-}
 
 @Composable
 private fun Session(s: AutomateUiState, vm: AutomateViewModel, retryMic: () -> Unit) {

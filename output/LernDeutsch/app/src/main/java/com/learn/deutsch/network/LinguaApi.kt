@@ -88,6 +88,8 @@ data class ChatRequest(
     val messages: List<ChatMessage>,
     val temperature: Double = 0.3,
     @SerialName("response_format") val responseFormat: ResponseFormat? = ResponseFormat(),
+    /** True: the reply comes in pieces (server-sent events) while it is written; null: left out. */
+    val stream: Boolean? = null,
 )
 
 @Serializable

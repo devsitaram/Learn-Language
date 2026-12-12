@@ -67,7 +67,7 @@ class FakeHistoryDao : HistoryDao {
         rows.value.firstOrNull { it.sourceLang == source && it.original.trim().equals(original, ignoreCase = true) }
     override suspend fun removeDuplicates() {
         rows.value = rows.value.groupBy { it.sourceLang to it.original.trim().lowercase() }
-            .map { (_, same) -> same.sortedWith(compareByDescending<HistoryEntry> { it.favorite }.thenByDescending { it.timestamp }).first() }
+            .map { [_, same] -> same.sortedWith(compareByDescending<HistoryEntry> { it.favorite }.thenByDescending { it.timestamp }).first() }
     }
     override suspend fun toggleFavorite(id: Long) { rows.value = rows.value.map { if (it.id == id) it.copy(favorite = !it.favorite) else it } }
     override suspend fun delete(id: Long) { rows.value = rows.value.filter { it.id != id } }
@@ -86,6 +86,7 @@ class FakeHistoryDao : HistoryDao {
 class FakeSpeech : SpeechInput {
     override val state = MutableStateFlow(SpeechState())
     override var isAvailable = true
+    override var headphones = false
     var listener: SpeechListener? = null
     var lastSilenceMs: Long? = null
     /** How often listening was started (the hands-free conversation restarts it by itself). */

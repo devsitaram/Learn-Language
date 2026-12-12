@@ -18,7 +18,16 @@ import com.learn.deutsch.network.endpointUrl
 import com.learn.deutsch.network.ProxyTranslateRequest
 import com.learn.deutsch.network.ProxyTranslateResponse
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.putJsonObject
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Protocol
 import okhttp3.ResponseBody.Companion.toResponseBody
+import okio.Buffer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -146,14 +155,16 @@ class AiAssistantTest {
     @Test
     fun coachTurnUsesCoachPromptAndParsesScores() = runTest {
         val api = FakeChatApi(
-            reply = """{"reply":"Super!","better":"Ich gehe zur Arbeit.","pronunciation":["Arbeit: AR-bite"],"fluency":72,"pronunciationScore":85}"""
+            reply = """{"reply":"Super!","better":"Ich gehe zur Arbeit.","pronunciation":["Arbeit: AR-bite"],"fluency":72,"pronunciationScore":85,"suggestions":["Um acht Uhr."]}"""
         )
-        val reply = assistant(api).converse(emptyList(), GERMAN, "Ich gehe zu Arbeit", coach = true)
+        val reply = assistant(api).converse(emptyList(), GERMAN, "Ich gehe zu Arbeit", coach = true, level = "B1", topic = "travel")
         assertEquals("Ich gehe zur Arbeit.", reply.better)
         assertEquals(listOf("Arbeit: AR-bite"), reply.pronunciation)
         assertEquals(72, reply.fluency)
         assertEquals(85, reply.pronunciationScore)
-        assertTrue(api.request!!.messages.first().content.orEmpty().contains("speaking coach"))
+        assertEquals(listOf("Um acht Uhr."), reply.suggestions)
+        val system = api.request!!.messages.first().content.orEmpty()
+        assertTrue("CEFR level B1" in system && "Topic: travel" in system && "Never invent corrections" in system)
     }
 
     @Test
@@ -163,5 +174,30 @@ class AiAssistantTest {
         assertEquals("work", info.meaning)
         assertEquals("die", info.article)
         assertEquals("Arbeiten", info.plural)
+    }
+
+    @Test
+    fun streamedReplyIsPassedOnWhileTheRestIsStillWritten() = runTest {
+        // Server-sent events, as OpenAI-compatible servers send them with "stream": true.
+        val pieces = listOf("""{"reply":"Hal""", """lo!","translation""", """":"Hi!"}""")
+        val sse = pieces.joinToString("") { piece ->
+            val event = buildJsonObject {
+                putJsonArray("choices") { addJsonObject { putJsonObject("delta") { put("content", piece) } } }
+            }
+            "data: $event\n\n"
+        } + "data: [DONE]\n\n"
+        var sent: String? = null
+        val http = OkHttpClient.Builder().addInterceptor { chain ->
+            sent = Buffer().also { chain.request().body!!.writeTo(it) }.readUtf8()
+            okhttp3.Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(200).message("OK")
+                .body(sse.toResponseBody("text/event-stream".toMediaType())).build()
+        }.build()
+        val seen = mutableListOf<Pair<String, Boolean>>()
+        val reply = AiAssistant(FakeChatApi(), SettingsRepository(FakeDataStore()), AppModule.json(), http = http)
+            .converse(emptyList(), GERMAN, "Hi", coach = true) { text, complete -> seen += text to complete }
+        assertEquals("Hallo!", reply.reply)
+        assertEquals("Hi!", reply.translation)
+        assertEquals("Hallo!" to true, seen.last()) // complete before the translation was written
+        assertTrue(sent!!.contains("\"stream\":true"))
     }
 }

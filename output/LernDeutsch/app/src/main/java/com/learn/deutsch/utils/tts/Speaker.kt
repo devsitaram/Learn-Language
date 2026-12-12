@@ -159,9 +159,9 @@ class AndroidSpeaker @Inject constructor(@ApplicationContext context: Context) :
             }
             is VoiceChoice.Fallback -> {
                 _state.update { it.copy(notice = voice.note) }
-                tts.language = voice.locale
+                useBestVoice(voice.locale)
             }
-            is VoiceChoice.Native -> tts.language = voice.locale
+            is VoiceChoice.Native -> useBestVoice(voice.locale)
         }
         tts.setSpeechRate(rate)
         current = Utterance(text, language, rate, id, start)
@@ -173,6 +173,19 @@ class AndroidSpeaker @Inject constructor(@ApplicationContext context: Context) :
         if (result != TextToSpeech.SUCCESS) {
             _state.update { it.copy(speakingId = null, notice = uiText(R.string.tts_play_failed)) }
         }
+    }
+
+    /**
+     * Sets [locale] and its most natural installed voice: the engine default is often a plain,
+     * robotic one, while e.g. Google's engine also ships "very high" quality voices.
+     */
+    private fun useBestVoice(locale: Locale) {
+        tts.language = locale
+        val best = runCatching { tts.voices }.getOrNull().orEmpty().filter {
+            it.locale.language == locale.language && (locale.country.isEmpty() || it.locale.country == locale.country) &&
+                !it.isNetworkConnectionRequired && it.features?.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) != true
+        }.maxByOrNull { it.quality } ?: return
+        if (tts.voice != best) tts.voice = best
     }
 
     override fun pause() {

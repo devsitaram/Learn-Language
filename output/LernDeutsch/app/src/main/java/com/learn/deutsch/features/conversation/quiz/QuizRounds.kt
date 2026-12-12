@@ -14,7 +14,7 @@ data class Noun(val article: String = "", val word: String = "", val english: St
     val full get() = if (article.isBlank()) word else "$article $word"
 }
 
-/** Only for offline Built-in nouns: the first game, and whenever the AI can't give new ones (offline, error). */
+/** Only for offline Built-in nouns: the first quiz, and whenever the AI can't give new ones (offline, error). */
 val NOUNS = listOf(
     Noun("der", "Apfel", "apple", "🍎"), Noun("die", "Banane", "banana", "🍌"), Noun("das", "Brot", "bread", "🍞"),
     Noun("der", "Hund", "dog", "🐕"), Noun("die", "Katze", "cat", "🐈"), Noun("das", "Haus", "house", "🏠"),
@@ -45,50 +45,77 @@ val SENTENCES = listOf(
     "Der Zug kommt um acht Uhr." to "The train arrives at eight o'clock.",
 )
 
-enum class GameType(@StringRes val labelRes: Int) {
-    ARTICLE(R.string.game_article),
-    PICTURE(R.string.game_picture),
-    LISTEN(R.string.game_listen),
-    SAY(R.string.game_say),
-    MATCH(R.string.game_match),
-    SENTENCE(R.string.game_sentence),
+enum class QuizType(@StringRes val labelRes: Int) {
+    ARTICLE(R.string.quiz_article),
+    PICTURE(R.string.quiz_picture),
+    // The four exam skills: Hören, Lesen, Schreiben, Sprechen.
+    LISTEN(R.string.quiz_listen),
+    READ(R.string.quiz_read),
+    WRITE(R.string.quiz_write),
+    SAY(R.string.quiz_say),
+    MATCH(R.string.quiz_match),
+    SENTENCE(R.string.quiz_sentence),
 }
 
-/** One question. [answer] is the text shown when the player gets it wrong. */
+/**
+ * One question. [answer] is the right option or text; [reveal] is shown once answered, right or
+ * wrong: the full solution, with the article and the meaning.
+ */
 sealed interface Round {
-    val type: GameType
+    val type: QuizType
     val answer: String
+    val reveal: String
+
+    /** The German words or sentences it asks, so later rounds can skip them. */
+    val asked: List<String>
 
     /** Pick one of [options]. [spoken] is read aloud (Listen); [emoji] / [prompt] are shown. */
     data class Choice(
-        override val type: GameType,
+        override val type: QuizType,
         val prompt: String,
         val emoji: String,
         val spoken: String?,
         val options: List<String>,
         override val answer: String,
+        override val reveal: String = answer,
+        override val asked: List<String> = emptyList(),
     ) : Round
 
-    /** Type or say the German word for [noun] (picture + English shown). */
-    data class Say(val noun: Noun) : Round {
-        override val type get() = GameType.SAY
+    /** Say it: type or say the German for [noun] (picture + English shown). Write: hear it, type it. */
+    data class Say(val noun: Noun, override val type: QuizType = QuizType.SAY) : Round {
         override val answer get() = noun.full
+        override val reveal get() = noun.solution
+        override val asked get() = listOf(noun.word)
     }
 
     /** Tap each German word, then its English meaning. */
     data class Match(val pairs: List<Noun>, val english: List<String>) : Round {
-        override val type get() = GameType.MATCH
-        override val answer get() = pairs.joinToString(", ") { "${it.word} = ${it.english}" }
+        override val type get() = QuizType.MATCH
+        override val answer get() = pairs.joinToString("\n") { "${it.full} = ${it.english}" } // one pair per line
+        override val reveal get() = answer
+        override val asked get() = pairs.map { it.word }
     }
 
     /** Tap the [words] in the right order to build [german]. */
     data class Sentence(val german: String, val english: String, val words: List<String>) : Round {
-        override val type get() = GameType.SENTENCE
+        override val type get() = QuizType.SENTENCE
         override val answer get() = german
+        override val reveal get() = "$german – $english"
+        override val asked get() = listOf(german)
     }
 }
 
-const val ROUNDS_PER_GAME = 10
+/** "der Apfel – apple": what the player sees after answering. */
+val Noun.solution get() = if (english.isBlank()) full else "$full – $english"
+
+/** German read aloud for the round (Listen, Write), or null. */
+val Round.audio get() = when (this) {
+    is Round.Choice -> spoken
+    is Round.Say -> noun.full.takeIf { type == QuizType.WRITE }
+    else -> null
+}
+
+const val ROUNDS_PER_QUIZ = 10
 
 /** What makes the question itself (Der/Die/Das's answer alone is only der, die or das). */
 val Round.key get() = if (this is Round.Choice) "$type $prompt $emoji $spoken $answer" else "$type $answer"
@@ -96,39 +123,58 @@ val Round.key get() = if (this is Round.Choice) "$type $prompt $emoji $spoken $a
 /** The round's picture: an emoji, a photo URL, or "" for none. */
 val Round.picture get() = when (this) {
     is Round.Choice -> if (spoken == null) emoji else ""
-    is Round.Say -> noun.urlOrEmoji
+    is Round.Say -> if (type == QuizType.WRITE) "" else noun.urlOrEmoji // Write: heard, not seen
     else -> ""
 }
 
-/** A new random round of [type], using words from [nouns] (at least 4). */
+/**
+ * A new random round of [type]. [nouns] (at least 4) and [sentences]: the AI's; the built-in
+ * [NOUNS] / [SENTENCES] only when there are none (offline, AI error). Words and sentences in
+ * [exclude] (asked before) are only used when no other is left.
+ */
 fun newRound(
-    type: GameType,
+    type: QuizType,
     random: Random = Random,
-    nouns: List<Noun> = NOUNS,
-    sentences: List<Pair<String, String>> = SENTENCES,
+    nouns: List<Noun>? = null,
+    sentences: List<Pair<String, String>>? = null,
+    exclude: Set<String> = emptySet(),
 ): Round {
-    // Der/Die/Das needs a noun and Picture a picture; the other games take any word.
+    val words = nouns.orEmpty().ifEmpty { NOUNS }
+    val pool = sentences.orEmpty().ifEmpty { SENTENCES }
+    // Der/Die/Das needs a noun and Picture a picture; the other quiz types take any word.
     val noun = when (type) {
-        GameType.ARTICLE -> nouns.filter { it.article.isNotBlank() }.ifEmpty { NOUNS }
-        GameType.PICTURE -> nouns.filter { it.urlOrEmoji.isNotBlank() }.ifEmpty { nouns }
-        else -> nouns
-    }.random(random)
-    fun others(n: Int) = (nouns - noun).shuffled(random).take(n)
+        QuizType.ARTICLE -> words.filter { it.article.isNotBlank() }.ifEmpty { NOUNS }
+        QuizType.PICTURE -> words.filter { it.urlOrEmoji.isNotBlank() }.ifEmpty { words }
+        else -> words
+    }.let { all -> all.filter { it.word !in exclude }.ifEmpty { all } }.random(random)
+    fun others(n: Int) = (words - noun).shuffled(random).sortedBy { it.word in exclude }.take(n) // new ones first
+    fun newSentence(pool: List<Pair<String, String>>) = pool.filter { it.first !in exclude }.ifEmpty { pool }.random(random)
     return when (type) {
-        GameType.ARTICLE -> Round.Choice(type, noun.word, noun.urlOrEmoji, null, listOf("der", "die", "das"), noun.article)
-        GameType.PICTURE -> Round.Choice(
-            type, "", noun.urlOrEmoji, null, (others(3) + noun).shuffled(random).map { it.full }, noun.full,
+        QuizType.ARTICLE -> Round.Choice(
+            type, noun.word, noun.urlOrEmoji, null, listOf("der", "die", "das"), noun.article, noun.solution, listOf(noun.word),
         )
-        GameType.LISTEN -> Round.Choice(
-            type, "", "🔊", noun.full, (others(3) + noun).shuffled(random).map { it.english }, noun.english,
+        QuizType.PICTURE -> Round.Choice(
+            type, "", noun.urlOrEmoji, null, (others(3) + noun).shuffled(random).map { it.full }, noun.full, noun.solution,
+            listOf(noun.word),
         )
-        GameType.SAY -> Round.Say(noun)
-        GameType.MATCH -> {
-            val pairs = (others(3) + noun).shuffled(random)
+        QuizType.LISTEN -> Round.Choice(
+            type, "", "🔊", noun.full, (others(3) + noun).shuffled(random).map { it.english }, noun.english, noun.solution,
+            listOf(noun.word),
+        )
+        QuizType.READ -> {
+            // Read a German sentence, pick its meaning among the other sentences' meanings.
+            val [german, english] = newSentence(pool)
+            val options = (pool.filter { it.second != english }.shuffled(random).take(3).map { it.second } + english).shuffled(random)
+            Round.Choice(type, german, "", null, options, english, "$german – $english", listOf(german))
+        }
+        QuizType.WRITE -> Round.Say(noun, type)
+        QuizType.SAY -> Round.Say(noun)
+        QuizType.MATCH -> {
+            val pairs = (others(1) + noun).shuffled(random)
             Round.Match(pairs, pairs.map { it.english }.shuffled(random))
         }
-        GameType.SENTENCE -> {
-            val [german, english] = sentences.random(random)
+        QuizType.SENTENCE -> {
+            val [german, english] = newSentence(pool)
             val words = german.split(" ").filter(String::isNotBlank)
             // Shuffle until the order differs (every sentence has several different words).
             var shuffled = words.shuffled(random)
