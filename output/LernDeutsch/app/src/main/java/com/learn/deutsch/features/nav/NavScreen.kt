@@ -1,5 +1,10 @@
 package com.learn.deutsch.features.nav
 
-enum class NavScreen {
-    DASHBOARD, VIDEO_PLAY, TAKE_EXAM, MORE
-}
+import kotlinx.serialization.Serializable
+
+/** Type-safe routes of [AppNavHost]. */
+@Serializable
+object Dashboard
+
+@Serializable
+object NewsArticles

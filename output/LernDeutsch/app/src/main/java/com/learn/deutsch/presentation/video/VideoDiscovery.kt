@@ -43,6 +43,8 @@ data class YtVideo(
     val captions: Boolean = false,
     val embeddable: Boolean = true,
     val ageRestricted: Boolean = false,
+    /** ISO date, e.g. "2026-12-14T03:00:00Z". */
+    val published: String = "",
 )
 
 /** Videos found for a topic; [aiChecked] false when only the keyword checks could be run. */
@@ -110,6 +112,18 @@ class VideoDiscovery @Inject constructor(
                 }
             }.getOrNull()
         }
+
+    /** News videos (News & Articles): a plain YouTube search, no learning filter or AI check. */
+    suspend fun news(query: String, language: String?, newest: Boolean): List<YtVideo> =
+        withContext(Dispatchers.IO) {
+            val params = listOfNotNull(
+                "part" to "id", "type" to "video", "maxResults" to "25", "q" to query,
+                "order" to if (newest) "date" else "relevance", "safeSearch" to "moderate",
+                "videoEmbeddable" to "true", language?.let { "relevanceLanguage" to it },
+            )
+            details(get("search", *params.toTypedArray())["items"]?.jsonArray.orEmpty()
+                .mapNotNull { it.jsonObject["id"]?.jsonObject?.str("videoId") })
+        }.filter { it.embeddable && !it.ageRestricted }
 
     private fun searchIds(query: String, language: Language): List<String> = get(
         "search",
@@ -184,6 +198,7 @@ internal fun parseVideo(item: JsonObject): YtVideo? {
                 status?.str("privacyStatus").let { it == null || it == "public" } &&
                 s.str("liveBroadcastContent").let { it == null || it == "none" },
         ageRestricted = details?.get("contentRating")?.jsonObject?.str("ytRating") == "ytAgeRestricted",
+        published = s.str("publishedAt").orEmpty(),
     )
 }
 

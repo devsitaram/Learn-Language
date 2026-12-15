@@ -19,14 +19,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AssistChip
@@ -50,7 +47,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -71,9 +67,8 @@ import com.learn.deutsch.presentation.video.WatchedBar
 import com.learn.deutsch.presentation.video.clock
 import com.learn.deutsch.presentation.video.meta
 import com.learn.deutsch.presentation.video.title
-import com.learn.deutsch.utils.components.AppTextField
+import com.learn.deutsch.utils.components.AppSearchField
 import com.learn.deutsch.utils.components.MessageBanner
-import com.learn.deutsch.utils.components.clearTextIcon
 
 
 // list screen
@@ -146,28 +141,15 @@ fun BrowseScreen(
                 return@Column
             }
 
-            AppTextField(
+            AppSearchField(
                 value = state.query,
                 onValueChange = vm::setQuery,
-                maxLines = 1,
+                placeholder = stringResource(R.string.video_search_hint),
+                onSearch = vm::search,
+                onClear = vm::clearQuery,
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("video_input"),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { vm.search() }),
-                placeholder = {
-                    Text(
-                        text = stringResource(R.string.video_search_hint),
-                        style = MaterialTheme.typography.labelMedium,
-                    )
-                },
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Default.Search,
-                        contentDescription = "search video"
-                    )
-                },
-                trailingIcon = clearTextIcon(state.query, onClear = vm::clearQuery),
             )
 
             state.error?.let { MessageBanner(message = state.error, onDismiss = vm::dismissError) }

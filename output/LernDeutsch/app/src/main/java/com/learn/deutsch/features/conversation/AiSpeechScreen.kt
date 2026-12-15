@@ -26,8 +26,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -48,10 +46,9 @@ import com.learn.deutsch.utils.components.MessageBanner
 import com.learn.deutsch.utils.components.MicLanguageChip
 import com.learn.deutsch.utils.components.SmallSwitch
 import com.learn.deutsch.utils.components.TypingDots
-import com.learn.deutsch.utils.components.clearTextIcon
 import com.learn.deutsch.utils.components.label
 import com.learn.deutsch.utils.components.rememberMicPermissionGate
-import com.learn.deutsch.utils.components.AppTextField
+import com.learn.deutsch.utils.components.AppMicTextField
 import com.learn.deutsch.utils.components.highlightedText
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -97,19 +94,15 @@ fun AiSpeechRoute(vm: StoryViewModel) {
             Text(stringResource(R.string.speech_language), Modifier.weight(1f))
             LanguagePicker(selected = s.language, onSelect = vm::setLanguage)
         }
-        AppTextField(
+        AppMicTextField(
             value = s.topic,
             onValueChange = vm::setTopic,
+            placeholder = stringResource(R.string.speech),
+            listening = listening,
+            micLanguage = s.micLanguage,
+            onMic = { withMic { vm.toggleMic() } },
             modifier = Modifier.fillMaxWidth().testTag("story_topic"),
-            placeholder = { Text(stringResource(R.string.speech)) },
             singleLine = true,
-            leadingIcon = {
-                IconButton(onClick = { withMic { vm.toggleMic() } }) {
-                    if (listening) Icon(Icons.Default.Stop, stringResource(R.string.cd_stop_listening), tint = MaterialTheme.colorScheme.error)
-                    else Icon(Icons.Default.Mic, stringResource(R.string.cd_mic, stringResource(s.micLanguage.nameRes)))
-                }
-            },
-            trailingIcon = clearTextIcon(s.topic) { vm.setTopic("") },
         )
         if (listening) Text(stringResource(R.string.status_listening), color = MaterialTheme.colorScheme.error)
         // The user's own last topics (newest first, max 5): tap one to hear it again. Hidden until

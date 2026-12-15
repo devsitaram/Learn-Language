@@ -23,8 +23,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BookmarkAdd
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.HorizontalDivider
@@ -65,7 +63,7 @@ import com.learn.deutsch.features.conversation.exam.ExamRoute
 import com.learn.deutsch.features.conversation.exam.ExamViewModel
 import com.learn.deutsch.features.conversation.quiz.QuizRoute
 import com.learn.deutsch.features.conversation.quiz.QuizViewModel
-import com.learn.deutsch.utils.components.AppTextField
+import com.learn.deutsch.utils.components.AppMicTextField
 import com.learn.deutsch.utils.components.LanguagePicker
 import com.learn.deutsch.utils.components.LocalLanguages
 import com.learn.deutsch.utils.components.MessageBanner
@@ -73,7 +71,6 @@ import com.learn.deutsch.utils.components.MicLanguageChip
 import com.learn.deutsch.utils.components.SlidingScreens
 import com.learn.deutsch.utils.components.LocalFullScreenContent
 import com.learn.deutsch.utils.components.SpeakIcon
-import com.learn.deutsch.utils.components.clearTextIcon
 import com.learn.deutsch.utils.components.rememberMicPermissionGate
 import com.learn.deutsch.utils.components.spokenText
 import com.learn.deutsch.presentation.automate.AutomateRoute
@@ -200,44 +197,24 @@ fun AssistantScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                stringResource(
+                text = stringResource(
                     if (Language.NEPALI in LocalLanguages.current) R.string.assistant_subtitle_ne else R.string.assistant_subtitle
                 ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             LanguagePicker(selected = state.target, onSelect = onTarget, isAssistant = true)
-            AppTextField(
+            AppMicTextField(
                 value = state.question,
                 onValueChange = onQuestion,
+                placeholder = stringResource(R.string.assistant_placeholder),
+                listening = listening,
+                micLanguage = state.micLanguage,
+                onMic = onMic,
                 maxLines = 6,
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("assistant_input"),
-                placeholder = {
-                    Text(
-                        stringResource(R.string.assistant_placeholder),
-                        style = MaterialTheme.typography.labelMedium,
-                    )
-                },
-                // Mic inside the field: tap to speak the question, tap again (red stop) to finish.
-                leadingIcon = {
-                    IconButton(onClick = onMic, modifier = Modifier.testTag("assistant_mic")) {
-                        if (listening) Icon(
-                            Icons.Default.Stop,
-                            stringResource(R.string.cd_stop_listening),
-                            tint = MaterialTheme.colorScheme.error,
-                        )
-                        else Icon(
-                            Icons.Default.Mic,
-                            stringResource(
-                                R.string.cd_mic,
-                                stringResource(state.micLanguage.nameRes)
-                            )
-                        )
-                    }
-                },
-                trailingIcon = clearTextIcon(state.question) { onQuestion("") },
             )
             if (listening) Text(
                 stringResource(R.string.status_listening),

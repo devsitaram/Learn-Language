@@ -13,7 +13,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material3.AlertDialog
@@ -22,7 +21,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import com.learn.deutsch.utils.components.AppTextField
+import com.learn.deutsch.utils.components.AppSearchField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -44,7 +43,6 @@ import com.learn.deutsch.R
 import com.learn.deutsch.utils.components.LocalLanguages
 import com.learn.deutsch.utils.core.Language
 import com.learn.deutsch.database.HistoryEntry
-import com.learn.deutsch.utils.components.clearTextIcon
 import com.learn.deutsch.ui.theme.LernDeutschTheme
 
 @Composable
@@ -78,14 +76,11 @@ fun HistoryScreen(
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (showTitle) Text(stringResource(R.string.history_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-            AppTextField(
+            AppSearchField(
                 value = query,
                 onValueChange = onQuery,
+                placeholder = stringResource(R.string.history_search),
                 modifier = Modifier.fillMaxWidth().testTag("history_search"),
-                leadingIcon = { Icon(Icons.Default.Search, null) },
-                trailingIcon = clearTextIcon(query) { onQuery("") },
-                placeholder = { Text(stringResource(R.string.history_search)) },
-                singleLine = true,
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 FilterChip(

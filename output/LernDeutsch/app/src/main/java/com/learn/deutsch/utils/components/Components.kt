@@ -188,7 +188,7 @@ fun interface AppSnackbarShower {
     suspend fun show(message: AppSnackbarMessage)
 }
 
-/** App-wide Snackbar dispatcher provided in [com.learn.deutsch.LinguaAiApp]. */
+/** App-wide Snackbar dispatcher provided in [com.learn.deutsch.utils.wrapper.AppWrapper]. */
 val LocalAppSnackbar = staticCompositionLocalOf<AppSnackbarShower?> { null }
 
 /** Dispatches a Snackbar message asynchronously from non-suspend UI callbacks. */
@@ -219,7 +219,7 @@ fun UiText?.settingsTarget(): SettingsTarget? = when ((this as? UiText.Res)?.id)
     else -> null
 }
 
-/** Opens Settings at a section (expanded, scrolled into view). Set in MainActivity. */
+/** Opens Settings at a section (expanded, scrolled into view). Set in AppNavHost. */
 val LocalOpenSettings = staticCompositionLocalOf<(SettingsTarget) -> Unit> { {} }
 
 /**

@@ -238,6 +238,19 @@ class AiAssistant @Inject constructor(
         jsonReply = false,
     ).content.trim()
 
+    /** News article tools (summary, key facts, questions, word explanations): [task] applied to [text]. */
+    suspend fun newsTool(task: String, text: String): String = completeChat(
+        listOf(
+            ChatMessage(
+                "system",
+                "$task Use only what the article text says; never add facts. Plain text, no markdown.",
+            ),
+            ChatMessage("user", text),
+        ),
+        temperature = 0.3,
+        jsonReply = false,
+    ).content.trim()
+
     /** Meaning, article, plural, pronunciation and an example for a word or phrase to learn. */
     suspend fun wordInfo(word: String, language: Language): WordInfo {
         val content = completeChat(

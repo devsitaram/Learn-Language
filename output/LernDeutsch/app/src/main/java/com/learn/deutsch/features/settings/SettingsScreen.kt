@@ -25,9 +25,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.outlined.Newspaper
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -95,7 +97,7 @@ import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
-fun SettingsRoute(vm: SettingsViewModel) {
+fun SettingsRoute(vm: SettingsViewModel, onNews: () -> Unit = {}) {
     val settings by vm.settings.collectAsStateWithLifecycle()
     val offline by vm.offline.collectAsStateWithLifecycle()
     val voices by vm.voices.collectAsStateWithLifecycle()
@@ -132,6 +134,7 @@ fun SettingsRoute(vm: SettingsViewModel) {
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.SemiBold
             )
+            NewsCard(onNews)
             AppLanguageSection()
 
             SpeechSpeedSection(s.speechRate, vm::setSpeechRate)
@@ -149,6 +152,27 @@ fun SettingsRoute(vm: SettingsViewModel) {
         }
     }
 }
+
+/** Opens News & Articles. */
+@Composable
+private fun NewsCard(onClick: () -> Unit) =
+    Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                imageVector = Icons.Outlined.Newspaper,
+                null,
+                tint = MaterialTheme.colorScheme.primary
+            )
+            Text(
+                text = stringResource(R.string.news_title),
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 16.dp)
+            )
+            Icon(imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight, null)
+        }
+    }
 
 /**
  * A card. With a [title] it starts collapsed: tapping the title row shows or hides [content].

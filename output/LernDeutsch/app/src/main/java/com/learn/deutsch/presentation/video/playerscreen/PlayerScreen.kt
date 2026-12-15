@@ -53,6 +53,7 @@ import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.Replay10
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.Verified
@@ -479,16 +480,7 @@ fun MoreMenu(
             )
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            if (speeds) {
-                SPEEDS.forEach { s ->
-                    DropdownMenuItem(
-                        text = { Text("${s}x") },
-                        trailingIcon = { if (s == actions.speed) Icon(Icons.Default.Check, null) },
-                        onClick = { actions.onSpeed(s); open = false },
-                    )
-                }
-                return@DropdownMenu
-            }
+            if (speeds) return@DropdownMenu SpeedItems(actions) { open = false }
             val favorite = video.id in library.favorites
 //            val later = video.id in library.later
             DropdownMenuItem(
@@ -501,26 +493,7 @@ fun MoreMenu(
                 },
                 onClick = { vm.toggleFavorite(video); open = false },
             )
-            // Subtitles and Translate (English subtitles): tap again to turn off.
-            listOf(
-                Triple(CaptionMode.ORIGINAL, Icons.Default.ClosedCaption, R.string.video_captions),
-                Triple(CaptionMode.ENGLISH, Icons.Default.Translate, R.string.video_translate),
-            ).forEach { [mode, icon, label] ->
-                val on = actions.captions == mode
-                DropdownMenuItem(
-                    text = { Text(stringResource(label)) },
-                    leadingIcon = { Icon(icon, null) },
-                    trailingIcon = { if (on) Icon(Icons.Default.Check, null) },
-                    onClick = {
-                        actions.onCaptions(if (on) CaptionMode.OFF else mode); open = false
-                    },
-                )
-            }
-            DropdownMenuItem(
-                text = { Text("${actions.speed}x") },
-                leadingIcon = { Icon(Icons.Default.Speed, null) },
-                onClick = { speeds = true },
-            )
+            PlayerSettingsItems(actions, onSpeeds = { speeds = true }) { open = false }
 //            DropdownMenuItem(
 //                text = { Text(text = stringResource(if (later) R.string.video_remove_later else R.string.video_later)) },
 //                leadingIcon = {
@@ -540,6 +513,53 @@ fun MoreMenu(
     }
 }
 
+
+/** ⚙ menu with just subtitles, translate and speed (for players without [MoreMenu]). */
+@Composable
+fun PlayerSettingsMenu(actions: PlayerActions) {
+    var open by remember { mutableStateOf(false) }
+    var speeds by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true; speeds = false }) {
+            Icon(Icons.Default.Settings, stringResource(R.string.video_settings))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            if (speeds) SpeedItems(actions) { open = false }
+            else PlayerSettingsItems(actions, onSpeeds = { speeds = true }) { open = false }
+        }
+    }
+}
+
+/** Subtitles and Translate (English subtitles), tap again to turn off; then the speed row. */
+@Composable
+private fun PlayerSettingsItems(actions: PlayerActions, onSpeeds: () -> Unit, close: () -> Unit) {
+    listOf(
+        Triple(CaptionMode.ORIGINAL, Icons.Default.ClosedCaption, R.string.video_captions),
+        Triple(CaptionMode.ENGLISH, Icons.Default.Translate, R.string.video_translate),
+    ).forEach { [mode, icon, label] ->
+        val on = actions.captions == mode
+        DropdownMenuItem(
+            text = { Text(stringResource(label)) },
+            leadingIcon = { Icon(icon, null) },
+            trailingIcon = { if (on) Icon(Icons.Default.Check, null) },
+            onClick = { actions.onCaptions(if (on) CaptionMode.OFF else mode); close() },
+        )
+    }
+    DropdownMenuItem(
+        text = { Text("${actions.speed}x") },
+        leadingIcon = { Icon(Icons.Default.Speed, null) },
+        onClick = onSpeeds,
+    )
+}
+
+@Composable
+private fun SpeedItems(actions: PlayerActions, close: () -> Unit) = SPEEDS.forEach { s ->
+    DropdownMenuItem(
+        text = { Text("${s}x") },
+        trailingIcon = { if (s == actions.speed) Icon(Icons.Default.Check, null) },
+        onClick = { actions.onSpeed(s); close() },
+    )
+}
 
 // ---------------------------------------------------------------- player controls
 val SPEEDS = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f)
@@ -569,7 +589,7 @@ class PlayerActions(
  * fullscreen. They hide 2 s after a tap while playing; a tap shows them again.
  */
 @Composable
-private fun PlayerSurface(
+internal fun PlayerSurface(
     actions: PlayerActions,
     ended: Boolean,
     modifier: Modifier,
@@ -711,7 +731,7 @@ private fun PlayerView(player: YouTubePlayerController, inFullScreen: Boolean, m
 
 /** Thin track, progress and round thumb in the theme's primary color, times below. */
 @Composable
-private fun SeekBarView(
+internal fun SeekBarView(
     player: YouTubePlayerController,
     modifier: Modifier = Modifier,
     textColor: Color = Color.Unspecified
