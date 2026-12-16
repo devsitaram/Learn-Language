@@ -8,3 +8,9 @@ object Dashboard
 
 @Serializable
 object NewsArticles
+
+@Serializable
+object Grammar
+
+@Serializable
+object Nouns

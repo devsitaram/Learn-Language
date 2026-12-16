@@ -1,0 +1,48 @@
+{
+  "id": "a1-prepositions",
+  "title": "Prepositions (accusative and dative)",
+  "ne": "प्रिपोजिसन (für, mit, nach, aus, zu …) ले स्थान, समय र दिशा जनाउँछन्। हरेक प्रिपोजिसनपछि एउटा निश्चित कारक आउँछ: केही सधैं एक्युजाटिभ, केही सधैं डेटिभ लिन्छन्।",
+  "en": "Prepositions express place, time and direction. Each one takes a fixed case. At A1, learn two groups: always accusative (durch, für, gegen, ohne, um) and always dative (aus, bei, mit, nach, seit, von, zu).",
+  "rule": "Akkusativ: durch, für, gegen, ohne, um. Dativ: aus, bei, mit, nach, seit, von, zu. Dativ-Artikel: dem (m/n), der (f), den + -n (Pl).",
+  "formula": "Präposition + Artikel im richtigen Kasus + Nomen",
+  "usage": "Learn each preposition together with its case.",
+  "tables": [
+    {
+      "headers": ["Preposition", "Case", "Example", "English"],
+      "rows": [
+        ["für", "Akkusativ", "für meinen Bruder", "for my brother"],
+        ["ohne", "Akkusativ", "ohne einen Schirm", "without an umbrella"],
+        ["mit", "Dativ", "mit dem Bus", "by bus"],
+        ["nach", "Dativ", "nach dem Essen", "after the meal"],
+        ["zu", "Dativ", "zum Arzt (zu + dem)", "to the doctor"],
+        ["aus", "Dativ", "aus der Türkei", "from Turkey"],
+        ["bei", "Dativ", "bei meiner Freundin", "at my friend's"]
+      ]
+    }
+  ],
+  "examples": [
+    {"de": "Ich fahre mit dem Bus zur Arbeit.", "en": "I go to work by bus.", "ne": "म बसबाट काममा जान्छु।"},
+    {"de": "Das Geschenk ist für meine Mutter.", "en": "The present is for my mother.", "ne": "उपहार मेरी आमाको लागि हो।"},
+    {"de": "Er kommt aus der Schweiz.", "en": "He comes from Switzerland.", "ne": "ऊ स्विट्जरल्याण्डबाट आएको हो।"},
+    {"de": "Seit einem Jahr lerne ich Deutsch.", "en": "I have been learning German for a year.", "ne": "म एक वर्षदेखि जर्मन सिक्दै छु।"}
+  ],
+  "mistakes": [
+    {"wrong": "Ich fahre mit der Bus.", "right": "Ich fahre mit dem Bus.", "why": "mit takes the dative; der Bus → dem Bus."},
+    {"wrong": "Das ist für dir.", "right": "Das ist für dich.", "why": "für takes the accusative: dich."}
+  ],
+  "notes": [
+    "Contractions: zu + dem = zum, zu + der = zur, bei + dem = beim, von + dem = vom.",
+    "nach for cities and most countries (nach Berlin), zu for people and places (zum Arzt), in for countries with an article (in die Schweiz).",
+    "seit + a present-tense verb = 'have been … for': Ich wohne seit zwei Jahren hier.",
+    "Two-way prepositions (in, an, auf …) follow in A2."
+  ],
+  "exercises": [
+    {"type": "MCQ", "prompt": "Ich fahre ___ dem Zug.", "options": ["mit", "für", "ohne"], "answer": "mit", "explanation": "dem is dative, and mit takes the dative (by train)."},
+    {"type": "ARTICLE", "prompt": "Ich gehe zu ___ Ärztin.", "options": ["der", "die", "dem"], "answer": "der", "explanation": "zu takes the dative; die Ärztin (feminine) → der Ärztin (zur Ärztin)."},
+    {"type": "FILL", "prompt": "Wir fahren ___ Wien. (to a city)", "answer": "nach", "explanation": "Cities without an article take nach."},
+    {"type": "FILL", "prompt": "Er geht ohne ___ Jacke. (his)", "answer": "seine", "explanation": "ohne takes the accusative; die Jacke is feminine: seine."},
+    {"type": "CORRECT", "prompt": "Sie kommt aus die Türkei.", "answer": "Sie kommt aus der Türkei.", "explanation": "aus takes the dative: die Türkei → der Türkei."},
+    {"type": "TO_GERMAN", "prompt": "म बसबाट जान्छु। (I go by bus.)", "answer": "Ich fahre mit dem Bus.", "explanation": "mit + dative: mit dem Bus."},
+    {"type": "FROM_GERMAN", "prompt": "Seit zwei Jahren wohne ich hier.", "options": ["I have been living here for two years.", "I lived here two years ago.", "I will live here for two years."], "answer": "I have been living here for two years.", "explanation": "seit + present tense = have been … for."}
+  ]
+}

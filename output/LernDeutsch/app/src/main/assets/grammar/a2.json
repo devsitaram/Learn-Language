@@ -1,0 +1,14 @@
+[
+  {"id": "a2-dative", "title": "Dative Case"},
+  {"id": "a2-acc-dat", "title": "Accusative vs. Dative"},
+  {"id": "a2-two-way", "title": "Two-way Prepositions (Wechselpräpositionen)"},
+  {"id": "a2-perfekt", "title": "Perfect Tense (Perfekt)"},
+  {"id": "a2-Präteritum", "title": "Simple Past (Präteritum basics)"},
+  {"id": "a2-reflexive", "title": "Reflexive Verbs"},
+  {"id": "a2-comparison", "title": "Comparative and Superlative"},
+  {"id": "a2-imperative", "title": "Imperative"},
+  {"id": "a2-subordinate", "title": "Subordinate Clauses (weil, dass, wenn)"},
+  {"id": "a2-adjective-endings", "title": "Adjective Endings (basic)"},
+  {"id": "a2-future", "title": "Future with werden"},
+  {"id": "a2-word-order", "title": "Word Order"}
+]

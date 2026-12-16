@@ -41,6 +41,9 @@ class YouTubePlayerController(context: Context, language: String) {
     var loaded by mutableFloatStateOf(0f)
         private set
 
+    /** Shorts: YouTube's own buttons take touches. Otherwise only the app's controls do. */
+    var interactive = false
+
     /** Changes for every new video, so loop marks and similar UI state can reset. */
     var loads by mutableIntStateOf(0)
         private set
@@ -93,6 +96,7 @@ class YouTubePlayerController(context: Context, language: String) {
     }
 
     fun play() = run { it.play() }
+
     fun pause() = run { it.pause() }
 //    fun toggle() = if (playing) pause() else play()
 
@@ -144,11 +148,11 @@ class YouTubePlayerController(context: Context, language: String) {
         @SuppressLint("ClickableViewAccessibility") // Blocks input on purpose; nothing to click.
         override fun onReady(youTubePlayer: YouTubePlayer) {
             player = youTubePlayer
-            // Only the app's controls: a tap or mouse hover on YouTube's page shows its own buttons.
+            // Only the app's controls (unless [interactive]): a tap or mouse hover on YouTube's page shows its own buttons.
             findWebView(view)?.apply {
-                setOnTouchListener { _, _ -> true }
-                setOnHoverListener { _, _ -> true }
-                setOnGenericMotionListener { _, _ -> true }
+                setOnTouchListener { _, _ -> !interactive }
+                setOnHoverListener { _, _ -> !interactive }
+                setOnGenericMotionListener { _, _ -> !interactive }
             }
             pending.forEach { it(youTubePlayer) }
             pending.clear()

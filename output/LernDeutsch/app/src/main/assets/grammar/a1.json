@@ -1,0 +1,19 @@
+[
+  {"id": "a1-pronouns", "title": "Personal Pronouns (ich, du, er, es, sie, wir, ihr, Sie, sie)"},
+  {"id": "a1-verbs", "title": "Verb Conjugation (sein, haben, regular verbs, irregular verbs)"},
+  {"id": "a1-articles", "title": "German Articles (der, die, das)"},
+  {"id": "a1-indefinite", "title": "Indefinite Articles (ein, eine)"},
+  {"id": "a1-kein", "title": "Negative Articles (kein, keine)"},
+  {"id": "a1-plural", "title": "Noun Gender and Plural"},
+  {"id": "a1-sentence", "title": "Basic Sentence Structure"},
+  {"id": "a1-w-questions", "title": "W-Questions (wer, was, wo, wann, warum, wie)"},
+  {"id": "a1-yes-no", "title": "Yes/No Questions"},
+  {"id": "a1-nominative", "title": "Nominative Case"},
+  {"id": "a1-accusative", "title": "Accusative Case"},
+  {"id": "a1-possessive", "title": "Possessive Articles (mein, dein, sein …)"},
+  {"id": "a1-modal", "title": "Modal Verbs (können, müssen, wollen …)"},
+  {"id": "a1-separable", "title": "Separable Verbs"},
+  {"id": "a1-negation", "title": "Negation (nicht and kein)"},
+  {"id": "a1-prepositions", "title": "Prepositions (accusative and dative)"},
+  {"id": "a1-time", "title": "Time and Date Expressions"}
+]

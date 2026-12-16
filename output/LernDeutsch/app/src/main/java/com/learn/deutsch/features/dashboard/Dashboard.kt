@@ -60,6 +60,8 @@ fun DashboardScreen(
     vocabVm: VocabularyViewModel,
     saveWord: (String, Language, String) -> Unit,
     onOpenNews: () -> Unit,
+    onOpenGrammar: () -> Unit,
+    onOpenNouns: () -> Unit,
 ) {
     // History hands an entry to Translate.
     val translateVm: TranslateViewModel = hiltViewModel()
@@ -111,7 +113,7 @@ fun DashboardScreen(
                     translateVm.load(entry)
                     onTab(Tab.TRANSLATE)
                 }
-                Tab.SETTINGS -> SettingsRoute(settingsVm, onNews = onOpenNews)
+                Tab.SETTINGS -> SettingsRoute(settingsVm, onNews = onOpenNews, onGrammar = onOpenGrammar, onNouns = onOpenNouns)
             }
         }
     }

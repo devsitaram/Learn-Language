@@ -35,6 +35,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -195,6 +196,20 @@ fun BrowseScreen(
                                 thumb = state.thumbs[v.id],
                                 progress = lib.progress[v.id]
                             ) { onPlay(v) }
+                        }
+                    }
+
+                    VideoList.SHORTS -> {
+                        if (state.shorts.isEmpty() && !state.shortsLoading) Text(
+                            text = stringResource(R.string.video_list_empty),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        state.shorts.forEach { v ->
+                            VideoRow(video = v, thumb = state.thumbs[v.id], progress = lib.progress[v.id]) { onPlay(v) }
+                        }
+                        if (state.shortsLoading) BrowseSkeleton()
+                        else OutlinedButton(onClick = vm::moreShorts, modifier = Modifier.fillMaxWidth().testTag("video_more_shorts")) {
+                            Text(stringResource(R.string.video_more_shorts))
                         }
                     }
 
@@ -410,6 +425,7 @@ private fun NothingFound(state: VideoUiState, onTopic: (String) -> Unit) {
 
 private fun VideoList.label() = when (this) {
     VideoList.FOUND -> R.string.video_list_found
+    VideoList.SHORTS -> R.string.video_list_shorts
     VideoList.FAVORITES -> R.string.video_list_favorites
     VideoList.LATER -> R.string.video_list_later
     VideoList.RECENT -> R.string.video_list_recent

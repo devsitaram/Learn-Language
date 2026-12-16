@@ -1,0 +1,48 @@
+{
+  "id": "a1-w-questions",
+  "title": "W-Questions (wer, was, wo, wann, warum, wie)",
+  "ne": "W-प्रश्नहरू (wer, was, wo, wann, warum, wie …) जानकारी माग्न प्रयोग हुन्छन्। प्रश्नवाचक शब्द पहिलो स्थानमा, क्रिया दोस्रो स्थानमा र त्यसपछि कर्ता आउँछ।",
+  "en": "W-questions ask for information. The question word is in position 1, the conjugated verb in position 2, then the subject.",
+  "rule": "W-Wort + Verb + Subjekt + …?",
+  "formula": "W-Wort | Verb | Subjekt | …?",
+  "usage": "Use them when the answer is more than ja or nein. The voice goes down at the end.",
+  "tables": [
+    {
+      "headers": ["Question word", "English", "नेपाली", "Example"],
+      "rows": [
+        ["wer", "who", "को", "Wer ist das?"],
+        ["was", "what", "के", "Was machst du?"],
+        ["wo", "where", "कहाँ", "Wo wohnst du?"],
+        ["woher", "where from", "कहाँबाट", "Woher kommen Sie?"],
+        ["wohin", "where to", "कहाँ (तिर)", "Wohin fährst du?"],
+        ["wann", "when", "कहिले", "Wann beginnt der Kurs?"],
+        ["warum", "why", "किन", "Warum lernst du Deutsch?"],
+        ["wie", "how", "कसरी / कस्तो", "Wie heißt du?"],
+        ["wie viel", "how much", "कति", "Wie viel kostet das?"]
+      ]
+    }
+  ],
+  "examples": [
+    {"de": "Wie heißen Sie?", "en": "What is your name? (formal)", "ne": "तपाईंको नाम के हो?"},
+    {"de": "Woher kommst du?", "en": "Where are you from?", "ne": "तिमी कहाँबाट आएको हौ?"},
+    {"de": "Wann beginnt der Unterricht?", "en": "When does the lesson start?", "ne": "कक्षा कहिले सुरु हुन्छ?"},
+    {"de": "Warum lernst du Deutsch?", "en": "Why are you learning German?", "ne": "तिमी किन जर्मन सिक्दै छौ?"}
+  ],
+  "mistakes": [
+    {"wrong": "Wo du wohnst?", "right": "Wo wohnst du?", "why": "The verb comes right after the question word."},
+    {"wrong": "Was heißt du?", "right": "Wie heißt du?", "why": "To ask for a name, German uses wie + heißen."}
+  ],
+  "notes": [
+    "wo = location (in Berlin), wohin = direction (nach Berlin), woher = origin (aus Nepal).",
+    "Wie alt bist du? = How old are you? Wie geht es dir? = How are you?"
+  ],
+  "exercises": [
+    {"type": "MCQ", "prompt": "___ kommst du? – Aus Nepal.", "options": ["Wo", "Woher", "Wohin"], "answer": "Woher", "explanation": "The answer is an origin (aus Nepal), so the question word is woher."},
+    {"type": "MCQ", "prompt": "___ kostet das? – 5 Euro.", "options": ["Wie viel", "Wann", "Wer"], "answer": "Wie viel", "explanation": "A price answers wie viel (how much)."},
+    {"type": "FILL", "prompt": "___ wohnst du? – In Hamburg.", "answer": "Wo", "explanation": "A location (in Hamburg) answers wo."},
+    {"type": "ARRANGE", "prompt": "Build: When does the train come?", "options": ["der", "Wann", "Zug", "kommt"], "answer": "Wann kommt der Zug", "explanation": "Question word, verb, subject."},
+    {"type": "CORRECT", "prompt": "Warum du lernst Deutsch?", "answer": "Warum lernst du Deutsch?", "explanation": "The verb must follow the question word directly."},
+    {"type": "TO_GERMAN", "prompt": "तिम्रो नाम के हो? (What is your name? – use heißen)", "answer": "Wie heißt du?", "explanation": "Names are asked with wie + heißen; du heißt."},
+    {"type": "FROM_GERMAN", "prompt": "Wohin fährst du?", "options": ["Where are you going?", "Where do you live?", "Where are you from?"], "answer": "Where are you going?", "explanation": "wohin asks for a direction (where to)."}
+  ]
+}

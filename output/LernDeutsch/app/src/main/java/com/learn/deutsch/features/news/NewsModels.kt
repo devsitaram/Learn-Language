@@ -44,7 +44,6 @@ enum class NewsCategory(@StringRes val label: Int, val keywords: String) {
     HISTORY(R.string.news_history, ""),
     TOP(R.string.news_cat_top, "top news nachrichten"),
     WORLD(R.string.news_cat_world, "world welt ausland"),
-    NEPAL(R.string.news_cat_nepal, "nepal"),
     POLITICS(R.string.news_cat_politics, "politics politik"),
     TECHNOLOGY(R.string.news_cat_technology, "technology technik tech"),
     SCIENCE(R.string.news_cat_science, "science wissenschaft wissen"),
@@ -56,6 +55,7 @@ enum class NewsCategory(@StringRes val label: Int, val keywords: String) {
     ENTERTAINMENT(R.string.news_cat_entertainment, "entertainment unterhaltung"),
     ENVIRONMENT(R.string.news_cat_environment, "environment umwelt klima climate"),
     CULTURE(R.string.news_cat_culture, "culture kultur arts"),
+    NEPAL(R.string.news_cat_nepal, "nepal"),
 }
 
 data class Feed(
@@ -146,7 +146,7 @@ data class NewsFilters(
 fun feedsFor(category: NewsCategory?, filters: NewsFilters): List<Feed> =
     FEEDS.filter { (category == null || category in it.categories) && filters.allows(it) }
 
-// ---------------------------------------------------------------- RSS / RDF parsing
+// RSS / RDF parsing
 
 /** Items of an RSS 2.0 or RSS 1.0 (RDF) feed; items without a title or link are skipped. */
 fun parseFeed(input: InputStream, feed: Feed): List<Article> {
@@ -212,8 +212,10 @@ fun dedupe(articles: List<Article>): List<Article> =
  * Newest hour first; within the same hour the order is random, so a refresh mixes the sources
  * instead of always showing one publisher's batch on top.
  */
-fun rank(articles: List<Article>, random: kotlin.random.Random): List<Article> =
-    dedupe(articles).shuffled(random).sortedByDescending { it.published / 3_600_000 }
+/** Newest first (sources mixed within the hour); articles in [preferred] language before the rest. */
+fun rank(articles: List<Article>, random: kotlin.random.Random, preferred: Language? = null): List<Article> =
+    dedupe(articles).shuffled(random)
+        .sortedWith(compareByDescending<Article> { it.language == preferred }.thenByDescending { it.published / 3_600_000 })
 
 /** Lower case without accents; ä/ö/ü/ß also match ae/oe/ue/ss, so "Muenchen" finds "München". */
 fun normalize(s: String): String = Normalizer.normalize(
@@ -244,18 +246,21 @@ fun related(article: Article, pool: List<Article>, max: Int = 5): List<Article> 
 }
 
 //  videos
-/** Video categories: a YouTube search each, newest first except the evergreen ones. */
-enum class VideoCategory(@StringRes val label: Int, val query: String, val newest: Boolean = true) {
-    GERMANY(R.string.news_cat_germany, "tagesschau|ZDFheute Nachrichten"),
-    LATEST(R.string.news_vid_latest, "tagesschau|DW News|BBC News"),
-    WORLD(R.string.news_cat_world, "world news DW|BBC"),
-    NEPAL(R.string.news_cat_nepal, "Nepal news"),
-    TECHNOLOGY(R.string.news_cat_technology, "technology news"),
-    SCIENCE(R.string.news_cat_science, "science news explained"),
-    BUSINESS(R.string.news_cat_business, "business news"),
-    EDUCATIONAL(R.string.news_vid_educational, "explained educational", newest = false),
-    DOCUMENTARIES(R.string.news_vid_documentaries, "documentary DW Documentary", newest = false),
-    INTERVIEWS(R.string.news_vid_interviews, "interview news"),
+/**
+ * Video categories: a YouTube search each, newest first except the evergreen ones.
+ * [german] is the search used when videos are in German (the default).
+ */
+enum class VideoCategory(@StringRes val label: Int, val query: String, val german: String, val newest: Boolean = true) {
+    GERMANY(R.string.news_cat_germany, "tagesschau|ZDFheute Nachrichten", "tagesschau|ZDFheute Nachrichten"),
+    LATEST(R.string.news_vid_latest, "tagesschau|DW News|BBC News", "tagesschau|ZDFheute|DW Nachrichten"),
+    WORLD(R.string.news_cat_world, "world news DW|BBC", "Ausland Nachrichten|Weltspiegel"),
+    TECHNOLOGY(R.string.news_cat_technology, "technology news", "Technik Nachrichten"),
+    SCIENCE(R.string.news_cat_science, "science news explained", "Wissenschaft erklärt|Quarks|Terra X"),
+    BUSINESS(R.string.news_cat_business, "business news", "Wirtschaft Nachrichten"),
+    EDUCATIONAL(R.string.news_vid_educational, "explained educational", "einfach erklärt", newest = false),
+    DOCUMENTARIES(R.string.news_vid_documentaries, "documentary DW Documentary", "Dokumentation Doku", newest = false),
+    INTERVIEWS(R.string.news_vid_interviews, "interview news", "Interview Nachrichten"),
+//    NEPAL(R.string.news_cat_nepal, "Nepal news", "Nepal Nachrichten"),
 }
 
 /** A news video from the YouTube Data API. */
@@ -279,6 +284,6 @@ data class NewsLibrary(
     val watched: List<String> = emptyList(),
     val searches: List<String> = emptyList(),
     val filters: NewsFilters = NewsFilters(),
-    val category: NewsCategory = NewsCategory.GERMANY,
+    val category: NewsCategory = GERMANY,
     val videoCategory: VideoCategory = VideoCategory.GERMANY,
 )

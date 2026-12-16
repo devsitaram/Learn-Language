@@ -1,0 +1,43 @@
+{
+  "id": "a1-indefinite",
+  "title": "Indefinite Articles (ein, eine)",
+  "ne": "ein/eine को अर्थ 'एउटा' हो। पुलिङ्ग र नपुंसकलिङ्ग नाउँसँग ein, स्त्रीलिङ्ग नाउँसँग eine प्रयोग हुन्छ। बहुवचनमा अनिश्चित आर्टिकल हुँदैन।",
+  "en": "ein/eine means 'a/an'. Masculine and neuter nouns take ein, feminine nouns take eine. There is no indefinite article in the plural.",
+  "rule": "Nominativ: der → ein, die → eine, das → ein, die (Plural) → kein Artikel. Akkusativ maskulin: einen.",
+  "formula": "ein/eine + Nomen",
+  "usage": "Use ein/eine for something new or not specific: Das ist ein Hund. Der Hund heißt Bello.",
+  "tables": [
+    {
+      "headers": ["Gender", "Definite", "Indefinite", "Example"],
+      "rows": [
+        ["Masculine", "der", "ein", "ein Apfel"],
+        ["Feminine", "die", "eine", "eine Banane"],
+        ["Neuter", "das", "ein", "ein Ei"],
+        ["Plural", "die", "–", "Äpfel"]
+      ]
+    }
+  ],
+  "examples": [
+    {"de": "Das ist ein Stuhl.", "en": "This is a chair.", "ne": "यो एउटा कुर्सी हो।"},
+    {"de": "Ich habe eine Schwester.", "en": "I have a sister.", "ne": "मेरी एउटी दिदी/बहिनी छिन्।"},
+    {"de": "Dort steht ein Auto.", "en": "There is a car over there.", "ne": "त्यहाँ एउटा कार छ।"},
+    {"de": "Wir kaufen Äpfel.", "en": "We are buying apples.", "ne": "हामी स्याउहरू किन्दै छौं।"}
+  ],
+  "mistakes": [
+    {"wrong": "Das ist eine Haus.", "right": "Das ist ein Haus.", "why": "das Haus is neuter, so the article is ein."},
+    {"wrong": "Ich kaufe eine Äpfel.", "right": "Ich kaufe Äpfel.", "why": "There is no indefinite article in the plural."}
+  ],
+  "notes": [
+    "In the accusative, masculine ein becomes einen: Ich habe einen Bruder. Feminine and neuter do not change.",
+    "After sein, no article is used before professions and nationalities: Ich bin Lehrerin. Er ist Nepalese."
+  ],
+  "exercises": [
+    {"type": "ARTICLE", "prompt": "Das ist ___ Lampe.", "options": ["ein", "eine"], "answer": "eine", "explanation": "die Lampe is feminine, so the article is eine."},
+    {"type": "ARTICLE", "prompt": "Das ist ___ Tisch.", "options": ["ein", "eine"], "answer": "ein", "explanation": "der Tisch is masculine, so the article is ein."},
+    {"type": "MCQ", "prompt": "The plural of „ein Buch“ (without article):", "options": ["Bücher", "ein Bücher", "eine Bücher"], "answer": "Bücher", "explanation": "The plural has no indefinite article: Bücher."},
+    {"type": "FILL", "prompt": "Ich habe ___ Bruder. (a, accusative)", "answer": "einen", "explanation": "der Bruder is masculine and the object of haben (accusative): einen."},
+    {"type": "CORRECT", "prompt": "Das ist eine Haus.", "answer": "Das ist ein Haus.", "explanation": "das Haus is neuter: ein Haus."},
+    {"type": "TO_GERMAN", "prompt": "यो एउटा कलम हो। (This is a pen.)", "answer": "Das ist ein Stift.", "accepted": ["Das ist ein Kugelschreiber.", "Das ist ein Kuli."], "explanation": "der Stift is masculine, so the article is ein."},
+    {"type": "FROM_GERMAN", "prompt": "Ich habe eine Katze.", "options": ["I have a cat.", "I have the cat.", "I have cats."], "answer": "I have a cat.", "explanation": "eine Katze = a cat (indefinite, singular)."}
+  ]
+}

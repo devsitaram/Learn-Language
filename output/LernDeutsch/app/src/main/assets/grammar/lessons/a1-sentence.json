@@ -1,0 +1,42 @@
+{
+  "id": "a1-sentence",
+  "title": "Basic Sentence Structure",
+  "ne": "जर्मन मुख्य वाक्यमा कर्तासँग मिल्ने क्रिया सधैं दोस्रो स्थानमा हुन्छ (V2 नियम)। पहिलो स्थानमा कर्ता, समय वा अरू कुनै भाग आउन सक्छ; पहिलो स्थानमा कर्ता छैन भने कर्ता क्रियाको ठीक पछि आउँछ।",
+  "en": "In a German main clause the conjugated verb is always in position 2 (the V2 rule). Position 1 can be the subject, a time expression or another part of the sentence; if it is not the subject, the subject comes right after the verb.",
+  "rule": "Position 1 + Verb (Position 2) + Subjekt/Rest. The usual order of the rest is time – manner – place (Zeit – Art und Weise – Ort).",
+  "formula": "Position 1 | Verb | Subjekt | … → Heute | lerne | ich | Deutsch.",
+  "usage": "Put what you want to stress, or what links to the previous sentence, in position 1.",
+  "tables": [
+    {
+      "headers": ["Position 1", "Verb", "Rest"],
+      "rows": [
+        ["Ich", "lerne", "heute Deutsch."],
+        ["Heute", "lerne", "ich Deutsch."],
+        ["Deutsch", "lerne", "ich heute."]
+      ]
+    }
+  ],
+  "examples": [
+    {"de": "Ich wohne in Kathmandu.", "en": "I live in Kathmandu.", "ne": "म काठमाडौंमा बस्छु।"},
+    {"de": "Morgen fahre ich nach Berlin.", "en": "Tomorrow I am going to Berlin.", "ne": "भोलि म बर्लिन जाँदै छु।"},
+    {"de": "Am Montag arbeitet sie zu Hause.", "en": "On Monday she works at home.", "ne": "सोमबार उनी घरबाटै काम गर्छिन्।"},
+    {"de": "Wir fahren heute mit dem Zug nach Wien.", "en": "We are going to Vienna by train today.", "ne": "हामी आज रेलबाट भियना जाँदै छौं।"}
+  ],
+  "mistakes": [
+    {"wrong": "Heute ich lerne Deutsch.", "right": "Heute lerne ich Deutsch.", "why": "The verb must be in position 2; the subject moves behind it."},
+    {"wrong": "Ich fahre nach Berlin morgen.", "right": "Ich fahre morgen nach Berlin.", "why": "Time comes before place."}
+  ],
+  "notes": [
+    "und, aber, oder, denn and sondern stand outside the sentence (position 0) and do not change the word order: Ich bin müde, aber ich arbeite.",
+    "All nouns are written with a capital letter."
+  ],
+  "exercises": [
+    {"type": "MCQ", "prompt": "Which sentence is correct?", "options": ["Heute ich gehe ins Kino.", "Heute gehe ich ins Kino.", "Heute gehe ins Kino ich."], "answer": "Heute gehe ich ins Kino.", "explanation": "Verb in position 2, subject right after it."},
+    {"type": "ARRANGE", "prompt": "Build: Tomorrow I work at home.", "options": ["arbeite", "Morgen", "zu Hause", "ich"], "answer": "Morgen arbeite ich zu Hause", "explanation": "Morgen in position 1, verb second, then the subject."},
+    {"type": "ARRANGE", "prompt": "Build: We are learning German today.", "options": ["heute", "lernen", "Wir", "Deutsch"], "answer": "Wir lernen heute Deutsch", "explanation": "Subject, verb, time, object."},
+    {"type": "CORRECT", "prompt": "Am Abend ich koche.", "answer": "Am Abend koche ich.", "explanation": "After a time expression in position 1, the verb comes next, then the subject."},
+    {"type": "CORRECT", "prompt": "Er fährt nach Hamburg heute.", "answer": "Er fährt heute nach Hamburg.", "explanation": "Time (heute) comes before place (nach Hamburg)."},
+    {"type": "TO_GERMAN", "prompt": "आज म घरमा छु। (Today I am at home.)", "answer": "Heute bin ich zu Hause.", "accepted": ["Ich bin heute zu Hause."], "explanation": "Verb in position 2: Heute bin ich … / Ich bin heute …"},
+    {"type": "FROM_GERMAN", "prompt": "Am Wochenende besuchen wir Freunde.", "options": ["At the weekend we visit friends.", "Friends visit us at the weekend.", "We visited friends last weekend."], "answer": "At the weekend we visit friends.", "explanation": "wir is the subject (after the verb), Freunde is the object; besuchen is present tense."}
+  ]
+}

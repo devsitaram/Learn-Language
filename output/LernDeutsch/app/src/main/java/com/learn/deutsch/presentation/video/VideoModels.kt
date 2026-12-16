@@ -69,7 +69,7 @@ data class VideoLibrary(
 enum class CaptionMode { OFF, ORIGINAL, ENGLISH }
 
 /** Lists the learner can switch between under the player. */
-enum class VideoList { FOUND, RECENT, FAVORITES, LATER }
+enum class VideoList { FOUND, SHORTS, RECENT, FAVORITES, LATER }
 
 /**
  * What a learner of [language] at [level] typically studies, in the order of a course. Used as

@@ -1,0 +1,44 @@
+{
+  "id": "a1-separable",
+  "title": "Separable Verbs",
+  "ne": "छुट्टिने क्रियाहरू (aufstehen, einkaufen, anrufen …) मा उपसर्ग वर्तमान कालको मुख्य वाक्यमा क्रियाबाट छुट्टिएर वाक्यको अन्त्यमा जान्छ। उच्चारणमा जोड उपसर्गमा हुन्छ। मोडल क्रियासँग क्रिया जोडिएरै अन्त्यमा रहन्छ।",
+  "en": "Separable verbs have a stressed prefix (an-, auf-, aus-, ein-, mit-, zu-, fern- …). In a main clause in the present tense, the prefix separates and goes to the end. With a modal verb, the verb stays together at the end.",
+  "rule": "aufstehen → Ich stehe um 7 Uhr auf. Mit Modalverb: Ich muss um 7 Uhr aufstehen.",
+  "formula": "Subjekt + Verb (Pos. 2) + … + Präfix (Ende)",
+  "usage": "Very common for daily routines: aufstehen, anziehen, einkaufen, fernsehen, anrufen.",
+  "tables": [
+    {
+      "headers": ["Infinitive", "Example", "English"],
+      "rows": [
+        ["aufstehen", "Ich stehe früh auf.", "I get up early."],
+        ["einkaufen", "Wir kaufen heute ein.", "We are going shopping today."],
+        ["anrufen", "Er ruft seine Mutter an.", "He calls his mother."],
+        ["mitkommen", "Kommst du mit?", "Are you coming along?"],
+        ["fernsehen", "Sie sieht am Abend fern.", "She watches TV in the evening."]
+      ]
+    }
+  ],
+  "examples": [
+    {"de": "Der Zug kommt um 9 Uhr an.", "en": "The train arrives at 9 o'clock.", "ne": "रेल ९ बजे आइपुग्छ।"},
+    {"de": "Ich räume mein Zimmer auf.", "en": "I am tidying up my room.", "ne": "म मेरो कोठा मिलाउँदै छु।"},
+    {"de": "Wann fängt der Film an?", "en": "When does the film start?", "ne": "फिल्म कहिले सुरु हुन्छ?"},
+    {"de": "Ich möchte heute einkaufen.", "en": "I would like to go shopping today.", "ne": "म आज किनमेल गर्न चाहन्छु।"}
+  ],
+  "mistakes": [
+    {"wrong": "Ich aufstehe um 7 Uhr.", "right": "Ich stehe um 7 Uhr auf.", "why": "The prefix separates and goes to the end."},
+    {"wrong": "Ich muss um 6 Uhr stehe auf.", "right": "Ich muss um 6 Uhr aufstehen.", "why": "With a modal verb, the whole infinitive stays together at the end."}
+  ],
+  "notes": [
+    "Inseparable prefixes (be-, emp-, ent-, er-, ge-, miss-, ver-, zer-) never separate and are not stressed: Ich verstehe dich.",
+    "Dictionaries mark the separable prefix: an|rufen, auf|stehen."
+  ],
+  "exercises": [
+    {"type": "MCQ", "prompt": "anrufen: which sentence is correct?", "options": ["Ich rufe dich morgen an.", "Ich anrufe dich morgen.", "Ich rufe an dich morgen."], "answer": "Ich rufe dich morgen an.", "explanation": "rufe in position 2, the prefix an at the end."},
+    {"type": "FILL", "prompt": "Der Film fängt um 20 Uhr ___. (anfangen)", "answer": "an", "explanation": "The separable prefix an goes to the end."},
+    {"type": "ARRANGE", "prompt": "Build: We are going shopping today.", "options": ["heute", "ein", "kaufen", "Wir"], "answer": "Wir kaufen heute ein", "explanation": "kaufen in position 2, ein at the end."},
+    {"type": "CORRECT", "prompt": "Er aufräumt sein Zimmer.", "answer": "Er räumt sein Zimmer auf.", "explanation": "aufräumen separates: räumt … auf."},
+    {"type": "CORRECT", "prompt": "Ich will früh stehe auf.", "answer": "Ich will früh aufstehen.", "explanation": "With a modal verb the infinitive aufstehen stays together at the end."},
+    {"type": "TO_GERMAN", "prompt": "के तिमी सँगै आउँछौ? (Are you coming along?)", "answer": "Kommst du mit?", "explanation": "mitkommen: kommst … mit."},
+    {"type": "FROM_GERMAN", "prompt": "Sie sieht am Abend fern.", "options": ["She watches TV in the evening.", "She sees far in the evening.", "She is far away in the evening."], "answer": "She watches TV in the evening.", "explanation": "fernsehen = to watch TV; sieht … fern."}
+  ]
+}

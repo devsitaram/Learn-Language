@@ -65,6 +65,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -248,7 +249,7 @@ fun LearningTools(
     var showWord by rememberSaveable(video.id) { mutableStateOf(false) }
     var aiExplain by rememberSaveable(video.id) { mutableStateOf(false) }
     Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(8.dp)) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -468,14 +469,17 @@ fun MoreMenu(
     video: LearningVideo,
     library: VideoLibrary,
     actions: PlayerActions,
-    vm: VideoViewModel
+    vm: VideoViewModel,
+    tint: Color = LocalContentColor.current,
+    icon: ImageVector = Icons.Default.MoreVert,
 ) {
     var open by remember { mutableStateOf(false) }
     var speeds by remember { mutableStateOf(false) } // the menu shows the speeds instead
     Box {
         IconButton(onClick = { open = true; speeds = false }) {
             Icon(
-                imageVector = Icons.Default.MoreVert,
+                imageVector = icon,
+                tint = tint,
                 contentDescription = stringResource(R.string.video_more_options)
             )
         }
@@ -516,12 +520,12 @@ fun MoreMenu(
 
 /** ⚙ menu with just subtitles, translate and speed (for players without [MoreMenu]). */
 @Composable
-fun PlayerSettingsMenu(actions: PlayerActions) {
+fun PlayerSettingsMenu(actions: PlayerActions, icon: ImageVector = Icons.Default.Settings) {
     var open by remember { mutableStateOf(false) }
     var speeds by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { open = true; speeds = false }) {
-            Icon(Icons.Default.Settings, stringResource(R.string.video_settings))
+            Icon(icon, stringResource(R.string.video_settings))
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             if (speeds) SpeedItems(actions) { open = false }
@@ -597,8 +601,8 @@ internal fun PlayerSurface(
 ) {
     val player = actions.player
     var visible by remember { mutableStateOf(true) }
-    LaunchedEffect(visible, player.playing) {
-        if (visible && player.playing) {
+    LaunchedEffect(visible) {
+        if (visible) {
             delay(3.seconds)
             visible = false
         }
@@ -619,7 +623,7 @@ internal fun PlayerSurface(
                 ) { visible = !visible }
         )
         AnimatedVisibility(
-            visible = visible || !player.playing,
+            visible = visible || ended,
             modifier = Modifier.matchParentSize(),
             enter = fadeIn(),
             exit = fadeOut()
@@ -631,7 +635,7 @@ internal fun PlayerSurface(
             ) {
                 Row(
                     modifier = Modifier.align(Alignment.Center),
-                    horizontalArrangement = Arrangement.spacedBy(24.dp),
+                    horizontalArrangement = if (!inFullScreen) Arrangement.Absolute.SpaceAround else Arrangement.spacedBy(33.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     RoundIcon(
@@ -716,7 +720,7 @@ internal fun PlayerSurface(
 }
 
 @Composable
-private fun PlayerView(player: YouTubePlayerController, inFullScreen: Boolean, modifier: Modifier) {
+internal fun PlayerView(player: YouTubePlayerController, inFullScreen: Boolean, modifier: Modifier) {
     // One player view for the player screen and fullscreen: fullscreen holds it while open; on
     // close the player screen gets a new AndroidView (a kept one never re-adds the view).
     if (inFullScreen) DisposableEffect(player) {

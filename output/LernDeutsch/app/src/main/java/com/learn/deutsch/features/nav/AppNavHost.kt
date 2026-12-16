@@ -17,6 +17,8 @@ import com.learn.deutsch.features.dashboard.DashboardScreen
 import com.learn.deutsch.features.dashboard.Tab
 import com.learn.deutsch.features.news.NewsAndArticlesRoute
 import com.learn.deutsch.features.settings.SettingsViewModel
+import com.learn.deutsch.features.settings.moreDetails.grammar.LearnGrammar
+import com.learn.deutsch.features.settings.moreDetails.nouns.LearnNouns
 import com.learn.deutsch.features.words.vocabulary.VocabularyViewModel
 import com.learn.deutsch.utils.components.AppSnackbarMessage
 import com.learn.deutsch.utils.components.LocalOpenSettings
@@ -65,10 +67,18 @@ fun AppNavHost(onLeave: () -> Unit, navController: NavHostController = rememberN
                     vocabVm = vocabVm,
                     saveWord = saveWord,
                     onOpenNews = { onLeave(); navController.navigate(NewsArticles) { launchSingleTop = true } },
+                    onOpenGrammar = { onLeave(); navController.navigate(Grammar) { launchSingleTop = true } },
+                onOpenNouns = { onLeave(); navController.navigate(Nouns) { launchSingleTop = true } },
                 )
             }
             composable<NewsArticles> {
                 NewsAndArticlesRoute(hiltViewModel(), saveWord, onBack = { navController.popBackStack() })
+            }
+            composable<Grammar> {
+                LearnGrammar(onBack = { navController.popBackStack() })
+            }
+            composable<Nouns> {
+                LearnNouns(onBack = { navController.popBackStack() })
             }
         }
     }

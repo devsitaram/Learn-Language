@@ -1,0 +1,43 @@
+{
+  "id": "a1-nominative",
+  "title": "Nominative Case",
+  "ne": "नोमिनाटिभ (कर्ता कारक) ले वाक्यको कर्ता — काम गर्ने व्यक्ति वा वस्तु — जनाउँछ (Wer? Was?)। sein, werden र bleiben पछि आउने नाउँ पनि नोमिनाटिभमै हुन्छ।",
+  "en": "The nominative case marks the subject – the person or thing doing the action (Wer? or Was?). Nouns after sein, werden and bleiben are also in the nominative.",
+  "rule": "Frage: Wer? / Was? Artikel im Nominativ: der / ein / kein (m), die / eine / keine (f), das / ein / kein (n), die / – / keine (Pl).",
+  "formula": "Subjekt (Nominativ) + Verb + …",
+  "usage": "Find the subject by asking Wer? or Was?: Der Lehrer erklärt die Regel. – Wer erklärt? Der Lehrer.",
+  "tables": [
+    {
+      "headers": ["Gender", "Definite", "Indefinite", "Negative"],
+      "rows": [
+        ["Masculine", "der", "ein", "kein"],
+        ["Feminine", "die", "eine", "keine"],
+        ["Neuter", "das", "ein", "kein"],
+        ["Plural", "die", "–", "keine"]
+      ]
+    }
+  ],
+  "examples": [
+    {"de": "Der Hund bellt.", "en": "The dog is barking.", "ne": "कुकुर भुकिरहेको छ।"},
+    {"de": "Eine Frau wartet.", "en": "A woman is waiting.", "ne": "एउटी महिला पर्खिरहेकी छिन्।"},
+    {"de": "Das ist mein Freund.", "en": "That is my friend.", "ne": "ऊ मेरो साथी हो।"},
+    {"de": "Er wird Arzt.", "en": "He is becoming a doctor.", "ne": "ऊ डाक्टर बन्दै छ।"}
+  ],
+  "mistakes": [
+    {"wrong": "Das ist einen Tisch.", "right": "Das ist ein Tisch.", "why": "After sein the noun is in the nominative, not the accusative."},
+    {"wrong": "Den Mann kommt.", "right": "Der Mann kommt.", "why": "The subject is always in the nominative."}
+  ],
+  "notes": [
+    "The subject is not always in position 1: Heute kommt der Lehrer später.",
+    "Personal pronouns in the nominative: ich, du, er, sie, es, wir, ihr, sie, Sie."
+  ],
+  "exercises": [
+    {"type": "ARTICLE", "prompt": "___ Lehrer kommt. (definite)", "options": ["der", "den", "dem"], "answer": "der", "explanation": "Der Lehrer is the subject: nominative masculine der."},
+    {"type": "MCQ", "prompt": "Das ist ___ Computer. (der Computer, indefinite)", "options": ["ein", "einen", "eine"], "answer": "ein", "explanation": "After sein: nominative, masculine indefinite = ein."},
+    {"type": "MCQ", "prompt": "In „Heute kauft der Vater Brot“ the subject is …", "options": ["heute", "der Vater", "Brot"], "answer": "der Vater", "explanation": "Wer kauft? Der Vater – the subject stands right after the verb here."},
+    {"type": "FILL", "prompt": "___ Katze schläft. (the)", "answer": "Die", "explanation": "die Katze is feminine; nominative die."},
+    {"type": "CORRECT", "prompt": "Das ist einen Hund.", "answer": "Das ist ein Hund.", "explanation": "After sein: nominative ein."},
+    {"type": "TO_GERMAN", "prompt": "कुकुर ठूलो छ। (The dog is big.)", "answer": "Der Hund ist groß.", "explanation": "der Hund is the subject: nominative der."},
+    {"type": "FROM_GERMAN", "prompt": "Ein Kind spielt.", "options": ["A child is playing.", "The child is playing.", "Children are playing."], "answer": "A child is playing.", "explanation": "ein Kind = a child (indefinite, singular)."}
+  ]
+}

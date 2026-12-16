@@ -92,6 +92,17 @@ class NewsTest {
     }
 
     @Test
+    fun rankPutsPreferredLanguageFirst() {
+        val hour = 3_600_000L
+        val list = listOf(
+            article("DE old", 1 * hour),
+            article("EN new", 5 * hour).copy(language = Language.ENGLISH),
+            article("DE new", 3 * hour),
+        )
+        assertEquals(listOf("DE new", "DE old", "EN new"), rank(list, Random(1), Language.GERMAN).map { it.title })
+    }
+
+    @Test
     fun filtersAndRelated() {
         val nepali = feedsFor(NewsCategory.NEPAL, NewsFilters(languages = setOf(Language.NEPALI)))
         assertTrue(nepali.isNotEmpty() && nepali.all { it.language == Language.NEPALI })

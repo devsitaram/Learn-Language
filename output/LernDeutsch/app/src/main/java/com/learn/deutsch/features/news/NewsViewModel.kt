@@ -120,7 +120,9 @@ class NewsViewModel @Inject constructor(
             val feeds = feedsFor(if (q.isEmpty()) lib.category else null, lib.filters)
             catchingNonCancel { repo.articles(feeds, force) }
                 .onSuccess { all ->
-                    val list = rank(all.filter { matches(it, q) }, random)
+                    // Germany: German-language news first (DW English after), each newest first.
+                    val preferred = if (q.isEmpty() && lib.category == NewsCategory.GERMANY) Language.GERMAN else null
+                    val list = rank(all.filter { matches(it, q) }, random, preferred)
                     _state.update { it.copy(articles = list, shown = PAGE, loading = false, refreshing = false) }
                 }
                 .onFailure { e ->
@@ -220,8 +222,10 @@ class NewsViewModel @Inject constructor(
             _state.update { it.copy(videoLoading = true, videoError = null) }
             val c = lib.videoCategory
             val q = _state.value.query.trim()
-            val language = lib.filters.languages.singleOrNull()?.tag
-            catchingNonCancel { repo.videos(q.ifEmpty { c.query }, language, newest = q.isEmpty() && c.newest) }
+            // German by default (every category); one other language picked in the filters overrides it.
+            val language = lib.filters.languages.singleOrNull() ?: Language.GERMAN
+            val query = q.ifEmpty { if (language == Language.GERMAN) c.german else c.query }
+            catchingNonCancel { repo.videos(query, language.tag, newest = q.isEmpty() && c.newest) }
                 .onSuccess { v -> _state.update { it.copy(videos = v, videoLoading = false) } }
                 .onFailure { e -> _state.update { it.copy(videoLoading = false, videoError = e.toUiText(R.string.news_error)) } }
         }
@@ -236,6 +240,13 @@ class NewsViewModel @Inject constructor(
     fun play(v: NewsVideo) {
         _state.update { it.copy(playing = v) }
         saveLibrary { it.copy(watched = (listOf(v.id) + it.watched.filter { id -> id != v.id }).take(MAX_HISTORY)) }
+    }
+
+    /** Plays the video [delta] places away in the list (1 = next, -1 = previous), if there is one. */
+    fun step(delta: Int) {
+        val s = _state.value
+        val i = s.videos.indexOfFirst { it.id == s.playing?.id }
+        if (i >= 0) s.videos.getOrNull(i + delta)?.let(::play)
     }
 
     fun closeVideo() = _state.update { it.copy(playing = null) }

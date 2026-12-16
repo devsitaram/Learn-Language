@@ -1,0 +1,45 @@
+{
+  "id": "a1-articles",
+  "title": "German Articles (der, die, das)",
+  "ne": "जर्मनमा हरेक नाउँको व्याकरणीय लिङ्ग हुन्छ: पुलिङ्ग (der), स्त्रीलिङ्ग (die) र नपुंसकलिङ्ग (das)। बहुवचनमा सधैं die हुन्छ। लिङ्ग प्रायः अर्थबाट थाहा हुँदैन, त्यसैले नाउँलाई सधैं आर्टिकलसहित सिक्नुहोस्।",
+  "en": "Every German noun has a grammatical gender: masculine (der), feminine (die) or neuter (das). In the plural the article is always die. Gender often has nothing to do with meaning, so always learn a noun together with its article.",
+  "rule": "Bestimmter Artikel im Nominativ: der (maskulin), die (feminin), das (neutrum), die (Plural). Nomen werden immer großgeschrieben.",
+  "formula": "Artikel + Nomen",
+  "usage": "Use the definite article (the) for something specific or already known.",
+  "tables": [
+    {
+      "headers": ["Article", "Gender", "Example", "English", "नेपाली"],
+      "rows": [
+        ["der", "Masculine", "der Mann", "the man", "पुरुष"],
+        ["die", "Feminine", "die Frau", "the woman", "महिला"],
+        ["das", "Neuter", "das Kind", "the child", "बच्चा"],
+        ["die", "Plural", "die Kinder", "the children", "बच्चाहरू"]
+      ]
+    }
+  ],
+  "examples": [
+    {"de": "Der Tisch ist groß.", "en": "The table is big.", "ne": "टेबल ठूलो छ।"},
+    {"de": "Die Tür ist offen.", "en": "The door is open.", "ne": "ढोका खुला छ।"},
+    {"de": "Das Buch ist interessant.", "en": "The book is interesting.", "ne": "किताब रोचक छ।"},
+    {"de": "Die Bücher sind neu.", "en": "The books are new.", "ne": "किताबहरू नयाँ छन्।"}
+  ],
+  "mistakes": [
+    {"wrong": "Das Frau ist nett.", "right": "Die Frau ist nett.", "why": "Frau is feminine: die Frau."},
+    {"wrong": "die buch", "right": "das Buch", "why": "Buch is neuter, and every German noun starts with a capital letter."}
+  ],
+  "notes": [
+    "Nouns ending in -ung, -heit, -keit, -schaft or -tion are feminine: die Zeitung, die Freiheit, die Information.",
+    "Nouns ending in -chen or -lein are neuter: das Mädchen, das Brötchen.",
+    "Days, months and seasons are masculine: der Montag, der Mai, der Sommer.",
+    "Compound nouns take the gender of the last part: das Haus + die Tür → die Haustür."
+  ],
+  "exercises": [
+    {"type": "ARTICLE", "prompt": "___ Mann", "options": ["der", "die", "das"], "answer": "der", "explanation": "Mann is masculine: der Mann."},
+    {"type": "ARTICLE", "prompt": "___ Kind", "options": ["der", "die", "das"], "answer": "das", "explanation": "Kind is neuter: das Kind."},
+    {"type": "ARTICLE", "prompt": "___ Zeitung", "options": ["der", "die", "das"], "answer": "die", "explanation": "Nouns ending in -ung are feminine: die Zeitung."},
+    {"type": "ARTICLE", "prompt": "___ Brötchen", "options": ["der", "die", "das"], "answer": "das", "explanation": "Nouns ending in -chen are neuter: das Brötchen."},
+    {"type": "FILL", "prompt": "___ Kinder spielen. (the)", "answer": "Die", "explanation": "The plural article is always die."},
+    {"type": "CORRECT", "prompt": "Der Tür ist offen.", "answer": "Die Tür ist offen.", "explanation": "Tür is feminine: die Tür."},
+    {"type": "FROM_GERMAN", "prompt": "Das Mädchen ist klein.", "options": ["The girl is small.", "The girls are small.", "The woman is small."], "answer": "The girl is small.", "explanation": "das Mädchen = the girl (singular, neuter); ist = is."}
+  ]
+}

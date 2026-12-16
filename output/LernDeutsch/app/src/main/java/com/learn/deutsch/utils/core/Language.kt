@@ -12,8 +12,8 @@ import java.util.Locale
  * strings.xml, and [locale] the locale used for voices and speech recognition.
  */
 enum class Language(val tag: String, @StringRes val nameRes: Int, val flag: String, val locale: Locale) {
-    ENGLISH("en", R.string.lang_english, "🇬🇧", Locale.forLanguageTag("en-GB")),
     GERMAN("de", R.string.lang_german, "🇩🇪", Locale.forLanguageTag("de-DE")),
+    ENGLISH("en", R.string.lang_english, "🇬🇧", Locale.forLanguageTag("en-GB")),
     NEPALI("ne", R.string.lang_nepali, "🇳🇵", Locale.forLanguageTag("ne-NP"));
 
     /**

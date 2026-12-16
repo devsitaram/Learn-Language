@@ -1,0 +1,45 @@
+{
+  "id": "a1-plural",
+  "title": "Noun Gender and Plural",
+  "ne": "जर्मन बहुवचनका धेरै रूप छन्: -e, -er, -n/-en, -s, वा कुनै अन्त्य नजोडिने, कहिलेकाहीँ उम्लाउट (ä, ö, ü) सहित। बहुवचनको आर्टिकल सधैं die हुन्छ। नाउँ सिक्दा आर्टिकल र बहुवचन दुवै सिक्नुहोस्: der Tisch, die Tische।",
+  "en": "German has several plural forms: -e, -er (often with umlaut), -n/-en, -s, or no ending (sometimes only an umlaut). The plural article is always die. Learn every noun as article + singular + plural, e.g. der Tisch, die Tische.",
+  "rule": "Typical patterns: feminine nouns mostly -n/-en (die Lampe → die Lampen); nouns in -er/-el often no ending (der Lehrer → die Lehrer); many one-syllable masculine nouns -e (der Tag → die Tage); many one-syllable neuter nouns -er with umlaut (das Buch → die Bücher); foreign words -s (das Auto → die Autos).",
+  "formula": "die + Pluralform",
+  "usage": "Dictionaries show the plural like this: Tisch, der; -e · Buch, das; -¨er.",
+  "tables": [
+    {
+      "headers": ["Ending", "Singular", "Plural", "English"],
+      "rows": [
+        ["-e", "der Tag", "die Tage", "days"],
+        ["-¨e", "die Hand", "die Hände", "hands"],
+        ["-er / -¨er", "das Kind / das Buch", "die Kinder / die Bücher", "children / books"],
+        ["-n / -en", "die Blume / die Frau", "die Blumen / die Frauen", "flowers / women"],
+        ["-s", "das Auto / das Handy", "die Autos / die Handys", "cars / mobile phones"],
+        ["– / -¨", "der Lehrer / die Mutter", "die Lehrer / die Mütter", "teachers / mothers"]
+      ]
+    }
+  ],
+  "examples": [
+    {"de": "Die Kinder spielen im Garten.", "en": "The children are playing in the garden.", "ne": "बच्चाहरू बगैंचामा खेल्दै छन्।"},
+    {"de": "Ich habe zwei Brüder.", "en": "I have two brothers.", "ne": "मेरा दुई दाजुभाइ छन्।"},
+    {"de": "Die Frauen arbeiten hier.", "en": "The women work here.", "ne": "महिलाहरू यहाँ काम गर्छन्।"},
+    {"de": "Wir kaufen drei Bananen.", "en": "We are buying three bananas.", "ne": "हामी तीनवटा केरा किन्दै छौं।"}
+  ],
+  "mistakes": [
+    {"wrong": "die Buchs", "right": "die Bücher", "why": "Buch takes -er with umlaut in the plural."},
+    {"wrong": "Das Kinder sind laut.", "right": "Die Kinder sind laut.", "why": "The plural article is always die."}
+  ],
+  "notes": [
+    "Some nouns exist only in the plural (die Eltern, die Leute) or only in the singular (die Milch, das Obst).",
+    "Weak masculine nouns add -n/-en: der Junge → die Jungen, der Student → die Studenten."
+  ],
+  "exercises": [
+    {"type": "MCQ", "prompt": "The plural of das Buch:", "options": ["die Buchs", "die Bücher", "die Buche"], "answer": "die Bücher", "explanation": "Buch → Bücher (-er with umlaut)."},
+    {"type": "MCQ", "prompt": "The plural of die Lampe:", "options": ["die Lampen", "die Lampes", "die Lämpe"], "answer": "die Lampen", "explanation": "Feminine nouns ending in -e add -n."},
+    {"type": "MCQ", "prompt": "The plural of der Lehrer:", "options": ["die Lehrer", "die Lehrern", "die Lehrers"], "answer": "die Lehrer", "explanation": "Masculine nouns ending in -er usually take no plural ending."},
+    {"type": "FILL", "prompt": "das Auto → die ___", "answer": "Autos", "explanation": "Many foreign words take -s: die Autos."},
+    {"type": "ARTICLE", "prompt": "___ Eltern wohnen in Pokhara.", "options": ["der", "die", "das"], "answer": "die", "explanation": "Eltern exists only in the plural, and the plural article is die."},
+    {"type": "CORRECT", "prompt": "Das Kinder sind müde.", "answer": "Die Kinder sind müde.", "explanation": "Kinder is plural, so the article is die."},
+    {"type": "TO_GERMAN", "prompt": "मसँग दुईवटा किताब छन्। (I have two books.)", "answer": "Ich habe zwei Bücher.", "explanation": "das Buch → die Bücher."}
+  ]
+}

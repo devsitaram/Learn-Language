@@ -50,10 +50,14 @@ data class VideoUiState(
     val words: List<VideoWord>? = null,
     val wordsLoading: Boolean = false,
     val thumbs: Map<String, Bitmap> = emptyMap(),
+    /** Shorts tab: short learning clips, loaded when the tab is first opened. */
+    val shorts: List<LearningVideo> = emptyList(),
+    val shortsLoading: Boolean = false,
 ) {
     val shown: List<LearningVideo>
         get() = when (list) {
             VideoList.FOUND -> found
+            VideoList.SHORTS -> shorts
             VideoList.RECENT -> library.recent.mapNotNull(library.videos::get)
             VideoList.FAVORITES -> library.favorites.mapNotNull(library.videos::get)
             VideoList.LATER -> library.later.mapNotNull(library.videos::get)
@@ -104,7 +108,7 @@ class VideoViewModel @Inject constructor(
         val lib = _state.value.library
         if (lib.language == language && lib.level == level) return
         changeLibrary { it.copy(language = language, level = level) }
-        _state.update { it.copy(current = null, watching = false, found = emptyList(), words = null, ended = false) }
+        _state.update { it.copy(current = null, watching = false, found = emptyList(), shorts = emptyList(), words = null, ended = false) }
         refresh()
     }
 
@@ -113,6 +117,7 @@ class VideoViewModel @Inject constructor(
     fun setQuery(query: String) = _state.update { it.copy(query = query) }
     fun showList(list: VideoList) {
         _state.update { it.copy(list = list) }
+        if (list == VideoList.SHORTS && _state.value.shorts.isEmpty()) moreShorts()
         loadThumbs(_state.value.shown) // History, Favorites, Saved: only search results load them otherwise.
     }
     fun dismissError() = _state.update { it.copy(error = null) }
@@ -161,6 +166,20 @@ class VideoViewModel @Inject constructor(
                 return@launch
             }
             _state.update { it.copy(loading = false, found = emptyList(), nothingFound = true) }
+        }
+    }
+
+    /** Adds another batch of Shorts (a different random search each time). */
+    fun moreShorts() {
+        if (!discovery.configured || _state.value.shortsLoading) return
+        viewModelScope.launch {
+            _state.update { it.copy(shortsLoading = true, error = null) }
+            catchingNonCancel { discovery.shorts(_state.value.library.language) }
+                .onSuccess { v ->
+                    _state.update { it.copy(shortsLoading = false, shorts = (it.shorts + v).distinctBy { s -> s.id }) }
+                    loadThumbs(v)
+                }
+                .onFailure { e -> _state.update { it.copy(shortsLoading = false, error = e.toUiText(R.string.video_error_search)) } }
         }
     }
 
@@ -245,7 +264,7 @@ class VideoViewModel @Inject constructor(
     /** Removes [video] from the list being shown (History, Favorites or Saved). */
     fun removeFromList(video: LearningVideo) = changeLibrary { lib ->
         when (_state.value.list) {
-            VideoList.FOUND -> lib
+            VideoList.FOUND, VideoList.SHORTS -> lib
             VideoList.RECENT -> lib.copy(recent = lib.recent - video.id)
             VideoList.FAVORITES -> lib.copy(favorites = lib.favorites - video.id)
             VideoList.LATER -> lib.copy(later = lib.later - video.id)

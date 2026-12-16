@@ -1,0 +1,49 @@
+{
+  "id": "a1-pronouns",
+  "title": "Personal Pronouns (ich, du, er, sie, es …)",
+  "ne": "व्यक्तिवाचक सर्वनामले नाउँको सट्टा व्यक्ति वा वस्तुलाई जनाउँछ। जर्मनमा 'du' साथी, परिवार र बच्चासँग प्रयोग हुन्छ। 'Sie' (ठूलो S) अपरिचित वा औपचारिक अवस्थामा 'तपाईं' को अर्थमा प्रयोग हुन्छ। वस्तुको लागि सर्वनाम नाउँको व्याकरणीय लिङ्ग अनुसार छानिन्छ।",
+  "en": "Personal pronouns replace a noun for a person or a thing. German has an informal 'you' (du, plural ihr) and a formal 'you' (Sie, always with a capital S). For things, the pronoun follows the noun's grammatical gender.",
+  "rule": "Nominativ: ich, du, er, sie, es, wir, ihr, sie, Sie. For things: der Tisch → er, die Lampe → sie, das Buch → es.",
+  "formula": "Pronomen + Verb (Position 2) + …",
+  "usage": "Use du/ihr with friends, family and children; use Sie with strangers, at work, in shops and offices. Lower-case sie can mean 'she' or 'they' – the verb shows which: sie ist (she is), sie sind (they are).",
+  "tables": [
+    {
+      "headers": ["Person", "Pronoun", "English", "नेपाली"],
+      "rows": [
+        ["1st singular", "ich", "I", "म"],
+        ["2nd singular (informal)", "du", "you", "तिमी"],
+        ["3rd singular masculine", "er", "he / it", "ऊ (पुरुष) / यो"],
+        ["3rd singular feminine", "sie", "she / it", "उनी (महिला) / यो"],
+        ["3rd singular neuter", "es", "it", "यो / त्यो"],
+        ["1st plural", "wir", "we", "हामी"],
+        ["2nd plural (informal)", "ihr", "you (all)", "तिमीहरू"],
+        ["3rd plural", "sie", "they", "उनीहरू"],
+        ["formal (singular and plural)", "Sie", "you", "तपाईं / तपाईंहरू"]
+      ]
+    }
+  ],
+  "examples": [
+    {"de": "Ich bin Anna.", "en": "I am Anna.", "ne": "म आना हुँ।"},
+    {"de": "Woher kommst du?", "en": "Where do you come from?", "ne": "तिमी कहाँबाट आएको हौ?"},
+    {"de": "Das ist der Tisch. Er ist neu.", "en": "This is the table. It is new.", "ne": "यो टेबल हो। यो नयाँ छ।"},
+    {"de": "Kommen Sie aus Nepal?", "en": "Do you come from Nepal? (formal)", "ne": "के तपाईं नेपालबाट आउनुभएको हो?"}
+  ],
+  "mistakes": [
+    {"wrong": "Das Buch ist gut. Sie ist neu.", "right": "Das Buch ist gut. Es ist neu.", "why": "das Buch is neuter, so the pronoun is es."},
+    {"wrong": "Haben sie Zeit, Herr Müller?", "right": "Haben Sie Zeit, Herr Müller?", "why": "The formal 'you' is always written with a capital S."}
+  ],
+  "notes": [
+    "ich is written with a small i, except at the start of a sentence.",
+    "The pronoun follows grammatical gender: das Mädchen → es (in everyday speech sie is also heard).",
+    "Sie (formal) takes the same verb form as sie (they): Sie sind / sie sind."
+  ],
+  "exercises": [
+    {"type": "MCQ", "prompt": "Which pronoun do you use for your teacher, Frau Weber (formal)?", "options": ["du", "ihr", "Sie", "sie"], "answer": "Sie", "explanation": "The formal 'you' is Sie with a capital S, for one or several people."},
+    {"type": "MCQ", "prompt": "der Hund → ___ ist groß.", "options": ["er", "sie", "es"], "answer": "er", "explanation": "der Hund is masculine, so the pronoun is er."},
+    {"type": "FILL", "prompt": "___ wohnen in Berlin. (we)", "answer": "Wir", "explanation": "wir = we; the verb wohnen has the -en ending for wir."},
+    {"type": "ARRANGE", "prompt": "Build: Where do you live? (informal)", "options": ["du", "Wo", "wohnst"], "answer": "Wo wohnst du", "explanation": "Question word first, verb second, then the subject."},
+    {"type": "CORRECT", "prompt": "Die Lampe ist alt. Er ist kaputt.", "answer": "Die Lampe ist alt. Sie ist kaputt.", "explanation": "die Lampe is feminine, so the pronoun is sie."},
+    {"type": "TO_GERMAN", "prompt": "हामी नेपालबाट आएका हौं। (We come from Nepal.)", "answer": "Wir kommen aus Nepal.", "explanation": "wir + kommen (-en ending); aus + country of origin."},
+    {"type": "FROM_GERMAN", "prompt": "Sind Sie müde?", "options": ["Are you tired? (formal)", "Is she tired?", "Are they tired?"], "answer": "Are you tired? (formal)", "explanation": "Sie with a capital S in the middle of a sentence is the formal 'you'."}
+  ]
+}

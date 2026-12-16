@@ -79,6 +79,7 @@ import com.learn.deutsch.R
 import com.learn.deutsch.presentation.video.playerscreen.FullscreenPlayer
 import com.learn.deutsch.presentation.video.playerscreen.PlayerActions
 import com.learn.deutsch.presentation.video.playerscreen.PlayerScreen
+import com.learn.deutsch.presentation.video.playerscreen.ShortsPlayer
 import com.learn.deutsch.presentation.video.playerscreen.YouTubePlayerController
 import com.learn.deutsch.presentation.video.videoDetails.BrowseScreen
 import com.learn.deutsch.utils.components.LocalFullScreenContent
@@ -99,7 +100,9 @@ fun VideoRoute(vm: VideoViewModel, onSaveWord: (String, Language, String) -> Uni
     val player = remember(language) { YouTubePlayerController(context, language.tag) }
     val latestVm by rememberUpdatedState(vm)
     player.onTick = { id, pos, dur, playing -> latestVm.onTick(id, pos, dur, playing) }
-    player.onEnded = { latestVm.onEnded() }
+    // Shorts loop like Reels (swipe for the next one); other videos end as usual.
+    val shorts = state.list == VideoList.SHORTS
+    player.onEnded = { if (shorts) { player.seekTo(0f); player.play() } else latestVm.onEnded() }
     player.onError = { latestVm.onPlayerError() }
     DisposableEffect(player) { onDispose { player.destroy() } }
     // Pause when the app goes to the background; the position is already saved.
@@ -205,7 +208,19 @@ fun VideoRoute(vm: VideoViewModel, onSaveWord: (String, Language, String) -> Uni
     if (watching) {
         val close = { player.pause(); vm.closePlayer() }
         BackHandler(onBack = close)
-        Surface(modifier = Modifier.fillMaxSize()) {
+        if (shorts) {
+            ShortsPlayer(
+                videos = state.shorts,
+                current = current,
+                thumbs = state.thumbs,
+                library = state.library,
+                actions = actions,
+                vm = vm,
+                onSelect = { vm.select(it) },
+                onMore = vm::moreShorts,
+                onClose = close,
+            )
+        } else Surface(modifier = Modifier.fillMaxSize()) {
             PlayerScreen(
                 state = state,
                 video = current,
@@ -268,7 +283,9 @@ fun VideoRow(
             )
             WatchedBar(video, progress, modifier = Modifier.align(Alignment.BottomStart))
         }
-        Column(modifier = Modifier.weight(1f).padding(start = 8.dp)) {
+        Column(modifier = Modifier
+            .weight(1f)
+            .padding(start = 8.dp)) {
             Text(
                 text = video.title,
                 style = MaterialTheme.typography.bodySmall,
@@ -362,7 +379,7 @@ fun RoundIcon(
             .background(Color.Black.copy(alpha = 0.55f))
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { Icon(icon, description, Modifier.size(size * 0.55f), tint = Color.White.copy(alpha = if (enabled) 1f else 0.38f)) }
+    ) { Icon(icon, description, Modifier.size(size * 0.6f), tint = Color.White.copy(alpha = if (enabled) 1f else 0.38f)) }
 }
 
 /** "A1 · Beginner" */

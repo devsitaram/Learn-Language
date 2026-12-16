@@ -29,7 +29,9 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Newspaper
+import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -56,6 +58,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
@@ -97,7 +100,7 @@ import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
-fun SettingsRoute(vm: SettingsViewModel, onNews: () -> Unit = {}) {
+fun SettingsRoute(vm: SettingsViewModel, onNews: () -> Unit = {}, onGrammar: () -> Unit = {}, onNouns: () -> Unit = {}) {
     val settings by vm.settings.collectAsStateWithLifecycle()
     val offline by vm.offline.collectAsStateWithLifecycle()
     val voices by vm.voices.collectAsStateWithLifecycle()
@@ -134,7 +137,21 @@ fun SettingsRoute(vm: SettingsViewModel, onNews: () -> Unit = {}) {
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.SemiBold
             )
-            NewsCard(onNews)
+            CardContentView(
+                text = stringResource(R.string.news_title),
+                prefixImageVector = Icons.Outlined.Newspaper,
+                onClick = onNews,
+            )
+            CardContentView(
+                text = stringResource(R.string.grammar_title),
+                prefixImageVector = Icons.AutoMirrored.Outlined.MenuBook,
+                onClick = onGrammar,
+            )
+            CardContentView(
+                text = stringResource(R.string.nouns_title),
+                prefixImageVector = Icons.Outlined.Translate,
+                onClick = onNouns,
+            )
             AppLanguageSection()
 
             SpeechSpeedSection(s.speechRate, vm::setSpeechRate)
@@ -153,26 +170,32 @@ fun SettingsRoute(vm: SettingsViewModel, onNews: () -> Unit = {}) {
     }
 }
 
-/** Opens News & Articles. */
+/** A tappable card that opens another screen: optional leading icon, title, trailing icon (arrow by default). */
 @Composable
-private fun NewsCard(onClick: () -> Unit) =
-    Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun CardContentView(
+    text: String,
+    prefixImageVector: ImageVector? = null,
+    suffixImageVector: ImageVector? = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+    onClick: () -> Unit
+) = Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+        prefixImageVector?.let {
             Icon(
-                imageVector = Icons.Outlined.Newspaper,
-                null,
+                imageVector = it,
+                contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary
             )
-            Text(
-                text = stringResource(R.string.news_title),
-                style = MaterialTheme.typography.titleSmall,
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = 16.dp)
-            )
-            Icon(imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight, null)
         }
+        Text(
+            text = text,
+            style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier
+                .weight(1f)
+                .padding(horizontal = 16.dp)
+        )
+        suffixImageVector?.let { Icon(imageVector = it, contentDescription = null) }
     }
+}
 
 /**
  * A card. With a [title] it starts collapsed: tapping the title row shows or hides [content].

@@ -18,8 +18,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.ui.platform.testTag
-import com.learn.deutsch.features.assistant.rememberShimmerBrush
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -32,7 +30,6 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import com.learn.deutsch.utils.components.AppSearchField
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -63,8 +60,8 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PrimaryTabRow
-import androidx.compose.material3.Surface
 import androidx.compose.material3.SuggestionChip
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -90,34 +87,41 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.learn.deutsch.R
+import com.learn.deutsch.features.assistant.rememberShimmerBrush
 import com.learn.deutsch.presentation.video.CaptionMode
 import com.learn.deutsch.presentation.video.playerscreen.FullscreenPlayer
 import com.learn.deutsch.presentation.video.playerscreen.PlayerActions
-import com.learn.deutsch.presentation.video.playerscreen.PlayerSurface
 import com.learn.deutsch.presentation.video.playerscreen.PlayerSettingsMenu
+import com.learn.deutsch.presentation.video.playerscreen.PlayerSurface
 import com.learn.deutsch.presentation.video.playerscreen.SeekBarView
 import com.learn.deutsch.presentation.video.playerscreen.YouTubePlayerController
 import com.learn.deutsch.ui.theme.SmallText
+import com.learn.deutsch.utils.components.AppSearchField
 import com.learn.deutsch.utils.components.LocalFullScreenContent
 import com.learn.deutsch.utils.core.Language
 import com.learn.deutsch.utils.core.asString
-import androidx.core.net.toUri
-import androidx.compose.ui.platform.LocalLocale
 
 /**
  * News & Articles (opened from Settings): publisher news and YouTube news videos in two tabs,
  * an article reader with AI tools and an in-app video player. [onBack] returns to Settings.
  */
 @Composable
-fun NewsAndArticlesRoute(vm: NewsViewModel, onSaveWord: (String, Language, String) -> Unit, onBack: () -> Unit) {
+fun NewsAndArticlesRoute(
+    vm: NewsViewModel,
+    onSaveWord: (String, Language, String) -> Unit,
+    onBack: () -> Unit
+) {
     val state by vm.state.collectAsStateWithLifecycle()
     val open = state.open
     val playing = state.playing
@@ -138,7 +142,7 @@ fun NewsAndArticlesRoute(vm: NewsViewModel, onSaveWord: (String, Language, Strin
     Surface(Modifier.fillMaxSize()) {
         when {
             open != null -> ArticleScreen(open, state, vm, onSaveWord)
-            playing != null -> VideoPlayer(playing, vm)
+            playing != null -> VideoPlayer(playing, state.videos, vm)
             else -> NewsScreen(state, vm, onBack)
         }
     }
@@ -149,7 +153,9 @@ fun NewsAndArticlesRoute(vm: NewsViewModel, onSaveWord: (String, Language, Strin
 private fun NewsScreen(state: NewsUiState, vm: NewsViewModel, onBack: () -> Unit) {
     var filtersOpen by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier
+            .fillMaxWidth()
+            .padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.news_back))
             }
@@ -163,21 +169,39 @@ private fun NewsScreen(state: NewsUiState, vm: NewsViewModel, onBack: () -> Unit
             }
         }
         PrimaryTabRow(selectedTabIndex = state.tab) {
-            Tab(state.tab == 0, { vm.setTab(0) }, text = { Text(stringResource(R.string.news_tab_news)) })
-            Tab(state.tab == 1, { vm.setTab(1) }, text = { Text(stringResource(R.string.news_tab_videos)) })
+            Tab(
+                state.tab == 0,
+                { vm.setTab(0) },
+                text = { Text(stringResource(R.string.news_tab_news)) })
+            Tab(
+                state.tab == 1,
+                { vm.setTab(1) },
+                text = { Text(stringResource(R.string.news_tab_videos)) })
         }
         SearchBox(state, vm)
         if (state.tab == 0) {
-            LazyRow(contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 items(NewsCategory.entries) { c ->
-                    FilterChip(state.library.category == c, { vm.setCategory(c) }, { Text(stringResource(c.label)) })
+                    FilterChip(
+                        state.library.category == c,
+                        { vm.setCategory(c) },
+                        { Text(stringResource(c.label)) })
                 }
             }
             NewsList(state, vm)
         } else {
-            LazyRow(contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 items(VideoCategory.entries) { c ->
-                    FilterChip(state.library.videoCategory == c, { vm.setVideoCategory(c) }, { Text(stringResource(c.label)) })
+                    FilterChip(
+                        state.library.videoCategory == c,
+                        { vm.setVideoCategory(c) },
+                        { Text(stringResource(c.label)) })
                 }
             }
             VideoList(state, vm)
@@ -186,18 +210,33 @@ private fun NewsScreen(state: NewsUiState, vm: NewsViewModel, onBack: () -> Unit
     if (filtersOpen) {
         ModalBottomSheet(onDismissRequest = { filtersOpen = false }) {
             val f = state.library.filters
-            Column(Modifier.padding(16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.news_language), style = MaterialTheme.typography.titleSmall)
+            Column(
+                Modifier
+                    .padding(16.dp)
+                    .padding(bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    stringResource(R.string.news_language),
+                    style = MaterialTheme.typography.titleSmall
+                )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Language.entries.forEach { l ->
-                        FilterChip(l in f.languages, { vm.setFilters(f.copy(languages = f.languages.toggle(l))) },
-                            { Text("${l.flag} ${stringResource(l.nameRes)}") })
+                        FilterChip(
+                            selected = l in f.languages,
+                            onClick = { vm.setFilters(f.copy(languages = f.languages.toggle(l))) },
+                            label = { Text("${l.flag} ${stringResource(l.nameRes)}") })
                     }
                 }
-                Text(stringResource(R.string.news_country), style = MaterialTheme.typography.titleSmall)
+                Text(
+                    stringResource(R.string.news_country),
+                    style = MaterialTheme.typography.titleSmall
+                )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Country.entries.forEach { c ->
-                        FilterChip(c in f.countries, { vm.setFilters(f.copy(countries = f.countries.toggle(c))) },
+                        FilterChip(
+                            c in f.countries,
+                            { vm.setFilters(f.copy(countries = f.countries.toggle(c))) },
                             { Text(stringResource(c.label)) })
                     }
                 }
@@ -218,7 +257,9 @@ private fun SearchBox(state: NewsUiState, vm: NewsViewModel) {
             value = state.query,
             onValueChange = vm::setQuery,
             placeholder = stringResource(if (state.tab == 0) R.string.news_search_hint else R.string.news_search_videos_hint),
-            modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
+            modifier = Modifier
+                .fillMaxWidth()
+                .onFocusChanged { focused = it.isFocused },
             loading = state.loading || state.videoLoading,
             onSearch = { vm.submitSearch(); focus.clearFocus() },
             onClear = { vm.setQuery(""); if (state.tab == 1) vm.refresh() },
@@ -227,13 +268,19 @@ private fun SearchBox(state: NewsUiState, vm: NewsViewModel) {
         if (focused && suggestions.isNotEmpty()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (state.query.isBlank()) {
-                    Text(stringResource(R.string.news_recent), Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
+                    Text(
+                        stringResource(R.string.news_recent),
+                        Modifier.weight(1f),
+                        style = MaterialTheme.typography.labelMedium
+                    )
                     TextButton(onClick = vm::clearSearches) { Text(stringResource(R.string.action_clear)) }
                 }
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 suggestions.forEach { s ->
-                    SuggestionChip(onClick = { vm.setQuery(s); vm.submitSearch(); focus.clearFocus() }, label = { Text(s) })
+                    SuggestionChip(
+                        onClick = { vm.setQuery(s); vm.submitSearch(); focus.clearFocus() },
+                        label = { Text(s) })
                 }
             }
         }
@@ -249,7 +296,10 @@ private fun NewsList(state: NewsUiState, vm: NewsViewModel) {
         snapshotFlow { grid.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }
             .collect { if (it >= latestState.shown - 4) vm.loadMore() }
     }
-    LaunchedEffect(state.library.category, state.articles) { if (state.shown == NewsViewModel.PAGE) grid.scrollToItem(0) }
+    LaunchedEffect(
+        state.library.category,
+        state.articles
+    ) { if (state.shown == NewsViewModel.PAGE) grid.scrollToItem(0) }
     PullToRefreshBox(state.refreshing, vm::refresh, Modifier.fillMaxSize()) {
         when {
             state.loading && state.articles.isEmpty() -> NewsSkeleton()
@@ -263,6 +313,7 @@ private fun NewsList(state: NewsUiState, vm: NewsViewModel) {
                 ),
                 retry = if (state.error != null) vm::refresh else null,
             )
+
             else -> LazyVerticalGrid(
                 columns = GridCells.Adaptive(340.dp),
                 state = grid,
@@ -271,10 +322,19 @@ private fun NewsList(state: NewsUiState, vm: NewsViewModel) {
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 items(state.page, key = { it.url }) { a ->
-                    ArticleCard(a, state.library.bookmarks.any { it.url == a.url }, vm, onClick = { vm.open(a) })
+                    ArticleCard(
+                        a,
+                        state.library.bookmarks.any { it.url == a.url },
+                        vm,
+                        onClick = { vm.open(a) })
                 }
                 if (state.shown < state.articles.size) item(span = { GridItemSpan(maxLineSpan) }) {
-                    Box(Modifier.fillMaxWidth().padding(8.dp), Alignment.Center) { CircularProgressIndicator(Modifier.size(24.dp)) }
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(8.dp),
+                        Alignment.Center
+                    ) { CircularProgressIndicator(Modifier.size(24.dp)) }
                 }
             }
         }
@@ -292,16 +352,29 @@ private fun NewsSkeleton() {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         userScrollEnabled = false,
-        modifier = Modifier.fillMaxSize().testTag("news_skeleton"),
+        modifier = Modifier
+            .fillMaxSize()
+            .testTag("news_skeleton"),
     ) {
         items(NewsViewModel.PAGE) {
             Card(Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Box(Modifier.size(width = 104.dp, height = 78.dp).background(brush, shape))
+                    Box(Modifier
+                        .size(width = 104.dp, height = 78.dp)
+                        .background(brush, shape))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Box(Modifier.fillMaxWidth().height(14.dp).background(brush, shape))
-                        Box(Modifier.fillMaxWidth(0.8f).height(14.dp).background(brush, shape))
-                        Box(Modifier.fillMaxWidth(0.5f).height(10.dp).background(brush, shape))
+                        Box(Modifier
+                            .fillMaxWidth()
+                            .height(14.dp)
+                            .background(brush, shape))
+                        Box(Modifier
+                            .fillMaxWidth(0.8f)
+                            .height(14.dp)
+                            .background(brush, shape))
+                        Box(Modifier
+                            .fillMaxWidth(0.5f)
+                            .height(10.dp)
+                            .background(brush, shape))
                     }
                 }
             }
@@ -313,7 +386,10 @@ private fun NewsSkeleton() {
 private fun Message(text: String, retry: (() -> Unit)? = null) {
     // Scrollable, so pull to refresh works on an empty list too.
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(32.dp),
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -324,16 +400,32 @@ private fun Message(text: String, retry: (() -> Unit)? = null) {
 
 @Composable
 private fun ArticleCard(a: Article, saved: Boolean, vm: NewsViewModel, onClick: () -> Unit) {
-    Card(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+    Card(Modifier
+        .fillMaxWidth()
+        .clickable(onClick = onClick)) {
         Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             NetImage(url = a.image, vm, Modifier.size(width = 106.dp, height = 80.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(text = a.title, style = MaterialTheme.typography.titleSmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                Text(
+                    text = a.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis
+                )
                 if (a.description.isNotBlank()) Text(
-                    a.description, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    a.description,
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Text(text = meta(a), style = SmallText, color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    text = meta(a),
+                    style = SmallText,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
             IconButton(onClick = { vm.toggleBookmark(a) }, Modifier.size(32.dp)) {
                 Icon(
@@ -355,20 +447,43 @@ private fun meta(a: Article): String = listOfNotNull(
 ).joinToString(" · ")
 
 private fun ago(ms: Long): String =
-    DateUtils.getRelativeTimeSpanString(ms, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString()
+    DateUtils.getRelativeTimeSpanString(ms, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS)
+        .toString()
 
 @Composable
 private fun NetImage(url: String, vm: NewsViewModel, modifier: Modifier, width: Int = 640) {
-    val bitmap by produceState<ImageBitmap?>(null, url) { value = vm.image(url, width)?.asImageBitmap() }
-    Box(modifier.clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant), Alignment.Center) {
-        bitmap?.let { Image(it, null, Modifier.matchParentSize(), contentScale = ContentScale.Crop) }
-            ?: Icon(Icons.Outlined.Newspaper, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    val bitmap by produceState<ImageBitmap?>(null, url) {
+        value = vm.image(url, width)?.asImageBitmap()
+    }
+    Box(
+        modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant), Alignment.Center
+    ) {
+        bitmap?.let {
+            Image(
+                it,
+                null,
+                Modifier.matchParentSize(),
+                contentScale = ContentScale.Crop
+            )
+        }
+            ?: Icon(
+                Icons.Outlined.Newspaper,
+                null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
     }
 }
 
 // article reader
 @Composable
-private fun ArticleScreen(a: Article, state: NewsUiState, vm: NewsViewModel, onSaveWord: (String, Language, String) -> Unit) {
+private fun ArticleScreen(
+    a: Article,
+    state: NewsUiState,
+    vm: NewsViewModel,
+    onSaveWord: (String, Language, String) -> Unit
+) {
     val context = LocalContext.current
     val scroll = rememberScrollState()
     val tts by vm.speaker.state.collectAsStateWithLifecycle()
@@ -379,42 +494,97 @@ private fun ArticleScreen(a: Article, state: NewsUiState, vm: NewsViewModel, onS
     val related = remember(a.url) { vm.related(a) }
     LaunchedEffect(a.url) { scroll.scrollTo(0) }
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = vm::close) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.news_back)) }
-            Text(a.source, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, maxLines = 1)
+        Row(Modifier
+            .fillMaxWidth()
+            .padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = vm::close) {
+                Icon(
+                    Icons.AutoMirrored.Filled.ArrowBack,
+                    stringResource(R.string.news_back)
+                )
+            }
+            Text(
+                a.source,
+                Modifier.weight(1f),
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 1
+            )
             IconButton(onClick = { vm.toggleBookmark(a) }) {
                 Icon(
                     if (saved) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
                     stringResource(if (saved) R.string.news_unbookmark else R.string.news_bookmark),
                 )
             }
-            IconButton(onClick = { share(context, a) }) { Icon(Icons.Default.Share, stringResource(R.string.news_share)) }
+            IconButton(onClick = { share(context, a) }) {
+                Icon(
+                    Icons.Default.Share,
+                    stringResource(R.string.news_share)
+                )
+            }
         }
         // Reading progress.
         HorizontalDivider()
-        Box(Modifier.fillMaxSize().verticalScroll(scroll), contentAlignment = Alignment.TopCenter) {
-            Column(Modifier.widthIn(max = 760.dp).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (a.image.isNotBlank()) NetImage(a.image, vm, Modifier.fillMaxWidth().aspectRatio(16f / 9f), width = 1080)
+        Box(Modifier
+            .fillMaxSize()
+            .verticalScroll(scroll), contentAlignment = Alignment.TopCenter) {
+            Column(
+                Modifier
+                    .widthIn(max = 760.dp)
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                if (a.image.isNotBlank()) NetImage(
+                    a.image,
+                    vm,
+                    Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(16f / 9f),
+                    width = 1080
+                )
                 SelectionContainer {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(text = a.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-                        Text(text = meta(a), style = SmallText, color = MaterialTheme.colorScheme.primary)
+                        Text(
+                            text = a.title,
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = meta(a),
+                            style = SmallText,
+                            color = MaterialTheme.colorScheme.primary
+                        )
                         Text(text = a.description, style = MaterialTheme.typography.bodyLarge)
                     }
                 }
-                Text(stringResource(R.string.news_full_text_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    stringResource(R.string.news_full_text_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 Button(onClick = { openUrl(context, a.url) }, Modifier.fillMaxWidth()) {
                     Icon(Icons.AutoMirrored.Filled.OpenInNew, null, Modifier.size(18.dp))
-                    Text(stringResource(R.string.news_open_original), Modifier.padding(start = 8.dp))
+                    Text(
+                        stringResource(R.string.news_open_original),
+                        Modifier.padding(start = 8.dp)
+                    )
                 }
                 HorizontalDivider()
-                Text(stringResource(R.string.news_ai_tools), style = MaterialTheme.typography.titleSmall)
+                Text(
+                    stringResource(R.string.news_ai_tools),
+                    style = MaterialTheme.typography.titleSmall
+                )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     val speaking = tts.speakingId == a.url
                     AssistChip(
                         onClick = { if (speaking) vm.speaker.stop() else vm.listen(a, rate) },
                         label = { Text(stringResource(if (speaking) R.string.news_stop else R.string.news_listen)) },
-                        leadingIcon = { Icon(if (speaking) Icons.Default.Stop else Icons.AutoMirrored.Filled.VolumeUp, null, Modifier.size(18.dp)) },
+                        leadingIcon = {
+                            Icon(
+                                if (speaking) Icons.Default.Stop else Icons.AutoMirrored.Filled.VolumeUp,
+                                null,
+                                Modifier.size(18.dp)
+                            )
+                        },
                     )
 //                    listOf(0.75f, 1f, 1.25f).forEach { r ->
 //                        FilterChip(rate == r, { rate = r; if (speaking) vm.listen(a, r) }, { Text("${r}×") })
@@ -422,7 +592,9 @@ private fun ArticleScreen(a: Article, state: NewsUiState, vm: NewsViewModel, onS
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Box {
-                        AssistChip(onClick = { translateMenu = true }, label = { Text(stringResource(R.string.news_translate)) })
+                        AssistChip(
+                            onClick = { translateMenu = true },
+                            label = { Text(stringResource(R.string.news_translate)) })
                         DropdownMenu(translateMenu, { translateMenu = false }) {
                             a.language.others.forEach { l ->
                                 DropdownMenuItem(
@@ -432,23 +604,46 @@ private fun ArticleScreen(a: Article, state: NewsUiState, vm: NewsViewModel, onS
                             }
                         }
                     }
-                    NewsTool.entries.forEach { t -> AssistChip(onClick = { vm.runTool(t) }, label = { Text(stringResource(t.label)) }) }
-                    AssistChip(onClick = { wordDialog = true }, label = { Text(stringResource(R.string.news_save_word)) })
+                    NewsTool.entries.forEach { t ->
+                        AssistChip(
+                            onClick = { vm.runTool(t) },
+                            label = { Text(stringResource(t.label)) })
+                    }
+                    AssistChip(
+                        onClick = { wordDialog = true },
+                        label = { Text(stringResource(R.string.news_save_word)) })
                 }
                 state.aiTitle?.let { title ->
                     Card(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(
+                            Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
                             Text(stringResource(title), style = MaterialTheme.typography.titleSmall)
                             if (state.aiLoading) LinearProgressIndicator(Modifier.fillMaxWidth())
-                            state.aiText?.let { SelectionContainer { Text(it, style = MaterialTheme.typography.bodyMedium) } }
+                            state.aiText?.let {
+                                SelectionContainer {
+                                    Text(
+                                        it,
+                                        style = MaterialTheme.typography.bodyMedium
+                                    )
+                                }
+                            }
                         }
                     }
                 }
                 if (related.isNotEmpty()) {
                     HorizontalDivider()
-                    Text(stringResource(R.string.news_related), style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        stringResource(R.string.news_related),
+                        style = MaterialTheme.typography.titleSmall
+                    )
                     related.forEach { r ->
-                        ArticleCard(r, state.library.bookmarks.any { it.url == r.url }, vm, onClick = { vm.open(r) })
+                        ArticleCard(
+                            r,
+                            state.library.bookmarks.any { it.url == r.url },
+                            vm,
+                            onClick = { vm.open(r) })
                     }
                 }
             }
@@ -459,13 +654,27 @@ private fun ArticleScreen(a: Article, state: NewsUiState, vm: NewsViewModel, onS
         AlertDialog(
             onDismissRequest = { wordDialog = false },
             title = { Text(stringResource(R.string.news_save_word)) },
-            text = { OutlinedTextField(word, { word = it }, placeholder = { Text(stringResource(R.string.news_word_hint)) }, singleLine = true) },
+            text = {
+                OutlinedTextField(
+                    word,
+                    { word = it },
+                    placeholder = { Text(stringResource(R.string.news_word_hint)) },
+                    singleLine = true
+                )
+            },
             confirmButton = {
-                TextButton(onClick = { onSaveWord(word, a.language, ""); wordDialog = false }, enabled = word.isNotBlank()) {
+                TextButton(
+                    onClick = { onSaveWord(word, a.language, ""); wordDialog = false },
+                    enabled = word.isNotBlank()
+                ) {
                     Text(stringResource(R.string.action_save))
                 }
             },
-            dismissButton = { TextButton(onClick = { wordDialog = false }) { Text(stringResource(R.string.action_cancel)) } },
+            dismissButton = {
+                TextButton(onClick = {
+                    wordDialog = false
+                }) { Text(stringResource(R.string.action_cancel)) }
+            },
         )
     }
 }
@@ -487,17 +696,31 @@ private fun openUrl(context: Context, url: String) = try {
 private fun VideoList(state: NewsUiState, vm: NewsViewModel) {
     if (!vm.videosConfigured) return Message(stringResource(R.string.news_videos_no_key))
     LaunchedEffect(Unit) { if (state.videos.isEmpty()) vm.refresh() }
-    PullToRefreshBox(state.videoLoading && state.videos.isNotEmpty(), vm::refresh, Modifier.fillMaxSize()) {
+    PullToRefreshBox(
+        state.videoLoading && state.videos.isNotEmpty(),
+        vm::refresh,
+        Modifier.fillMaxSize()
+    ) {
         when {
             state.videoLoading && state.videos.isEmpty() -> NewsSkeleton()
-            state.videos.isEmpty() -> Message(state.videoError?.asString() ?: stringResource(R.string.news_empty), retry = vm::refresh)
+            state.videos.isEmpty() -> Message(
+                state.videoError?.asString() ?: stringResource(R.string.news_empty),
+                retry = vm::refresh
+            )
+
             else -> LazyVerticalGrid(
                 columns = GridCells.Adaptive(300.dp),
                 contentPadding = PaddingValues(12.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                items(state.videos, key = { it.id }) { v -> VideoCard(v, v.id in state.library.watched, vm) }
+                items(state.videos, key = { it.id }) { v ->
+                    VideoCard(
+                        v,
+                        v.id in state.library.watched,
+                        vm
+                    )
+                }
             }
         }
     }
@@ -505,27 +728,47 @@ private fun VideoList(state: NewsUiState, vm: NewsViewModel) {
 
 @Composable
 private fun VideoCard(v: NewsVideo, watched: Boolean, vm: NewsViewModel) {
-    Card(Modifier.fillMaxWidth().clickable { vm.play(v) }) {
+    Card(Modifier
+        .fillMaxWidth()
+        .clickable { vm.play(v) }) {
         Box {
-            NetImage(v.thumbnail, vm, Modifier.fillMaxWidth().aspectRatio(16f / 9f))
+            NetImage(v.thumbnail, vm, Modifier
+                .fillMaxWidth()
+                .aspectRatio(16f / 9f))
             if (v.durationSec > 0) Text(
                 DateUtils.formatElapsedTime(v.durationSec.toLong()),
-                Modifier.align(Alignment.BottomEnd).padding(8.dp)
-                    .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.7f), RoundedCornerShape(4.dp))
+                Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(8.dp)
+                    .background(
+                        MaterialTheme.colorScheme.scrim.copy(alpha = 0.7f),
+                        RoundedCornerShape(4.dp)
+                    )
                     .padding(horizontal = 4.dp),
                 color = MaterialTheme.colorScheme.inverseOnSurface,
                 style = MaterialTheme.typography.labelSmall,
             )
         }
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(v.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(
-                listOfNotNull(v.channel, parseDate(v.published).takeIf { it > 0 }?.let { ago(it) },
-                    if (watched) stringResource(R.string.news_watched) else null).joinToString(" · "),
-                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary,
+                v.title,
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                listOfNotNull(
+                    v.channel, parseDate(v.published).takeIf { it > 0 }?.let { ago(it) },
+                    if (watched) stringResource(R.string.news_watched) else null
+                ).joinToString(" · "),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary,
             )
             if (v.description.isNotBlank()) Text(
-                v.description, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                v.description,
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -534,17 +777,22 @@ private fun VideoCard(v: NewsVideo, watched: Boolean, vm: NewsViewModel) {
 
 /** The video player (shared with the Videos tab) with speed, captions and "Open on YouTube". No downloads. */
 @Composable
-private fun VideoPlayer(v: NewsVideo, vm: NewsViewModel) {
+private fun VideoPlayer(v: NewsVideo, videos: List<NewsVideo>, vm: NewsViewModel) {
     val context = LocalContext.current
     val captionLanguage = LocalLocale.current.platformLocale.language
     val player = remember { YouTubePlayerController(context, captionLanguage) }
     DisposableEffect(player) { onDispose { player.destroy() } }
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { player.pause() }
     LaunchedEffect(v.id) { player.load(v.id, 0, play = true) }
+    // Previous/next play the neighbours in the current video list; the next one starts when a video ends.
+    val index = videos.indexOfFirst { it.id == v.id }
+    DisposableEffect(player) { player.onEnded = { vm.step(1) }; onDispose { player.onEnded = {} } }
     var speed by rememberSaveable { mutableFloatStateOf(1f) }
     var captions by rememberSaveable { mutableStateOf(CaptionMode.OFF) }
     var fullscreen by rememberSaveable { mutableStateOf(false) }
-    val poster by produceState<ImageBitmap?>(null, v.thumbnail) { value = vm.image(v.thumbnail)?.asImageBitmap() }
+    val poster by produceState<ImageBitmap?>(null, v.thumbnail) {
+        value = vm.image(v.thumbnail)?.asImageBitmap()
+    }
     val actions = PlayerActions(
         player = player, speed = speed, captions = captions, loop = 0,
         onSpeed = { speed = it; player.setSpeed(it) },
@@ -558,32 +806,88 @@ private fun VideoPlayer(v: NewsVideo, vm: NewsViewModel) {
                 }
             )
         },
-        onLoop = {}, onPrevious = {}, onNext = {},
+        onLoop = {}, onPrevious = { vm.step(-1) }, onNext = { vm.step(1) },
         onFullscreen = { fullscreen = !fullscreen },
-        hasPrevious = false, hasNext = false, poster = poster,
+        hasPrevious = index > 0, hasNext = index in 0 until videos.lastIndex, poster = poster,
     )
-    if (fullscreen) FullscreenPlayer(actions, ended = false, onNext = {}) { fullscreen = false }
+    if (fullscreen) FullscreenPlayer(actions, ended = false, onNext = { vm.step(1) }) {
+        fullscreen = false
+    }
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = vm::closeVideo) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.news_back)) }
-            Text(v.title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Row(Modifier
+            .fillMaxWidth()
+            .padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = vm::closeVideo) {
+                Icon(
+                    Icons.AutoMirrored.Filled.ArrowBack,
+                    stringResource(R.string.news_back)
+                )
+            }
+            Text(
+                v.title,
+                Modifier.weight(1f),
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
             PlayerSettingsMenu(actions)
         }
-        Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
-            Column(Modifier.widthIn(max = 900.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                PlayerSurface(actions, ended = false, modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f))
+        Box(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState()),
+            contentAlignment = Alignment.TopCenter
+        ) {
+            Column(
+                Modifier.widthIn(max = 900.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                PlayerSurface(
+                    actions,
+                    ended = false,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(16f / 9f)
+                )
                 SeekBarView(player, Modifier.padding(horizontal = 15.dp))
-                Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(v.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Column(
+                    Modifier
+                        .padding(horizontal = 16.dp)
+                        .padding(bottom = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     Text(
-                        listOfNotNull(v.channel, parseDate(v.published).takeIf { it > 0 }?.let { ago(it) }).joinToString(" · "),
-                        style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary,
+                        v.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
                     )
-                    OutlinedButton(onClick = { player.pause(); openUrl(context, "https://www.youtube.com/watch?v=${v.id}") }) {
+                    Text(
+                        listOfNotNull(
+                            v.channel,
+                            parseDate(v.published).takeIf { it > 0 }?.let { ago(it) }).joinToString(
+                            " · "
+                        ),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    OutlinedButton(onClick = {
+                        player.pause(); openUrl(
+                        context,
+                        "https://www.youtube.com/watch?v=${v.id}"
+                    )
+                    }) {
                         Icon(Icons.AutoMirrored.Filled.OpenInNew, null, Modifier.size(18.dp))
-                        Text(stringResource(R.string.news_open_youtube), Modifier.padding(start = 8.dp))
+                        Text(
+                            stringResource(R.string.news_open_youtube),
+                            Modifier.padding(start = 8.dp)
+                        )
                     }
-                    SelectionContainer { Text(v.description, style = MaterialTheme.typography.bodyMedium) }
+                    SelectionContainer {
+                        Text(
+                            v.description,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
                 }
             }
         }

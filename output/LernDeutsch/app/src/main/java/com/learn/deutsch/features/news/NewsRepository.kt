@@ -84,7 +84,10 @@ class NewsRepository @Inject constructor(
     // ponytail: in-memory per app run; each search costs 100 of the key's 10,000 daily quota units.
     suspend fun videos(query: String, language: String?, newest: Boolean): List<NewsVideo> {
         val key = "$query|$language|$newest"
-        return videos[key] ?: discovery.news(query, language, newest).map {
+        // relevanceLanguage only biases the search, so drop videos tagged with another audio language.
+        return videos[key] ?: discovery.news(query, language, newest)
+            .filter { language == null || it.audioLanguage == null || it.audioLanguage.startsWith(language) }
+            .map {
             NewsVideo(it.id, it.title, it.channel, it.description, it.thumbnail, it.durationSec, it.published)
         }.also { videos[key] = it }
     }

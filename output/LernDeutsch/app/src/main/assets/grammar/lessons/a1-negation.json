@@ -1,0 +1,44 @@
+{
+  "id": "a1-negation",
+  "title": "Negation (nicht and kein)",
+  "ne": "nicht ले क्रिया, विशेषण, क्रियाविशेषण र निश्चित आर्टिकल वा पोसेसिभ भएको नाउँलाई नकारात्मक बनाउँछ। kein ले ein/eine भएको वा आर्टिकल नभएको नाउँलाई नकारात्मक बनाउँछ।",
+  "en": "nicht negates verbs, adjectives, adverbs and nouns with a definite article or a possessive. kein negates nouns with ein/eine or no article.",
+  "rule": "nicht steht am Satzende, wenn das ganze Verb verneint wird; sonst direkt vor dem verneinten Teil (Adjektiv, Ort, Präposition, Infinitiv, trennbares Präfix).",
+  "formula": "… Verb … nicht.  |  … nicht + Adjektiv / Ort / Präposition",
+  "usage": "Ask: does the noun have ein/eine or no article? → kein. Otherwise → nicht.",
+  "tables": [
+    {
+      "headers": ["Sentence", "Negation", "Why"],
+      "rows": [
+        ["Ich komme.", "Ich komme nicht.", "verb → nicht at the end"],
+        ["Das ist gut.", "Das ist nicht gut.", "nicht before the adjective"],
+        ["Ich habe ein Auto.", "Ich habe kein Auto.", "ein → kein"],
+        ["Ich trinke Kaffee.", "Ich trinke keinen Kaffee.", "no article → kein"],
+        ["Das ist mein Buch.", "Das ist nicht mein Buch.", "possessive → nicht"]
+      ]
+    }
+  ],
+  "examples": [
+    {"de": "Ich verstehe das nicht.", "en": "I don't understand that.", "ne": "म त्यो बुझ्दिनँ।"},
+    {"de": "Das Wetter ist nicht schön.", "en": "The weather is not nice.", "ne": "मौसम राम्रो छैन।"},
+    {"de": "Er wohnt nicht in Berlin.", "en": "He doesn't live in Berlin.", "ne": "ऊ बर्लिनमा बस्दैन।"},
+    {"de": "Sie hat keine Geschwister.", "en": "She has no siblings.", "ne": "उनका दाजुभाइ-दिदीबहिनी छैनन्।"}
+  ],
+  "mistakes": [
+    {"wrong": "Ich habe nicht ein Auto.", "right": "Ich habe kein Auto.", "why": "ein + noun is negated with kein."},
+    {"wrong": "Ich nicht komme heute.", "right": "Ich komme heute nicht.", "why": "The verb stays in position 2; nicht goes to the end."}
+  ],
+  "notes": [
+    "nicht …, sondern … = not …, but …: Das ist nicht rot, sondern blau.",
+    "nicht comes before a separable prefix: Ich rufe dich nicht an."
+  ],
+  "exercises": [
+    {"type": "MCQ", "prompt": "Das ist ___ mein Handy.", "options": ["nicht", "kein", "keine"], "answer": "nicht", "explanation": "A noun with a possessive (mein) is negated with nicht."},
+    {"type": "MCQ", "prompt": "Ich habe ___ Hunger.", "options": ["nicht", "keinen", "kein"], "answer": "keinen", "explanation": "der Hunger has no article here and is the object: keinen."},
+    {"type": "FILL", "prompt": "Wir wohnen ___ in München.", "answer": "nicht", "explanation": "A place is negated with nicht before it."},
+    {"type": "ARRANGE", "prompt": "Build: The soup is not hot.", "options": ["nicht", "Die", "heiß", "ist", "Suppe"], "answer": "Die Suppe ist nicht heiß", "explanation": "nicht comes before the adjective."},
+    {"type": "CORRECT", "prompt": "Ich nicht verstehe dich.", "answer": "Ich verstehe dich nicht.", "explanation": "Verb in position 2, nicht at the end."},
+    {"type": "TO_GERMAN", "prompt": "मसँग कार छैन। (I have no car.)", "answer": "Ich habe kein Auto.", "explanation": "ein Auto → kein Auto."},
+    {"type": "FROM_GERMAN", "prompt": "Das ist nicht mein Schlüssel.", "options": ["That is not my key.", "That is my key.", "I have no key."], "answer": "That is not my key.", "explanation": "nicht + possessive = not my."}
+  ]
+}

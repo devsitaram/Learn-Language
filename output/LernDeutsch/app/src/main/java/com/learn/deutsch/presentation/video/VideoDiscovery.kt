@@ -27,6 +27,7 @@ import okhttp3.Request
 import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.random.Random
 
 /** A YouTube video as the Data API describes it. */
 data class YtVideo(
@@ -111,6 +112,22 @@ class VideoDiscovery @Inject constructor(
                         .let { BitmapFactory.decodeByteArray(it, 0, it.size) } else null
                 }
             }.getOrNull()
+        }
+
+    /**
+     * Shorts tab: short clips (YouTube Shorts, under 4 min) about learning [language], from a random
+     * fun, motivating or useful query, so "More" brings different ones. Keyword-checked, no AI review.
+     */
+    suspend fun shorts(language: Language, random: Random = Random): List<LearningVideo> =
+        withContext(Dispatchers.IO) {
+            val query = shortsQueries(language).random(random)
+            val ids = get(
+                "search",
+                "part" to "id", "type" to "video", "maxResults" to "25", "q" to query,
+                "videoDuration" to "short", "relevanceLanguage" to language.tag,
+                "safeSearch" to "strict", "videoEmbeddable" to "true",
+            )["items"]?.jsonArray.orEmpty().mapNotNull { it.jsonObject["id"]?.jsonObject?.str("videoId") }
+            shortCandidates(details(ids), language).map { it.toLearning(language, null, query.removeSuffix(" #shorts"), "") }
         }
 
     /** News videos (News & Articles): a plain YouTube search, no learning filter or AI check. */
@@ -281,12 +298,12 @@ private fun Language.names(): List<String> =
 
 private fun Language.otherCourses(): List<String> = if (this == Language.GERMAN) {
     listOf(
-        "learn english",
+        "learn English",
         "englisch lernen",
-        "english lesson",
-        "english grammar",
-        "english vocabulary",
-        "english conversation"
+        "English lesson",
+        "English grammar",
+        "English vocabulary",
+        "English conversation"
     )
 } else {
     listOf(
@@ -330,6 +347,33 @@ internal fun learningCandidates(
             language.otherCourses().none { it in text } && NOT_LEARNING.none { it in text } &&
             (learning || nativeFactual) &&
             (levels.isEmpty() || levels.any { level.accepts(it) })
+}
+
+/**
+ * Searches for the Shorts tab: mostly animated, cartoon and AI-made explainers (easy to follow),
+ * plus a few fun or quick-tip clips.
+ */
+internal fun shortsQueries(language: Language): List<String> = if (language == Language.GERMAN) listOf(
+    "deutsch lernen animation #shorts", "learn german cartoon #shorts", "german animated lesson #shorts",
+    "deutsch lernen zeichentrick #shorts", "learn german ai animation #shorts", "german words animated #shorts",
+    "deutsch lernen lustig #shorts", "german grammar tip #shorts",
+) else listOf(
+    "learn English animation #shorts", "English cartoon lesson #shorts", "English animated vocabulary #shorts",
+    "learn English ai animation #shorts", "English idioms animated #shorts", "funny English lesson #shorts",
+    "English grammar tip #shorts",
+)
+
+/**
+ * Shorts checks: embeddable, not age-restricted, at most 3 minutes, spoken in the language or
+ * English, about the language, never a course of the other language, never music/games/pranks.
+ */
+internal fun shortCandidates(videos: List<YtVideo>, language: Language): List<YtVideo> = videos.filter { v ->
+    val text = listOf(v.title, v.description.take(600), v.channel, v.tags.joinToString(" ")).joinToString(" ").lowercase()
+    val audio = v.audioLanguage?.lowercase()
+    v.embeddable && !v.ageRestricted && v.durationSec in 1..180 &&
+        (audio == null || audio.startsWith(language.tag) || audio.startsWith("en")) &&
+        language.names().any { it in text } && language.otherCourses().none { it in text } &&
+        NOT_LEARNING.none { it != "#shorts" && it in text }
 }
 
 /**
