@@ -170,18 +170,26 @@ class VideoViewModel @Inject constructor(
     }
 
     /** Adds another batch of Shorts (a different random search each time). */
-    fun moreShorts() {
+    fun moreShorts() = loadShorts(replace = false)
+
+    /** Pull-to-refresh: a new random batch instead of the shown Shorts. */
+    fun refreshShorts() = loadShorts(replace = true)
+
+    private fun loadShorts(replace: Boolean) {
         if (!discovery.configured || _state.value.shortsLoading) return
         viewModelScope.launch {
             _state.update { it.copy(shortsLoading = true, error = null) }
             catchingNonCancel { discovery.shorts(_state.value.library.language) }
                 .onSuccess { v ->
-                    _state.update { it.copy(shortsLoading = false, shorts = (it.shorts + v).distinctBy { s -> s.id }) }
+                    _state.update { it.copy(shortsLoading = false, shorts = ((if (replace) emptyList() else it.shorts) + v).distinctBy { s -> s.id }) }
                     loadThumbs(v)
                 }
                 .onFailure { e -> _state.update { it.copy(shortsLoading = false, error = e.toUiText(R.string.video_error_search)) } }
         }
     }
+
+    /** YouTube's vertical Shorts poster (sharp full screen, unlike the 320×180 list thumbnail); null if missing. */
+    suspend fun shortPoster(id: String) = discovery.thumbnail("https://i.ytimg.com/vi/$id/oar2.jpg")
 
     private fun loadThumbs(videos: List<LearningVideo>) = viewModelScope.launch {
         videos.filter { it.id !in _state.value.thumbs }.forEach { v ->

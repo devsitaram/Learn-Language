@@ -100,9 +100,8 @@ fun VideoRoute(vm: VideoViewModel, onSaveWord: (String, Language, String) -> Uni
     val player = remember(language) { YouTubePlayerController(context, language.tag) }
     val latestVm by rememberUpdatedState(vm)
     player.onTick = { id, pos, dur, playing -> latestVm.onTick(id, pos, dur, playing) }
-    // Shorts loop like Reels (swipe for the next one); other videos end as usual.
     val shorts = state.list == VideoList.SHORTS
-    player.onEnded = { if (shorts) { player.seekTo(0f); player.play() } else latestVm.onEnded() }
+    player.onEnded = { latestVm.onEnded() }
     player.onError = { latestVm.onPlayerError() }
     DisposableEffect(player) { onDispose { player.destroy() } }
     // Pause when the app goes to the background; the position is already saved.
@@ -113,8 +112,9 @@ fun VideoRoute(vm: VideoViewModel, onSaveWord: (String, Language, String) -> Uni
     val watching = state.watching && current != null
     // From the saved position (kept up to date every second), unless the video was finished.
     // On the list it is only cued: autoplay stays true after a played video, so it alone isn't enough.
-    LaunchedEffect(player, current?.id) {
-        current?.let { v ->
+    // Shorts play in ShortsPlayer's own players.
+    LaunchedEffect(player, current?.id, shorts) {
+        if (!shorts) current?.let { v ->
             val start = state.library.progress[v.id]?.takeIf { !it.completed }?.positionSec ?: 0
             player.load(v.id, start, play = state.autoplay && state.watching)
         }

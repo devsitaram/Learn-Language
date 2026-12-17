@@ -36,6 +36,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -84,7 +89,22 @@ fun BrowseScreen(
     val scroll = rememberScrollState()
     // A new search (e.g. a Studied topic at the bottom): back to the top, to the search box.
     LaunchedEffect(state.loading) { if (state.loading) scroll.animateScrollTo(0) }
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+    // Pull to refresh: Shorts get a new random batch, Videos new recommendations.
+    var pulled by remember { mutableStateOf(false) }
+    val busy = if (state.list == VideoList.SHORTS) state.shortsLoading else state.loading
+    LaunchedEffect(busy) { if (!busy) pulled = false }
+    PullToRefreshBox(
+        isRefreshing = pulled,
+        onRefresh = {
+            when (state.list) {
+                VideoList.SHORTS -> { pulled = true; vm.refreshShorts() }
+                VideoList.FOUND -> { pulled = true; vm.search() }
+                else -> Unit
+            }
+        },
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.TopCenter,
+    ) {
         Column(
             Modifier
                 .widthIn(max = 720.dp)

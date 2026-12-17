@@ -25,7 +25,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -40,15 +42,20 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.learn.deutsch.R
+import com.learn.deutsch.presentation.video.CaptionMode
 import com.learn.deutsch.presentation.video.LearningVideo
+import kotlin.math.abs
 import com.learn.deutsch.presentation.video.VideoLibrary
 import com.learn.deutsch.presentation.video.VideoViewModel
 
 /**
- * Shorts, like Reels/TikTok: a vertical pager of [videos]. While dragging, the next Short's
- * thumbnail slides in; once a page settles it becomes [current] and plays in the one YouTube
- * player (only the current page holds it). Near the end, [onMore] loads the next batch.
+ * Shorts, like Reels/TikTok: a vertical pager of [videos]. The previous, current and next Short
+ * each have their own YouTube player, the neighbors preloaded and paused on their first frame, so
+ * a swipe switches playback at once. Near the end, [onMore] loads the next batch.
  * Above the video: back and ⚙ (favorite, subtitles, translate, speed); below it: title and
  * description. YouTube's own Shorts controls stay on the video.
  */
@@ -64,15 +71,48 @@ fun ShortsPlayer(
     onMore: () -> Unit,
     onClose: () -> Unit,
 ) {
-    val player = actions.player
-    DisposableEffect(player) {
-        player.interactive = true
-        onDispose { player.interactive = false }
-    }
-    val playing = videos.indexOfFirst { it.id == current.id }.coerceAtLeast(0)
-    val pager = rememberPagerState(initialPage = playing) { videos.size }
+    val pager = rememberPagerState(initialPage = videos.indexOfFirst { it.id == current.id }.coerceAtLeast(0)) { videos.size }
+    // The settled page plays at once, without waiting for the view model's [current].
+    val playing = pager.settledPage
     val latestVideos by rememberUpdatedState(videos)
     val latestCurrent by rememberUpdatedState(current)
+
+    // Previous, current and next each keep their own player (page % 3), so a swipe only switches
+    // which one plays: no reload, no spinner. The screen's shared player stays idle meanwhile.
+    val context = LocalContext.current
+    val language = remember { vm.state.value.library.language.tag }
+    val pool = remember { List(3) { YouTubePlayerController(context, language) } }
+    val active = pool[playing.mod(3)]
+    val latestActive by rememberUpdatedState(active)
+    DisposableEffect(pool) {
+        pool.forEach { p ->
+            p.interactive = true
+            // Only the playing Short counts as watched; preloaded ones report nothing.
+            p.onTick = { id, pos, dur, on -> if (p === latestActive) vm.onTick(id, pos, dur, on) }
+            p.onEnded = { p.seekTo(0f); p.play() } // loop like Reels
+            p.onError = { if (p === latestActive) vm.onPlayerError() }
+        }
+        onDispose { pool.forEach { it.destroy() } }
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { active.pause() }
+    LaunchedEffect(playing, videos) {
+        pool.forEach { if (it !== active) it.pause() }
+        videos.getOrNull(playing)?.let { v -> if (active.videoId == v.id) active.play() else active.load(v.id, 0, play = true) }
+        // Keep the neighbors buffered, stopped on their first frame.
+        for (p in listOf(playing - 1, playing + 1)) {
+            val v = videos.getOrNull(p) ?: continue
+            pool[p.mod(3)].takeIf { it.videoId != v.id }?.preload(v.id)
+        }
+    }
+    LaunchedEffect(actions.speed) { pool.forEach { it.setSpeed(actions.speed) } }
+    LaunchedEffect(actions.captions) {
+        val code = when (actions.captions) {
+            CaptionMode.OFF -> null
+            CaptionMode.ORIGINAL -> language
+            CaptionMode.ENGLISH -> "en"
+        }
+        pool.forEach { it.setCaptions(code) }
+    }
     // A settled page plays; one or two from the end, the next batch is fetched.
     LaunchedEffect(pager) {
         snapshotFlow { pager.settledPage }.collect { page ->
@@ -106,18 +146,18 @@ fun ShortsPlayer(
             VerticalPager(
                 state = pager,
                 key = { videos[it].id },
-                beyondViewportPageCount = 2,
+                beyondViewportPageCount = 1,
                 modifier = Modifier
                     .fillMaxSize()
-//                    .background(Color.Black)
                     .testTag("shorts_player"),
             ) { page ->
                 val video = videos[page]
                 val thumb = remember(thumbs[video.id]) { thumbs[video.id]?.asImageBitmap() }
+                val poster by produceState<ImageBitmap?>(null, video.id) { value = vm.shortPoster(video.id)?.asImageBitmap() }
                 Box(modifier = Modifier.fillMaxSize()) {
                     // No black bars: the thumbnail, blurred and dimmed, fills the space around the video
                     // (blur needs Android 12; older phones show it dimmed only).
-                    thumb?.let {
+                    (poster ?: thumb)?.let {
                         Image(
                             bitmap = it,
                             contentDescription = null,
@@ -137,18 +177,19 @@ fun ShortsPlayer(
                                 .clipToBounds(),
                             contentAlignment = Alignment.Center,
                         ) {
-                            val live = page == playing
+                            // Previous, current and next show their own (preloaded) player; pages further away only the poster.
+                            val slot = pool[page.mod(3)].takeIf { abs(page - playing) <= 1 && it.videoId == video.id }
                             // Cover, like ContentScale.Crop: the 9:16 player is sized to fill the box and the overflow is clipped.
-                            if (live) PlayerView(
-                                player = player,
+                            if (slot != null) PlayerView(
+                                player = slot,
                                 inFullScreen = false,
                                 modifier = Modifier.requiredSize(
                                     width = maxOf(maxWidth, maxHeight * 9f / 16f),
                                     height = maxOf(maxHeight, maxWidth * 16f / 9f),
                                 )
                             )
-                            if (live && !player.started) {
-                                thumb?.let {
+                            if (slot == null || !slot.started) {
+                                (poster ?: thumb)?.let {
                                     Image(
                                         bitmap = it,
                                         contentDescription = null,
@@ -157,7 +198,7 @@ fun ShortsPlayer(
                                         contentScale = ContentScale.Crop
                                     )
                                 }
-                                CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                                if (page == playing) CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                             }
                         }
 

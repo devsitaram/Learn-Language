@@ -51,8 +51,12 @@ class YouTubePlayerController(context: Context, language: String) {
     /** Fullscreen players shown: while there is one, it holds [view], else the player screen. */
     var fullscreenHosts by mutableIntStateOf(0)
 
-    /** The video last passed to [load]. */
-    private var videoId = ""
+    /** The video last passed to [load] or [preload]. */
+    var videoId by mutableStateOf("")
+        private set
+
+    /** [preload]ed and muted, until it stops on its first frame or [play] takes over. */
+    private var preloading = false
 
     /** False right after [load] until the new video starts: late time reports are the old video's. */
     private var current = false
@@ -92,10 +96,24 @@ class YouTubePlayerController(context: Context, language: String) {
         duration = 0f
         loaded = 0f
         loads++
+        if (preloading) { preloading = false; run { it.unMute() } }
         run { if (play) it.loadVideo(id, startSec.toFloat()) else it.cueVideo(id, startSec.toFloat()) }
     }
 
-    fun play() = run { it.play() }
+    /**
+     * Shorts: buffers video [id] muted and stops on its first frame, so a later [play] starts at
+     * once with no spinner ([cueVideo][YouTubePlayer.cueVideo] alone downloads nothing).
+     */
+    fun preload(id: String) {
+        load(id, 0, play = true)
+        preloading = true
+        run { it.mute() }
+    }
+
+    fun play() = run {
+        if (preloading) { preloading = false; it.unMute() }
+        it.play()
+    }
 
     fun pause() = run { it.pause() }
 //    fun toggle() = if (playing) pause() else play()
@@ -163,6 +181,13 @@ class YouTubePlayerController(context: Context, language: String) {
             if (state == PlayerConstants.PlayerState.UNSTARTED || state == PlayerConstants.PlayerState.VIDEO_CUED) current = true
             playing = state == PlayerConstants.PlayerState.PLAYING
             buffering = state == PlayerConstants.PlayerState.BUFFERING
+            if (playing && preloading) {
+                // A preloaded Short: its first frame is showing and data is buffering; wait for play().
+                preloading = false
+                youTubePlayer.pause()
+                youTubePlayer.seekTo(0f)
+                youTubePlayer.unMute()
+            }
             if (playing) {
                 current = true
                 started = true

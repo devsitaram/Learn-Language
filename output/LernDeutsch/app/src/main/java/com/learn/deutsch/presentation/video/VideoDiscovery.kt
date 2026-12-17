@@ -6,6 +6,7 @@ import com.learn.deutsch.BuildConfig
 import com.learn.deutsch.R
 import com.learn.deutsch.ai.AiAssistant
 import com.learn.deutsch.ai.VideoReview
+import com.learn.deutsch.presentation.automate.TOPICS
 import com.learn.deutsch.utils.core.AppException
 import com.learn.deutsch.utils.core.Language
 import com.learn.deutsch.utils.core.uiText
@@ -115,19 +116,27 @@ class VideoDiscovery @Inject constructor(
         }
 
     /**
-     * Shorts tab: short clips (YouTube Shorts, under 4 min) about learning [language], from a random
-     * fun, motivating or useful query, so "More" brings different ones. Keyword-checked, no AI review.
+     * Shorts tab: short clips (YouTube Shorts, under 4 min) about learning [language]. Each call
+     * searches a random topic of [TOPICS] in a random order, so More and pull-to-refresh bring
+     * different ones; a topic with nothing suitable falls back to a general Shorts search.
+     * Keyword-checked, no AI review.
      */
     suspend fun shorts(language: Language, random: Random = Random): List<LearningVideo> =
         withContext(Dispatchers.IO) {
-            val query = shortsQueries(language).random(random)
-            val ids = get(
-                "search",
-                "part" to "id", "type" to "video", "maxResults" to "25", "q" to query,
-                "videoDuration" to "short", "relevanceLanguage" to language.tag,
-                "safeSearch" to "strict", "videoEmbeddable" to "true",
-            )["items"]?.jsonArray.orEmpty().mapNotNull { it.jsonObject["id"]?.jsonObject?.str("videoId") }
-            shortCandidates(details(ids), language).map { it.toLearning(language, null, query.removeSuffix(" #shorts"), "") }
+            val order = listOf("relevance", "viewCount", "date").random(random)
+            val learn = if (language == Language.GERMAN) "learn german" else "learn English"
+            val topicQuery = "$learn ${TOPICS.random(random)} #shorts"
+            for (query in listOf(topicQuery, shortsQueries(language).random(random))) {
+                val ids = get(
+                    "search",
+                    "part" to "id", "type" to "video", "maxResults" to "25", "q" to query, "order" to order,
+                    "videoDuration" to "short", "relevanceLanguage" to language.tag,
+                    "safeSearch" to "strict", "videoEmbeddable" to "true",
+                )["items"]?.jsonArray.orEmpty().mapNotNull { it.jsonObject["id"]?.jsonObject?.str("videoId") }
+                val found = shortCandidates(details(ids), language)
+                if (found.isNotEmpty()) return@withContext found.map { it.toLearning(language, null, query.removeSuffix(" #shorts"), "") }
+            }
+            emptyList()
         }
 
     /** News videos (News & Articles): a plain YouTube search, no learning filter or AI check. */
