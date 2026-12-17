@@ -9,8 +9,9 @@ object Dashboard
 @Serializable
 object NewsArticles
 
+/** [lesson]: open this lesson straight away (Home's "Continue learning"). */
 @Serializable
-object Grammar
+data class Grammar(val lesson: String? = null)
 
 @Serializable
 object Nouns

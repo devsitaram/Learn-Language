@@ -8,10 +8,6 @@ import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -19,19 +15,26 @@ import androidx.compose.ui.unit.dp
 import com.learn.deutsch.R
 import com.learn.deutsch.features.assistant.AssistantRoute
 import com.learn.deutsch.features.assistant.AssistantViewModel
+import com.learn.deutsch.presentation.translate.TranslateRoute
+import com.learn.deutsch.presentation.translate.TranslateViewModel
 import com.learn.deutsch.utils.components.SlidingScreens
 import com.learn.deutsch.utils.core.Language
 
-/** "Speech", "Talk with AI", "Coach" and "Assistant" tabs, under one shared title. */
+/**
+ * "Translate", "Speech", "Talk with AI", "Coach" and "Assistant" tabs, under one shared title.
+ * [page] is hoisted so History can open Translate.
+ */
 @Composable
 fun ConversationRoute(
+    page: Int,
+    onPage: (Int) -> Unit,
+    translateVm: TranslateViewModel,
     storyVm: StoryViewModel,
     assistantVm: AssistantViewModel,
     aiVm: AiConversationViewModel,
     coachVm: CoachViewModel,
     onSaveWord: (String, Language, String) -> Unit,
 ) {
-    var page by rememberSaveable { mutableIntStateOf(0) }
     Column(Modifier.fillMaxSize()) {
         Text(
             stringResource(R.string.conversation_title),
@@ -41,6 +44,7 @@ fun ConversationRoute(
         )
         PrimaryScrollableTabRow(selectedTabIndex = page, edgePadding = 8.dp) {
             listOf(
+                R.string.tab_translate,
                 R.string.conversation_tab_story,
                 R.string.conversation_tab_ai,
                 R.string.conversation_tab_coach,
@@ -55,7 +59,7 @@ fun ConversationRoute(
                             aiVm.stopActiveVoice()
                             coachVm.stopActiveVoice()
                         }
-                        page = i
+                        onPage(i)
                     },
                     text = { Text(stringResource(label), maxLines = 1) },
                 )
@@ -63,9 +67,10 @@ fun ConversationRoute(
         }
         SlidingScreens(page, order = { it }) { page ->
             when (page) {
-                0 -> AiSpeechRoute(storyVm)
-                1 -> AiConversationRoute(aiVm)
-                2 -> CoachRoute(coachVm)
+                0 -> TranslateRoute(translateVm, onSaveWord)
+                1 -> AiSpeechRoute(storyVm)
+                2 -> AiConversationRoute(aiVm)
+                3 -> CoachRoute(coachVm)
                 else -> AssistantRoute(assistantVm, onSaveWord)
             }
         }

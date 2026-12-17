@@ -82,6 +82,11 @@ class GrammarViewModel @Inject constructor(
         }
     }
 
+    /** Re-reads progress saved by another screen (Home after a lesson). */
+    fun reload() {
+        viewModelScope.launch { val p = repo.load(); _state.update { it.copy(progress = p) } }
+    }
+
     private fun saveProgress(change: (GrammarProgress) -> GrammarProgress) {
         _state.update { it.copy(progress = change(it.progress)) }
         val p = _state.value.progress

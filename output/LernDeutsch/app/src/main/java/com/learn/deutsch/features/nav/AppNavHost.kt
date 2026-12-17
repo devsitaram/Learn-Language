@@ -6,7 +6,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.navigation.toRoute
+import com.learn.deutsch.features.dashboard.home.Explore
+import com.learn.deutsch.features.dashboard.home.LastActivity
+import com.learn.deutsch.features.dashboard.home.StudyTime
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -37,9 +44,13 @@ import com.learn.deutsch.utils.core.Language
 fun AppNavHost(onLeave: () -> Unit, navController: NavHostController = rememberNavController()) {
     // Created outside the NavHost, so they live as long as the activity: the selected tab
     // survives other screens, and "Fix it" can open Settings from anywhere.
-    var tab by rememberSaveable { mutableStateOf(Tab.TRANSLATE) }
+    var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
     val onTab: (Tab) -> Unit = { if (it != tab) onLeave(); tab = it }
     val settingsVm: SettingsViewModel = hiltViewModel()
+    // Minutes in the app today, for Home's daily goal.
+    val context = LocalContext.current
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { StudyTime.start() }
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { StudyTime.stop(context) }
     // "Download offline AI" / "Fix it" on an error: back to the Dashboard, Settings tab, with
     // that section expanded and in view.
     val openSettings = { target: SettingsTarget ->
@@ -66,16 +77,16 @@ fun AppNavHost(onLeave: () -> Unit, navController: NavHostController = rememberN
                     settingsVm = settingsVm,
                     vocabVm = vocabVm,
                     saveWord = saveWord,
-                    onOpenNews = { onLeave(); navController.navigate(NewsArticles) { launchSingleTop = true } },
-                    onOpenGrammar = { onLeave(); navController.navigate(Grammar) { launchSingleTop = true } },
-                onOpenNouns = { onLeave(); navController.navigate(Nouns) { launchSingleTop = true } },
+                    onOpenNews = { LastActivity.set(context, Explore.NEWS); onLeave(); navController.navigate(NewsArticles) { launchSingleTop = true } },
+                    onOpenGrammar = { lesson -> LastActivity.set(context, Explore.GRAMMAR); onLeave(); navController.navigate(Grammar(lesson)) { launchSingleTop = true } },
+                onOpenNouns = { LastActivity.set(context, Explore.NOUNS); onLeave(); navController.navigate(Nouns) { launchSingleTop = true } },
                 )
             }
             composable<NewsArticles> {
                 NewsAndArticlesRoute(hiltViewModel(), saveWord, onBack = { navController.popBackStack() })
             }
-            composable<Grammar> {
-                LearnGrammar(onBack = { navController.popBackStack() })
+            composable<Grammar> { entry ->
+                LearnGrammar(onBack = { navController.popBackStack() }, lesson = entry.toRoute<Grammar>().lesson)
             }
             composable<Nouns> {
                 LearnNouns(onBack = { navController.popBackStack() })

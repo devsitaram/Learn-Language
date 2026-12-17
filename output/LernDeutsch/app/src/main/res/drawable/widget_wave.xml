@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The audio card's waveform (blue → violet bars). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="120dp"
+    android:height="40dp"
+    android:viewportWidth="120"
+    android:viewportHeight="40">
+    <path android:pathData="M1,15h2v10h-2zM5,11h2v18h-2zM9,16h2v8h-2zM13,8h2v24h-2zM17,5h2v30h-2zM21,13h2v14h-2zM25,10h2v20h-2zM29,2h2v36h-2zM33,7h2v26h-2zM37,14h2v12h-2zM41,9h2v22h-2zM45,4h2v32h-2zM49,12h2v16h-2zM53,6h2v28h-2zM57,1h2v38h-2zM61,10h2v20h-2zM65,15h2v10h-2zM69,7h2v26h-2zM73,3h2v34h-2zM77,11h2v18h-2zM81,14h2v12h-2zM85,8h2v24h-2zM89,5h2v30h-2zM93,13h2v14h-2zM97,16h2v8h-2zM101,10h2v20h-2zM105,6h2v28h-2zM109,12h2v16h-2zM113,15h2v10h-2zM117,17h2v6h-2z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endColor="#A855F7"
+                android:endX="120"
+                android:endY="20"
+                android:startColor="#3B82F6"
+                android:startX="0"
+                android:startY="20"
+                android:type="linear" />
+        </aapt:attr>
+    </path>
+</vector>

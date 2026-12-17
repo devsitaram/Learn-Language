@@ -113,6 +113,7 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.serialization.json)
     implementation(libs.datastore.preferences)
+    implementation(libs.glance.appwidget)
     implementation(libs.mlkit.translate)
     implementation(libs.coroutines.play.services)
     implementation(libs.litertlm)

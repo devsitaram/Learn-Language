@@ -9,6 +9,52 @@
     <string name="language_picker">%1$s %2$s</string>
 
     <!-- Navigation -->
+    <string name="tab_home">Home</string>
+
+    <!-- Home -->
+    <!-- German greetings by time of day: the same in every app language. -->
+    <string name="home_greet_morning" translatable="false">Hallo! Guten Morgen 🌅</string>
+    <string name="home_greet_forenoon" translatable="false">Hallo! Schönen Vormittag ☀️</string>
+    <string name="home_greet_noon" translatable="false">Hallo! Mahlzeit! 🍽️</string>
+    <string name="home_greet_afternoon" translatable="false">Hallo! Schönen Nachmittag ☕</string>
+    <string name="home_greet_evening" translatable="false">Hallo! Guten Abend 🌆</string>
+    <string name="home_greet_night" translatable="false">Hallo! Gute Nacht 🌙</string>
+    <string name="home_nouns">der / die / das</string>
+    <string name="home_news">News</string>
+    <string name="home_desc_vocabulary">Review your saved words with spaced repetition.</string>
+    <string name="home_desc_nouns">Learn nouns with the right article.</string>
+    <string name="home_desc_grammar">Lessons, examples and exercises from A1 to C2.</string>
+    <string name="home_desc_translate">Translate between English, German and Nepali.</string>
+    <string name="home_desc_listening">Listen to German speech and follow along.</string>
+    <string name="home_desc_speaking">Practise pronunciation with your speaking coach.</string>
+    <string name="home_desc_tutor">Talk with your AI tutor in German.</string>
+    <string name="home_desc_assistant">Ask anything about German words and sentences.</string>
+    <string name="home_desc_quiz">Test yourself with quick questions.</string>
+    <string name="home_desc_exam">Prepare for your German exam.</string>
+    <string name="home_desc_videos">Learn German with videos.</string>
+    <string name="home_desc_reels">Short German videos, one after another.</string>
+    <string name="home_desc_news">Read easy German news and articles.</string>
+    <string name="home_desc_automate">New words one after another, hands-free.</string>
+    <string name="home_subtitle">Ready to learn German today?</string>
+    <string name="home_level">%1$s Level</string>
+    <string name="home_goal">Daily Learning Goal</string>
+    <string name="home_goal_minutes">%1$d / %2$d minutes completed</string>
+    <string name="home_days">%1$d days</string>
+    <string name="home_streak">Learning streak</string>
+    <string name="home_words">Words learned</string>
+    <string name="home_continue">Continue Learning</string>
+    <string name="home_continue_action">Continue learning →</string>
+    <string name="home_explore">Explore Learning</string>
+    <string name="home_vocabulary">Vocabulary</string>
+    <string name="home_grammar">Grammar</string>
+    <string name="home_listening">Listening</string>
+    <string name="home_speaking">Speaking</string>
+    <string name="home_reels">Reels</string>
+    <string name="home_tutor">AI Tutor</string>
+    <string name="home_widget_title">Add a widget?</string>
+    <string name="home_widget_text">Weather, word of the day, a quick quiz and a phrase for right now: learn a little every time you look at your home screen.</string>
+    <string name="home_widget_add">Add widget</string>
+    <string name="home_widget_later">Not now</string>
     <string name="tab_translate">Translate</string>
     <string name="tab_conversation">Conversation</string>
     <string name="tab_assistant">Assistant</string>
@@ -686,6 +732,11 @@
 
     <!-- Vocabulary Learning: der/die/das -->
     <string name="nouns_title">Vocabulary: der / die / das</string>
+
+    <!-- Home screen widget -->
+    <string name="widget_weather_name">LernDeutsch daily</string>
+    <string name="widget_weather_desc">Weather, word of the day, quick quiz, a phrase for now and a dialogue to listen to.</string>
+    <string name="widget_weather_loading">Loading the weather…</string>
     <string name="nouns_mine_title">My words: der / die / das</string>
     <string name="nouns_topic_all">All</string>
     <string name="nouns_topic_family">Family</string>

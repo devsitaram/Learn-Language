@@ -8,6 +8,45 @@
     <string name="language_picker">%1$s %2$s</string>
 
     <!-- Navigation -->
+    <string name="tab_home">Start</string>
+
+    <!-- Home -->
+    <string name="home_nouns">der / die / das</string>
+    <string name="home_news">Nachrichten</string>
+    <string name="home_desc_vocabulary">Wiederhole deine gespeicherten Wörter.</string>
+    <string name="home_desc_nouns">Lerne Nomen mit dem richtigen Artikel.</string>
+    <string name="home_desc_grammar">Lektionen, Beispiele und Übungen von A1 bis C2.</string>
+    <string name="home_desc_translate">Übersetze zwischen Englisch, Deutsch und Nepali.</string>
+    <string name="home_desc_listening">Höre deutsche Texte und lies mit.</string>
+    <string name="home_desc_speaking">Übe die Aussprache mit deinem Sprechtrainer.</string>
+    <string name="home_desc_tutor">Sprich mit deinem KI-Tutor auf Deutsch.</string>
+    <string name="home_desc_assistant">Frag alles zu deutschen Wörtern und Sätzen.</string>
+    <string name="home_desc_quiz">Teste dich mit schnellen Fragen.</string>
+    <string name="home_desc_exam">Bereite dich auf deine Deutschprüfung vor.</string>
+    <string name="home_desc_videos">Lerne Deutsch mit Videos.</string>
+    <string name="home_desc_reels">Kurze deutsche Videos, eins nach dem anderen.</string>
+    <string name="home_desc_news">Lies einfache deutsche Nachrichten und Artikel.</string>
+    <string name="home_desc_automate">Neue Wörter nacheinander, ganz ohne Tippen.</string>
+    <string name="home_subtitle">Bereit, heute Deutsch zu lernen?</string>
+    <string name="home_level">Niveau %1$s</string>
+    <string name="home_goal">Tägliches Lernziel</string>
+    <string name="home_goal_minutes">%1$d / %2$d Minuten geschafft</string>
+    <string name="home_days">%1$d Tage</string>
+    <string name="home_streak">Lernserie</string>
+    <string name="home_words">Gelernte Wörter</string>
+    <string name="home_continue">Weiterlernen</string>
+    <string name="home_continue_action">Weiterlernen →</string>
+    <string name="home_explore">Lernen entdecken</string>
+    <string name="home_vocabulary">Wortschatz</string>
+    <string name="home_grammar">Grammatik</string>
+    <string name="home_listening">Hören</string>
+    <string name="home_speaking">Sprechen</string>
+    <string name="home_reels">Reels</string>
+    <string name="home_tutor">KI-Tutor</string>
+    <string name="home_widget_title">Widget hinzufügen?</string>
+    <string name="home_widget_text">Wetter, Wort des Tages, Schnellquiz und ein Satz für jetzt: Lerne bei jedem Blick auf den Startbildschirm ein bisschen.</string>
+    <string name="home_widget_add">Widget hinzufügen</string>
+    <string name="home_widget_later">Nicht jetzt</string>
     <string name="tab_translate">Übersetzen</string>
     <string name="tab_conversation">Gespräch</string>
     <string name="tab_assistant">Assistent</string>
@@ -678,6 +717,11 @@
 
     <!-- Wortschatz: der/die/das -->
     <string name="nouns_title">Wortschatz: der / die / das</string>
+
+    <!-- Startbildschirm-Widget -->
+    <string name="widget_weather_name">LernDeutsch täglich</string>
+    <string name="widget_weather_desc">Wetter, Wort des Tages, Schnellquiz, ein Satz für jetzt und ein Dialog zum Anhören.</string>
+    <string name="widget_weather_loading">Wetter wird geladen…</string>
     <string name="nouns_mine_title">Meine Wörter: der / die / das</string>
     <string name="nouns_topic_all">Alle</string>
     <string name="nouns_topic_family">Familie</string>

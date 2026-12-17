@@ -46,7 +46,11 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -81,8 +85,16 @@ private fun GrammarUiState.page(): Page = when {
 
 /** Grammar Learning: levels A1–C2 → topics → lesson → practice → final quiz (marks the topic done). */
 @Composable
-fun LearnGrammar(onBack: () -> Unit, vm: GrammarViewModel = hiltViewModel()) {
+fun LearnGrammar(onBack: () -> Unit, lesson: String? = null, vm: GrammarViewModel = hiltViewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
+    // Opened for one lesson (Home's "Continue learning"): open it once, after loading.
+    var opened by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(state.loading) {
+        if (!state.loading && !opened) {
+            opened = true
+            state.order.firstOrNull { it.id == lesson }?.let(vm::openLesson)
+        }
+    }
     val back = { if (!vm.back()) onBack() }
     BackHandler(onBack = back)
     val page = state.page()

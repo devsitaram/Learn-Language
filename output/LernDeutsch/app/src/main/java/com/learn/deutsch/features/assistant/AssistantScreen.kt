@@ -38,9 +38,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -86,16 +83,17 @@ private val assistantTabs = listOf(
     R.string.conversation_tab_exam,
 )
 
-/** "Quiz", "Automate", "Videos" and "Test & Exam" tabs, under one shared title. */
+/** "Quiz", "Automate", "Videos" and "Test & Exam" tabs, under one shared title. [page] is hoisted so Home can open Videos. */
 @Composable
 fun AssistantTabsRoute(
+    page: Int,
+    onPage: (Int) -> Unit,
     quizVm: QuizViewModel,
     automateVm: AutomateViewModel,
     videoVm: VideoViewModel,
     examVm: ExamViewModel,
     onSaveWord: (String, Language, String) -> Unit,
 ) {
-    var page by rememberSaveable { mutableIntStateOf(0) }
     // The video player uses the whole screen: no title and sub-tabs then.
     val fullScreen by LocalFullScreenContent.current
     Column(Modifier.fillMaxSize()) {
@@ -119,7 +117,7 @@ fun AssistantTabsRoute(
                                 videoVm.stopVoice()
                                 examVm.stopVoice() // the exam itself keeps running (its time too)
                             }
-                            page = i
+                            onPage(i)
                         },
                         text = { Text(stringResource(label), maxLines = 1) },
                     )

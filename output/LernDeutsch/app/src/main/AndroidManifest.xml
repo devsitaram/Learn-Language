@@ -8,6 +8,8 @@
     <!-- Daily vocabulary review reminder. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Weather widget: the weather where the phone is (city-level is enough). -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
     <!-- Package visibility (Android 11+) for speech recognition and TTS engines. -->
     <queries>
@@ -33,7 +35,7 @@
         android:theme="@style/Theme.LernDeutsch">
         <!-- Offline AI on the GPU (LiteRT-LM). Optional: phones without them use the CPU. -->
         <uses-native-library
-            android:name="libvndksupport.so"
+            android:name="supportability.so"
             android:required="false" />
         <uses-native-library
             android:name="libOpenCL.so"
@@ -56,6 +58,18 @@
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
+        </receiver>
+        <!-- The home screen widget (widget/WeatherWidget.kt). -->
+        <receiver
+            android:name=".widget.WeatherWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_weather_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_weather" />
         </receiver>
         <!-- Shares exam result PDFs (cache/exports only, see res/xml/file_paths.xml). -->
         <provider
