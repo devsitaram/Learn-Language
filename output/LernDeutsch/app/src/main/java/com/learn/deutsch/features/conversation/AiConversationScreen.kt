@@ -2,12 +2,14 @@ package com.learn.deutsch.features.conversation
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -23,6 +25,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SuggestionChip
@@ -30,6 +33,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,6 +47,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.learn.deutsch.R
 import com.learn.deutsch.presentation.automate.CheckBoxView
@@ -55,6 +62,7 @@ import com.learn.deutsch.utils.components.LocalOpenSettings
 import com.learn.deutsch.utils.components.MessageActionButton
 import com.learn.deutsch.utils.components.MessageBanner
 import com.learn.deutsch.utils.components.MicLanguageChip
+import com.learn.deutsch.utils.components.OptionPicker
 import com.learn.deutsch.utils.components.SnackbarTone
 import com.learn.deutsch.utils.components.SpeakIcon
 import com.learn.deutsch.utils.components.TypingDots
@@ -74,15 +82,30 @@ fun AiConversationRoute(vm: AiConversationViewModel) {
     val tts by vm.ttsState.collectAsStateWithLifecycle()
     val withMic = rememberMicPermissionGate()
     val isListening = state.listening && speech.listening != null
+    // The Coach's hands-free conversation ends when this screen goes away (other tab, back) or the
+    // app goes to the background; only these and the mic button stop it.
+    DisposableEffect(vm) { onDispose { vm.endVoiceSession() } }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.endVoiceSession() }
 
     AiConversationScreen(
         state = state,
         isListening = isListening,
+        speaking = tts.speakingId != null,
         message = speech.error ?: tts.notice,
         onPracticeLanguage = vm::setPracticeLanguage,
         onMicLanguage = vm::setMicLanguage,
         onAutoSpeak = vm::setAutoSpeak,
-        onMic = { withMic { vm.toggleListening() } },
+        onCoach = vm::setCoach,
+        onLevel = vm::setLevel,
+        onMode = vm::setMode,
+        onSuggestion = vm::speakSuggestion,
+        onMic = {
+            when {
+                state.voiceSession -> vm.endVoiceSession()
+                state.coach -> withMic { vm.toggleVoiceSession() } // hands-free until tapped again
+                else -> withMic { vm.toggleListening() } // one sentence
+            }
+        },
         onSend = vm::send,
         onSpeak = vm::speak,
         onClear = vm::clear,
@@ -94,10 +117,15 @@ fun AiConversationRoute(vm: AiConversationViewModel) {
 fun AiConversationScreen(
     state: AiConversationUiState,
     isListening: Boolean,
+    speaking: Boolean,
     message: UiText?,
     onPracticeLanguage: (Language) -> Unit,
     onMicLanguage: (Language) -> Unit,
     onAutoSpeak: (Boolean) -> Unit,
+    onCoach: (Boolean) -> Unit,
+    onLevel: (String) -> Unit,
+    onMode: (CoachMode) -> Unit,
+    onSuggestion: (String) -> Unit,
     onMic: () -> Unit,
     onSend: (String) -> Unit,
     onSpeak: (AiChatMessage) -> Unit,
@@ -145,7 +173,7 @@ fun AiConversationScreen(
         ) {
             Column {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier,
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
@@ -170,12 +198,33 @@ fun AiConversationScreen(
                     }
                 }
 
-                CheckBoxView(
-                    modifier = Modifier, // the rest of the row, aligned to its end
-                    text = stringResource(R.string.ai_chat_auto_speak),
-                    isChecked = state.autoSpeak,
-                    onCheckedChange = onAutoSpeak
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    // CheckBoxView fills its width: weight / intrinsic width keep both on one row.
+                    CheckBoxView(
+                        modifier = Modifier.weight(1f),
+                        text = stringResource(R.string.ai_chat_auto_speak),
+                        isChecked = state.autoSpeak,
+                        onCheckedChange = onAutoSpeak
+                    )
+                    // Speaking Coach: corrections and scores on every turn, hands-free mic.
+                    CheckBoxView(
+                        modifier = Modifier.width(IntrinsicSize.Max),
+                        text = stringResource(R.string.conversation_tab_coach),
+                        isChecked = state.coach,
+                        onCheckedChange = onCoach
+                    )
+                }
+                if (state.coach) {
+                    // The level and what to practise; the AI adapts its questions, words and explanations.
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OptionPicker(COACH_LEVELS, state.level, { it }, onLevel)
+                        OptionPicker(CoachMode.entries, state.mode, { stringResource(it.label) }, onMode)
+                    }
+                    SessionScores(state.messages)
+                }
             }
 
             message?.let { MessageBanner(message, onDismissMessage) }
@@ -191,9 +240,11 @@ fun AiConversationScreen(
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
-                                stringResource(
-                                    if (Language.NEPALI in LocalLanguages.current) R.string.ai_chat_empty_ne else R.string.ai_chat_empty
-                                ),
+                                when {
+                                    state.coach -> stringResource(R.string.coach_intro, stringResource(state.practiceLanguage.nameRes))
+                                    Language.NEPALI in LocalLanguages.current -> stringResource(R.string.ai_chat_empty_ne)
+                                    else -> stringResource(R.string.ai_chat_empty)
+                                },
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -212,6 +263,27 @@ fun AiConversationScreen(
                         message = m,
                         onSpeak = { onSpeak(m) },
                     )
+                }
+                // Coach: replies the user could give to the latest question; tap to hear, then say it.
+                val suggestions =
+                    state.messages.lastOrNull()?.takeIf { !it.fromUser }?.suggestions.orEmpty()
+                if (suggestions.isNotEmpty()) item(key = "suggestions") {
+                    // Without the 48 dp minimum touch area each chip sits in, the list stays compact.
+                    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = stringResource(R.string.coach_suggestions),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            suggestions.forEach { s ->
+                                SuggestionChip(
+                                    onClick = { onSuggestion(s) },
+                                    label = { Text(s, style = MaterialTheme.typography.labelMedium) },
+                                )
+                            }
+                        }
+                    }
                 }
             }
 
@@ -235,24 +307,29 @@ fun AiConversationScreen(
                     selected = state.micLanguage,
                     onSelect = onMicLanguage,
                 )
+                // Hands-free (Coach): ■ stops it at any moment (listening, thinking or answering).
+                val active = isListening || state.voiceSession
                 Button(
                     onClick = onMic,
-                    enabled = !state.sending,
+                    enabled = !state.sending || state.voiceSession,
                     modifier = Modifier
                         .weight(1f)
                         .testTag("ai_chat_mic"),
-                    colors = if (isListening) {
+                    colors = if (active) {
                         ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                     } else {
                         ButtonDefaults.buttonColors()
                     },
                 ) {
                     Icon(
-                        if (isListening) Icons.Default.Stop else Icons.Default.Mic,
+                        if (active) Icons.Default.Stop else Icons.Default.Mic,
                         contentDescription = null
                     )
                     Text(
                         text = when {
+                            state.voiceSession && state.sending -> stringResource(R.string.coach_thinking)
+                            state.voiceSession && speaking -> stringResource(R.string.coach_answering)
+                            state.voiceSession -> stringResource(R.string.coach_stop)
                             isListening -> stringResource(R.string.ai_chat_stop_listening)
                             else -> stringResource(
                                 R.string.ai_chat_tap_to_speak,
@@ -421,6 +498,23 @@ private fun CoachFeedback(m: AiChatMessage) {
     }
 }
 
+/** Average fluency and pronunciation over the scored turns of this session; hidden before the first. */
+@Composable
+private fun SessionScores(messages: List<AiChatMessage>) {
+    val fluency = messages.mapNotNull { it.fluency }
+    val pronunciation = messages.mapNotNull { it.pronunciationScore }
+    if (fluency.isEmpty() && pronunciation.isEmpty()) return
+    Row(
+        Modifier.padding(top = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringResource(R.string.coach_session), style = MaterialTheme.typography.labelLarge)
+        if (fluency.isNotEmpty()) ScoreBadge(stringResource(R.string.coach_fluency), fluency.average().toInt())
+        if (pronunciation.isNotEmpty()) ScoreBadge(stringResource(R.string.coach_pronunciation), pronunciation.average().toInt())
+    }
+}
+
 /** "Fluency 82": green-ish (primary) from 80, tertiary from 50, red below. */
 @Composable
 internal fun ScoreBadge(label: String, score: Int) {
@@ -464,10 +558,15 @@ private fun AiConversationScreenPreview() = LernDeutschTheme {
                 ),
             ),
             isListening = false,
+            speaking = false,
             message = null,
             onPracticeLanguage = {},
             onMicLanguage = {},
             onAutoSpeak = {},
+            onCoach = {},
+            onLevel = {},
+            onMode = {},
+            onSuggestion = {},
             onMic = {},
             onSend = {},
             onSpeak = {},

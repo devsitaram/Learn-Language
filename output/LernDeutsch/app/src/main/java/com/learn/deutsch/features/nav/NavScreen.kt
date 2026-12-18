@@ -6,9 +6,6 @@ import kotlinx.serialization.Serializable
 @Serializable
 object Dashboard
 
-@Serializable
-object NewsArticles
-
 /** [lesson]: open this lesson straight away (Home's "Continue learning"). */
 @Serializable
 data class Grammar(val lesson: String? = null)

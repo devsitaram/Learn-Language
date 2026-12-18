@@ -17,9 +17,9 @@ import com.learn.deutsch.utils.components.LocalLanguages
 import androidx.compose.runtime.CompositionLocalProvider
 import com.learn.deutsch.utils.core.UiText
 import com.learn.deutsch.database.HistoryEntry
-import com.learn.deutsch.features.assistant.AssistantScreen
-import com.learn.deutsch.features.assistant.AssistantUiState
-import com.learn.deutsch.features.conversation.quiz.QuizScreen
+import com.learn.deutsch.features.assistants.AskScreen
+import com.learn.deutsch.features.assistants.AssistantUiState
+import com.learn.deutsch.features.conversation.quiz.QuizRoundsScreen
 import com.learn.deutsch.features.conversation.quiz.QuizType
 import com.learn.deutsch.features.conversation.quiz.QuizUiState
 import com.learn.deutsch.features.conversation.quiz.Round
@@ -66,7 +66,7 @@ class ScreensUiTest {
         val state = mutableStateOf(QuizUiState(round = round))
         rule.setContent {
             LernDeutschTheme {
-                QuizScreen(
+                QuizRoundsScreen(
                     state = state.value, listening = false, onMode = {},
                     onAnswer = { answers += it; state.value = state.value.copy(correct = it) },
                     onNext = {}, onRestart = {}, onSpeak = {}, onMic = {}, onHeard = {},
@@ -83,7 +83,7 @@ class ScreensUiTest {
     fun assistantShowsAnswerSections() {
         rule.setContent {
             LernDeutschTheme {
-                AssistantScreen(
+                AskScreen(
                     state = AssistantUiState(
                         question = "How do I say I am going to work in German?",
                         answer = AiAnswer(original = "I am going to work", translation = "Ich gehe zur Arbeit.", grammar = "Present tense"),

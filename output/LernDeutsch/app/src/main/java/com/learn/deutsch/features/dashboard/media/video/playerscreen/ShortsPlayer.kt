@@ -1,4 +1,4 @@
-package com.learn.deutsch.presentation.video.playerscreen
+package com.learn.deutsch.features.dashboard.media.video.playerscreen
 
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
@@ -46,11 +46,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.learn.deutsch.R
-import com.learn.deutsch.presentation.video.CaptionMode
-import com.learn.deutsch.presentation.video.LearningVideo
+import com.learn.deutsch.features.dashboard.media.video.CaptionMode
+import com.learn.deutsch.features.dashboard.media.video.LearningVideo
 import kotlin.math.abs
-import com.learn.deutsch.presentation.video.VideoLibrary
-import com.learn.deutsch.presentation.video.VideoViewModel
+import com.learn.deutsch.features.dashboard.media.video.VideoLibrary
+import com.learn.deutsch.features.dashboard.media.video.VideoViewModel
 
 /**
  * Shorts, like Reels/TikTok: a vertical pager of [videos]. The previous, current and next Short

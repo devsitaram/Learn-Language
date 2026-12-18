@@ -1,4 +1,4 @@
-package com.learn.deutsch.presentation.video.playerscreen
+package com.learn.deutsch.features.dashboard.media.video.playerscreen
 
 import android.content.pm.ActivityInfo
 import android.view.ViewGroup
@@ -104,20 +104,19 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.learn.deutsch.R
 import com.learn.deutsch.ai.VideoWord
-import com.learn.deutsch.presentation.video.CaptionMode
-import com.learn.deutsch.presentation.video.LearningVideo
-import com.learn.deutsch.presentation.video.RoundIcon
-import com.learn.deutsch.presentation.video.VideoLibrary
-import com.learn.deutsch.presentation.video.VideoRow
-import com.learn.deutsch.presentation.video.VideoUiState
-import com.learn.deutsch.presentation.video.VideoViewModel
-import com.learn.deutsch.presentation.video.clock
-import com.learn.deutsch.presentation.video.meta
+import com.learn.deutsch.features.dashboard.media.video.CaptionMode
+import com.learn.deutsch.features.dashboard.media.video.LearningVideo
+import com.learn.deutsch.features.dashboard.media.video.RoundIcon
+import com.learn.deutsch.features.dashboard.media.video.VideoLibrary
+import com.learn.deutsch.features.dashboard.media.video.VideoRow
+import com.learn.deutsch.features.dashboard.media.video.VideoUiState
+import com.learn.deutsch.features.dashboard.media.video.VideoViewModel
+import com.learn.deutsch.features.dashboard.media.video.clock
+import com.learn.deutsch.features.dashboard.media.video.meta
 import com.learn.deutsch.utils.components.SmallSwitch
 import com.learn.deutsch.utils.noRippleClickable
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.seconds
-
 
 // player screen
 @Composable
@@ -565,7 +564,7 @@ private fun SpeedItems(actions: PlayerActions, close: () -> Unit) = SPEEDS.forEa
     )
 }
 
-// ---------------------------------------------------------------- player controls
+// player controls
 val SPEEDS = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f)
 
 /** Everything the player controls need, shared by the player screen and fullscreen. */

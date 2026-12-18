@@ -1,16 +1,16 @@
 package com.learn.deutsch
 
-import com.learn.deutsch.features.news.Article
-import com.learn.deutsch.features.news.Country
-import com.learn.deutsch.features.news.FEEDS
-import com.learn.deutsch.features.news.NewsCategory
-import com.learn.deutsch.features.news.NewsFilters
-import com.learn.deutsch.features.news.feedsFor
-import com.learn.deutsch.features.news.matches
-import com.learn.deutsch.features.news.parseDate
-import com.learn.deutsch.features.news.parseFeed
-import com.learn.deutsch.features.news.rank
-import com.learn.deutsch.features.news.related
+import com.learn.deutsch.features.dashboard.media.newsArticles.Article
+import com.learn.deutsch.features.dashboard.media.newsArticles.Country
+import com.learn.deutsch.features.dashboard.media.newsArticles.FEEDS
+import com.learn.deutsch.features.dashboard.media.newsArticles.NewsCategory
+import com.learn.deutsch.features.dashboard.media.newsArticles.NewsFilters
+import com.learn.deutsch.features.dashboard.media.newsArticles.feedsFor
+import com.learn.deutsch.features.dashboard.media.newsArticles.matches
+import com.learn.deutsch.features.dashboard.media.newsArticles.parseDate
+import com.learn.deutsch.features.dashboard.media.newsArticles.parseFeed
+import com.learn.deutsch.features.dashboard.media.newsArticles.rank
+import com.learn.deutsch.features.dashboard.media.newsArticles.related
 import com.learn.deutsch.utils.core.Language
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

@@ -1,4 +1,4 @@
-package com.learn.deutsch.presentation.video
+package com.learn.deutsch.features.dashboard.media.video
 
 import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
@@ -76,12 +76,12 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.learn.deutsch.R
-import com.learn.deutsch.presentation.video.playerscreen.FullscreenPlayer
-import com.learn.deutsch.presentation.video.playerscreen.PlayerActions
-import com.learn.deutsch.presentation.video.playerscreen.PlayerScreen
-import com.learn.deutsch.presentation.video.playerscreen.ShortsPlayer
-import com.learn.deutsch.presentation.video.playerscreen.YouTubePlayerController
-import com.learn.deutsch.presentation.video.videoDetails.BrowseScreen
+import com.learn.deutsch.features.dashboard.media.video.playerscreen.FullscreenPlayer
+import com.learn.deutsch.features.dashboard.media.video.playerscreen.PlayerActions
+import com.learn.deutsch.features.dashboard.media.video.playerscreen.PlayerScreen
+import com.learn.deutsch.features.dashboard.media.video.playerscreen.ShortsPlayer
+import com.learn.deutsch.features.dashboard.media.video.playerscreen.YouTubePlayerController
+import com.learn.deutsch.features.dashboard.media.video.videoDetails.BrowseScreen
 import com.learn.deutsch.utils.components.LocalFullScreenContent
 import com.learn.deutsch.utils.components.label
 import com.learn.deutsch.utils.core.Language
@@ -92,7 +92,13 @@ import com.learn.deutsch.utils.core.Language
  * screen (the app's navigation hides) with learning tools and the next video.
  */
 @Composable
-fun VideoRoute(vm: VideoViewModel, onSaveWord: (String, Language, String) -> Unit) {
+fun VideoRoute(
+    vm: VideoViewModel,
+    onSaveWord: (String, Language, String) -> Unit,
+    /** The Media header's ⚙ button: language, level and playback settings. */
+    settingsOpen: Boolean,
+    onCloseSettings: () -> Unit,
+) {
     val state by vm.state.collectAsStateWithLifecycle()
     val tts by vm.ttsState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -135,7 +141,6 @@ fun VideoRoute(vm: VideoViewModel, onSaveWord: (String, Language, String) -> Uni
             resume = false
         }
     }
-    var settingsOpen by rememberSaveable { mutableStateOf(false) }
     // A–B loop to replay a part: first tap marks A, second B, third clears.
     var loopA by remember { mutableStateOf<Float?>(null) }
     var loopB by remember { mutableStateOf<Float?>(null) }
@@ -201,7 +206,7 @@ fun VideoRoute(vm: VideoViewModel, onSaveWord: (String, Language, String) -> Uni
             library = state.library,
             actions = actions,
             onAutoNext = vm::setAutoNext,
-            onClose = { l, lvl -> vm.setSelection(l, lvl); settingsOpen = false },
+            onClose = { l, lvl -> vm.setSelection(l, lvl); onCloseSettings() },
         )
     }
 
@@ -239,7 +244,6 @@ fun VideoRoute(vm: VideoViewModel, onSaveWord: (String, Language, String) -> Uni
         BrowseScreen(
             state = state,
             vm = vm,
-            onSettings = { settingsOpen = true },
             onPlay = { v ->
                 // The first video is already loaded (cued) in the player: just start it.
                 if (v.id == current?.id) player.play()

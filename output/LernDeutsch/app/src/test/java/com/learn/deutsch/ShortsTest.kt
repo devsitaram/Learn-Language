@@ -1,8 +1,8 @@
 package com.learn.deutsch
 
-import com.learn.deutsch.presentation.video.YtVideo
-import com.learn.deutsch.presentation.video.shortCandidates
-import com.learn.deutsch.presentation.video.shortsQueries
+import com.learn.deutsch.features.dashboard.media.video.YtVideo
+import com.learn.deutsch.features.dashboard.media.video.shortCandidates
+import com.learn.deutsch.features.dashboard.media.video.shortsQueries
 import com.learn.deutsch.utils.core.Language
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

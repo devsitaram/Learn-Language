@@ -3,13 +3,13 @@ package com.learn.deutsch
 import com.learn.deutsch.ai.VideoReview
 import com.learn.deutsch.ai.VideoVerdict
 import com.learn.deutsch.utils.core.Language
-import com.learn.deutsch.presentation.video.CefrLevel
-import com.learn.deutsch.presentation.video.YtVideo
-import com.learn.deutsch.presentation.video.clock
-import com.learn.deutsch.presentation.video.isoSeconds
-import com.learn.deutsch.presentation.video.learningCandidates
-import com.learn.deutsch.presentation.video.reviewed
-import com.learn.deutsch.presentation.video.searchQuery
+import com.learn.deutsch.features.dashboard.media.video.CefrLevel
+import com.learn.deutsch.features.dashboard.media.video.YtVideo
+import com.learn.deutsch.features.dashboard.media.video.clock
+import com.learn.deutsch.features.dashboard.media.video.isoSeconds
+import com.learn.deutsch.features.dashboard.media.video.learningCandidates
+import com.learn.deutsch.features.dashboard.media.video.reviewed
+import com.learn.deutsch.features.dashboard.media.video.searchQuery
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

@@ -8,21 +8,20 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
-import androidx.navigation.toRoute
-import com.learn.deutsch.features.dashboard.home.Explore
-import com.learn.deutsch.features.dashboard.home.LastActivity
-import com.learn.deutsch.features.dashboard.home.StudyTime
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import com.learn.deutsch.R
 import com.learn.deutsch.features.dashboard.DashboardScreen
 import com.learn.deutsch.features.dashboard.Tab
-import com.learn.deutsch.features.news.NewsAndArticlesRoute
+import com.learn.deutsch.features.dashboard.home.Explore
+import com.learn.deutsch.features.dashboard.home.LastActivity
+import com.learn.deutsch.features.dashboard.home.StudyTime
 import com.learn.deutsch.features.settings.SettingsViewModel
 import com.learn.deutsch.features.settings.moreDetails.grammar.LearnGrammar
 import com.learn.deutsch.features.settings.moreDetails.nouns.LearnNouns
@@ -36,7 +35,7 @@ import com.learn.deutsch.utils.core.Language
 
 /**
  * The app's navigation: [Dashboard] (the tabs) is the start; full screens such as
- * [NewsArticles] are pushed on top. It runs inside [com.learn.deutsch.utils.wrapper.AppWrapper]
+ * [Grammar] are pushed on top. It runs inside [com.learn.deutsch.utils.wrapper.AppWrapper]
  * (set in MainActivity) and gives every screen "open Settings". [onLeave] pauses reading and the
  * microphone.
  */
@@ -77,16 +76,31 @@ fun AppNavHost(onLeave: () -> Unit, navController: NavHostController = rememberN
                     settingsVm = settingsVm,
                     vocabVm = vocabVm,
                     saveWord = saveWord,
-                    onOpenNews = { LastActivity.set(context, Explore.NEWS); onLeave(); navController.navigate(NewsArticles) { launchSingleTop = true } },
-                    onOpenGrammar = { lesson -> LastActivity.set(context, Explore.GRAMMAR); onLeave(); navController.navigate(Grammar(lesson)) { launchSingleTop = true } },
-                onOpenNouns = { LastActivity.set(context, Explore.NOUNS); onLeave(); navController.navigate(Nouns) { launchSingleTop = true } },
+                    onOpenGrammar = { lesson ->
+                        LastActivity.set(
+                            context,
+                            Explore.GRAMMAR
+                        )
+                        onLeave()
+                        navController.navigate(Grammar(lesson)) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onOpenNouns = {
+                        LastActivity.set(
+                            context,
+                            Explore.NOUNS
+                        )
+                        onLeave()
+                        navController.navigate(Nouns) { launchSingleTop = true }
+                    },
                 )
             }
-            composable<NewsArticles> {
-                NewsAndArticlesRoute(hiltViewModel(), saveWord, onBack = { navController.popBackStack() })
-            }
             composable<Grammar> { entry ->
-                LearnGrammar(onBack = { navController.popBackStack() }, lesson = entry.toRoute<Grammar>().lesson)
+                LearnGrammar(
+                    onBack = { navController.popBackStack() },
+                    lesson = entry.toRoute<Grammar>().lesson
+                )
             }
             composable<Nouns> {
                 LearnNouns(onBack = { navController.popBackStack() })

@@ -1,8 +1,10 @@
-package com.learn.deutsch.presentation.video
+package com.learn.deutsch.features.dashboard.media.video
 
 import android.graphics.Bitmap
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.savedstate.SavedState
 import com.learn.deutsch.R
 import com.learn.deutsch.ai.AiAssistant
 import com.learn.deutsch.ai.VideoWord
@@ -59,8 +61,8 @@ data class VideoUiState(
             VideoList.FOUND -> found
             VideoList.SHORTS -> shorts
             VideoList.RECENT -> library.recent.mapNotNull(library.videos::get)
-            VideoList.FAVORITES -> library.favorites.mapNotNull(library.videos::get)
-            VideoList.LATER -> library.later.mapNotNull(library.videos::get)
+            // Favorites and "save for later" are one Saved list.
+            VideoList.SAVED -> (library.favorites + library.later).distinct().mapNotNull(library.videos::get)
         }
     val suggestions: List<String> get() = curriculum(library.language, library.level).take(5)
 
@@ -88,6 +90,7 @@ class VideoViewModel @Inject constructor(
     private val assistant: AiAssistant,
     private val speaker: Speaker,
     private val settings: SettingsRepository,
+    private val stateSave: SavedStateHandle
 ) : ViewModel() {
     private val _state = MutableStateFlow(VideoUiState(configured = discovery.configured))
     val state: StateFlow<VideoUiState> = _state.asStateFlow()
@@ -118,7 +121,7 @@ class VideoViewModel @Inject constructor(
     fun showList(list: VideoList) {
         _state.update { it.copy(list = list) }
         if (list == VideoList.SHORTS && _state.value.shorts.isEmpty()) moreShorts()
-        loadThumbs(_state.value.shown) // History, Favorites, Saved: only search results load them otherwise.
+        loadThumbs(_state.value.shown) // History, Saved: only search results load them otherwise.
     }
     fun dismissError() = _state.update { it.copy(error = null) }
 
@@ -269,13 +272,12 @@ class VideoViewModel @Inject constructor(
         it.copy(later = it.later.flip(video.id), videos = it.videos + (video.id to video))
     }
 
-    /** Removes [video] from the list being shown (History, Favorites or Saved). */
+    /** Removes [video] from the list being shown (History or Saved). */
     fun removeFromList(video: LearningVideo) = changeLibrary { lib ->
         when (_state.value.list) {
             VideoList.FOUND, VideoList.SHORTS -> lib
             VideoList.RECENT -> lib.copy(recent = lib.recent - video.id)
-            VideoList.FAVORITES -> lib.copy(favorites = lib.favorites - video.id)
-            VideoList.LATER -> lib.copy(later = lib.later - video.id)
+            VideoList.SAVED -> lib.copy(favorites = lib.favorites - video.id, later = lib.later - video.id)
         }
     }
 

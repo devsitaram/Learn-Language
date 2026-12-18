@@ -1,8 +1,8 @@
-package com.learn.deutsch.features.news
+package com.learn.deutsch.features.dashboard.media.newsArticles
 
 import androidx.annotation.StringRes
 import com.learn.deutsch.R
-import com.learn.deutsch.features.news.NewsCategory.*
+import com.learn.deutsch.features.dashboard.media.newsArticles.NewsCategory.*
 import com.learn.deutsch.utils.core.Language
 import kotlinx.serialization.Serializable
 import org.w3c.dom.Element
@@ -11,6 +11,7 @@ import java.text.Normalizer
 import java.text.SimpleDateFormat
 import java.util.Locale
 import javax.xml.parsers.DocumentBuilderFactory
+import kotlin.random.Random
 
 /** One headline from a publisher's RSS feed: only what the publisher syndicates, nothing made up. */
 @Serializable
@@ -213,7 +214,7 @@ fun dedupe(articles: List<Article>): List<Article> =
  * instead of always showing one publisher's batch on top.
  */
 /** Newest first (sources mixed within the hour); articles in [preferred] language before the rest. */
-fun rank(articles: List<Article>, random: kotlin.random.Random, preferred: Language? = null): List<Article> =
+fun rank(articles: List<Article>, random: Random, preferred: Language? = null): List<Article> =
     dedupe(articles).shuffled(random)
         .sortedWith(compareByDescending<Article> { it.language == preferred }.thenByDescending { it.published / 3_600_000 })
 

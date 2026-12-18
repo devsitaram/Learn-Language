@@ -1,4 +1,4 @@
-package com.learn.deutsch.presentation.video
+package com.learn.deutsch.features.dashboard.media.video
 
 import android.content.Context
 import androidx.core.util.AtomicFile

@@ -1,4 +1,4 @@
-package com.learn.deutsch.features.news
+package com.learn.deutsch.features.dashboard.media.newsArticles
 
 import android.content.Context
 import android.graphics.Bitmap
@@ -6,7 +6,7 @@ import android.graphics.BitmapFactory
 import android.util.LruCache
 import androidx.core.util.AtomicFile
 import com.learn.deutsch.R
-import com.learn.deutsch.presentation.video.VideoDiscovery
+import com.learn.deutsch.features.dashboard.media.video.VideoDiscovery
 import com.learn.deutsch.utils.core.AppException
 import com.learn.deutsch.utils.core.uiText
 import dagger.hilt.android.qualifiers.ApplicationContext

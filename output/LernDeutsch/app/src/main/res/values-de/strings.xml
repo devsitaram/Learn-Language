@@ -50,6 +50,7 @@
     <string name="tab_translate">Übersetzen</string>
     <string name="tab_conversation">Gespräch</string>
     <string name="tab_assistant">Assistent</string>
+    <string name="tab_Media">Medien</string>
     <string name="tab_words">Wörter</string>
     <string name="tab_settings">Einstellungen</string>
     <string name="status_offline">Offline</string>
@@ -312,8 +313,6 @@
     <!-- Sprechtrainer (Gespräch) -->
     <string name="conversation_tab_coach">Coach</string>
     <string name="coach_intro">Tippe auf das Mikrofon und sprich ganz natürlich auf %1$s. Nach jedem Satz bekommst du eine Antwort, Korrekturen, eine natürlichere Formulierung, Aussprache-Tipps und Punkte für Flüssigkeit und Aussprache. Die Punkte werden anhand dessen geschätzt, was die Spracherkennung deines Handys verstanden hat.</string>
-    <string name="coach_speak">Sprechen</string>
-    <string name="coach_hint">Einmal tippen und auf %1$s sprechen – der Coach hört zu, bis du auf Stopp tippst</string>
     <string name="coach_stop">Gespräch beenden</string>
     <string name="coach_thinking">Denkt nach…</string>
     <string name="coach_answering">Antwortet…</string>
@@ -323,7 +322,6 @@
     <string name="coach_better">Besser: %1$s</string>
     <string name="coach_pronunciation_tip">🗣 %1$s</string>
     <string name="coach_suggestions">Du könntest sagen (zum Anhören tippen):</string>
-    <string name="coach_toggle_settings">Einstellungen ein- oder ausblenden</string>
     <string name="coach_mode_free">Freies Gespräch</string>
     <string name="coach_mode_daily">Alltag</string>
     <string name="coach_mode_travel">Reisen</string>
@@ -517,7 +515,7 @@
 
     <!-- Videos tab -->
     <string name="video_tab">Videos</string>
-    <string name="video_title">Lernen mit Videos</string>
+    <string name="learn_with_media">Lernen mit Videos</string>
     <string name="video_level_more">Allgemein</string>
     <string name="video_level_a1">Anfänger</string>
     <string name="video_level_a2">Grundstufe</string>
@@ -585,22 +583,19 @@
     <string name="video_list_shorts">Shorts</string>
     <string name="video_more_shorts">Mehr Shorts</string>
     <string name="video_list_recent">Verlauf</string>
-    <string name="video_list_favorites">Favoriten</string>
     <string name="video_list_later">Gespeichert</string>
     <string name="video_list_empty">Noch nichts hier.</string>
     <string name="video_stats">%1$d Videos angesehen · %2$s Lernzeit · %3$d abgeschlossen</string>
     <string name="video_recent_topics">Gelernt:</string>
 
     <!-- News & Artikel (Einstellungen) -->
-    <string name="news_title">Nachrichten &amp; Artikel</string>
     <string name="news_subtitle">Echte Nachrichten, Artikel und informative Videos entdecken.</string>
-    <string name="news_tab_news">Nachrichten &amp; Artikel</string>
-    <string name="news_tab_videos">Videos</string>
+    <string name="news_tab_news">Artikel</string>
+    <string name="news_tab_videos">Nachrichtenvideos</string>
     <string name="news_back">Zurück</string>
-    <string name="news_search_hint">Titel, Thema, Land oder Medium suchen</string>
-    <string name="news_search_videos_hint">Videos suchen</string>
     <string name="news_recent">Letzte Suchen</string>
     <string name="news_filters">Filter</string>
+    <string name="news_categories">Kategorien</string>
     <string name="news_language">Sprache</string>
     <string name="news_country">Land</string>
     <string name="news_empty">Keine Nachrichten gefunden. Versuche eine andere Kategorie oder einen anderen Filter.</string>

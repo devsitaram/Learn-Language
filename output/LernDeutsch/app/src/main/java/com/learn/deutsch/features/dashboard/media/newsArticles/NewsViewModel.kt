@@ -1,4 +1,4 @@
-package com.learn.deutsch.features.news
+package com.learn.deutsch.features.dashboard.media.newsArticles
 
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel

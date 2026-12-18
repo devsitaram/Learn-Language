@@ -473,7 +473,7 @@ private fun WeatherSection(greeting: String, cached: Pair<Forecast, String>?) = 
             Row(verticalAlignment = Alignment.Bottom) {
                 Body("${now.temp.roundToInt()}°", size = 40, bold = true, lines = 1)
                 Spacer(GlanceModifier.width(8.dp))
-                Body(sky.de, size = 16, lines = 1, color = muted)
+                Body(sky.de, size = 16, lines = 1, color = Ink.text)
             }
             Body(
                 "Gefühlt ${now.feels.roundToInt()}° · Höchstwert ${
@@ -483,7 +483,7 @@ private fun WeatherSection(greeting: String, cached: Pair<Forecast, String>?) = 
                 size = 10, lines = 2, color = muted,
             )
         }
-        Body(sky.emoji, size = 36, lines = 1)
+        Body(sky.emoji, size = 34, lines = 1)
     }
     // Every 2 hours from this hour, like a weather app's strip.
     val start =
@@ -496,7 +496,7 @@ private fun WeatherSection(greeting: String, cached: Pair<Forecast, String>?) = 
             ) {
                 Body(
                     forecast.hourly.time[i].substring(11, 16) + " Uhr",
-                    size = 11,
+                    size = 10,
                     lines = 1,
                     color = muted
                 )
@@ -517,9 +517,9 @@ private fun WeatherSection(greeting: String, cached: Pair<Forecast, String>?) = 
         val color = Ink.orange
         val date = { pattern: String -> SimpleDateFormat(pattern, Locale.GERMAN).format(Date()) }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Body(date("d. MMMM yyyy · "), size = 12, bold = true, lines = 1, color = color)
+            Body(date("d. MMMM yyyy · "), size = 10, bold = true, lines = 1, color = color)
             AndroidRemoteViews(RemoteViews(LocalContext.current.packageName, R.layout.widget_clock))
-            Body(date("' Uhr', EEEE"), size = 12, bold = true, lines = 1, color = color)
+            Body(date("' Uhr', EEEE"), size = 10, bold = true, lines = 1, color = color)
         }
     }
 }
@@ -529,21 +529,21 @@ private fun WordSection(sky: Sky) = Section {
     Title("Wort des Tages")
     Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(GlanceModifier.defaultWeight()) {
-            Body(sky.word, size = 16, bold = true, lines = 1)
+            Body(sky.word, size = 14, bold = true, lines = 1)
             Body(
                 text = "${sky.en} · Substantiv, ${sky.gender} · Aussprache: ${sky.say}",
-                size = 12,
+                size = 10,
                 lines = 2,
                 color = Ink.muted
             )
         }
         Spacer(GlanceModifier.width(8.dp))
-        RoundIcon(R.drawable.widget_ic_volume, speak("${sky.word}. ${sky.example}"), size = 48.dp)
+        RoundIcon(R.drawable.widget_ic_volume, speak("${sky.word}. ${sky.example}"), size = 42.dp)
     }
     Spacer(GlanceModifier.height(10.dp))
     Outlined(fill = Ink.inset, radius = 12.dp, padding = 10.dp) {
-        Body("Deutsch: ${sky.example}", size = 13, bold = true)
-        Body("English: ${sky.exampleEn} · matches your weather tile", size = 12, color = Ink.muted)
+        Body("Deutsch: ${sky.example}", size = 12, bold = true)
+        Body("English: ${sky.exampleEn} · matches your weather tile", size = 10, color = Ink.muted)
     }
 }
 
@@ -554,11 +554,11 @@ private fun QuizSection(nouns: List<LearnNoun>) = Section {
     val [noun, options] = quiz(nouns, n)
     Row(GlanceModifier.fillMaxWidth()) {
         Column(GlanceModifier.defaultWeight()) { Title("Schnelles Quiz") }
-        Body("Frage ${n % 5 + 1} von 5", size = 11, lines = 1, color = Ink.muted)
+        Body("Frage ${n % 5 + 1} von 5", size = 10, lines = 1, color = Ink.muted)
     }
     Spacer(GlanceModifier.height(4.dp))
-    Body("Was bedeutet das deutsche Wort?", size = 16, bold = true, lines = 2)
-    Body("-> ${noun.full}", size = 16, bold = true, lines = 2, color = Ink.green)
+    Body("Was bedeutet das deutsche Wort?", size = 14, bold = true, lines = 2)
+    Body("-> ${noun.full}", size = 14, bold = true, lines = 2, color = Ink.green)
     Spacer(GlanceModifier.height(10.dp))
     Row(GlanceModifier.fillMaxWidth()) {
         options.forEachIndexed { i, option ->
@@ -603,8 +603,8 @@ private fun PhraseSection(phrase: Phrase, modifier: GlanceModifier) = Section(mo
     val open = actionStartActivity<MainActivity>()
     Title(phrase.label)
     Spacer(GlanceModifier.height(6.dp))
-    Body(phrase.de, size = 15, bold = true, lines = 3)
-    Body("${phrase.en} (${phrase.situation})", size = 12, lines = 4, color = Ink.muted)
+    Body(phrase.de, size = 12, bold = true, lines = 3)
+    Body("${phrase.en} (${phrase.situation})", size = 10, lines = 4, color = Ink.muted)
     Spacer(GlanceModifier.defaultWeight())
     Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         // The sound wave plays the phrase.
@@ -631,10 +631,10 @@ private fun AudioSection(dialogue: Dialogue, modifier: GlanceModifier) = Section
     val length = "%d:%02d".format(seconds / 60, seconds % 60)
     Title("Unterwegs · Audio-Lernen")
     Spacer(GlanceModifier.height(6.dp))
-    Body(dialogue.title, size = 14, bold = true, lines = 3)
+    Body(dialogue.title, size = 12, bold = true, lines = 3)
     Body(
         "$length hören · langsam · ${dialogue.level} Niveau",
-        size = 12,
+        size = 10,
         lines = 2,
         color = Ink.muted
     )

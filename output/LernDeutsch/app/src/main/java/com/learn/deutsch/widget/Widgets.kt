@@ -164,7 +164,7 @@ private object Speaker {
                 if (!ready.await()) return@withTimeoutOrNull
                 val done = CompletableDeferred<Unit>()
                 tts.language = Locale.GERMAN
-                tts.setSpeechRate(0.85f)
+                tts.setSpeechRate(1.2f)
                 tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                     override fun onStart(id: String?) = onLine(id?.toIntOrNull() ?: 0)
                     override fun onDone(id: String?) {

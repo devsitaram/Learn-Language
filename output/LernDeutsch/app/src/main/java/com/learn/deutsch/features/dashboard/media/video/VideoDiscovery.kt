@@ -1,7 +1,9 @@
-package com.learn.deutsch.presentation.video
+package com.learn.deutsch.features.dashboard.media.video
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import androidx.core.util.AtomicFile
 import com.learn.deutsch.BuildConfig
 import com.learn.deutsch.R
 import com.learn.deutsch.ai.AiAssistant
@@ -15,6 +17,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.serialization.Serializable
+import java.io.File
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -50,7 +55,12 @@ data class YtVideo(
 )
 
 /** Videos found for a topic; [aiChecked] false when only the keyword checks could be run. */
+@Serializable
 class Discovery(val videos: List<LearningVideo>, val aiChecked: Boolean)
+
+/** [VideoDiscovery]'s search results of one [day] (days since 1970), saved to disk. */
+@Serializable
+private class SearchCache(val day: Long, val results: Map<String, Discovery>)
 
 /**
  * Finds language-learning videos in three steps, each stricter than the last:
@@ -63,18 +73,41 @@ class Discovery(val videos: List<LearningVideo>, val aiChecked: Boolean)
  */
 @Singleton
 class VideoDiscovery @Inject constructor(
+    @ApplicationContext context: Context,
     private val client: OkHttpClient,
     private val json: Json,
     private val assistant: AiAssistant,
 ) {
     val configured: Boolean get() = BuildConfig.YOUTUBE_API_KEY.isNotBlank()
 
-    // ponytail: in-memory per app run; a search costs 100 of the key's 10,000 daily quota units.
-    private val cache = mutableMapOf<String, Discovery>()
+    // A search costs 100 of the key's 10,000 daily quota units, so the results are kept on disk
+    // for the day: reopening the app shows the same videos without searching again.
+    private val cacheFile = AtomicFile(File(context.filesDir, "video_searches.json"))
+    private var cache: MutableMap<String, Discovery>? = null
+    private val today get() = System.currentTimeMillis() / DAY_MS
+
+    /** Today's saved results (yesterdays are dropped); read from disk once per app run. */
+    private suspend fun cache(): MutableMap<String, Discovery> = cache ?: withContext(Dispatchers.IO) {
+        runCatching { json.decodeFromString(SearchCache.serializer(), cacheFile.readFully().decodeToString()) }
+            .getOrNull()?.takeIf { it.day == today }?.results.orEmpty().toMutableMap()
+    }.also { cache = it }
+
+    private suspend fun keep(key: String, result: Discovery) {
+        val text = json.encodeToString(SearchCache.serializer(), SearchCache(today, cache().apply { put(key, result) }.toMap()))
+        withContext(Dispatchers.IO) {
+            val out = runCatching { cacheFile.startWrite() }.getOrNull() ?: return@withContext
+            try {
+                out.write(text.encodeToByteArray())
+                cacheFile.finishWrite(out)
+            } catch (_: IOException) {
+                cacheFile.failWrite(out)
+            }
+        }
+    }
 
     suspend fun find(language: Language, level: CefrLevel, topic: String): Discovery {
         val key = "$language|$level|${topic.trim().lowercase()}"
-        cache[key]?.let { return it }
+        cache()[key]?.let { return it }
         val candidates = withContext(Dispatchers.IO) {
             learningCandidates(
                 details(searchIds(searchQuery(language, level, topic), language)),
@@ -85,7 +118,7 @@ class VideoDiscovery @Inject constructor(
         if (candidates.isEmpty()) return Discovery(
             emptyList(),
             aiChecked = true
-        ).also { cache[key] = it }
+        ).also { keep(key, it) }
         // The AI check is optional: when the AIs are slow or busy, the videos show unchecked
         // after 5 s instead of waiting minutes for every backup AI in turn.
         val review = try {
@@ -102,7 +135,7 @@ class VideoDiscovery @Inject constructor(
             null
         }
         return Discovery(reviewed(candidates, review, language, level, topic), review != null)
-            .also { if (review != null) cache[key] = it }
+            .also { if (review != null) keep(key, it) }
     }
 
     suspend fun thumbnail(url: String): Bitmap? =
@@ -194,6 +227,7 @@ class VideoDiscovery @Inject constructor(
 
     private companion object {
         const val MAX_REVIEW = 15
+        const val DAY_MS = 24 * 60 * 60 * 1000L
     }
 }
 
@@ -232,7 +266,7 @@ internal fun parseVideo(item: JsonObject): YtVideo? {
 internal fun isoSeconds(duration: String?): Int {
     val m = Regex("""PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?""").matchEntire(duration ?: return 0)
         ?: return 0
-    val (h, min, s) = m.destructured
+    val [h, min, s] = m.destructured
     return (h.toIntOrNull() ?: 0) * 3600 + (min.toIntOrNull() ?: 0) * 60 + (s.toIntOrNull() ?: 0)
 }
 

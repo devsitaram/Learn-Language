@@ -1,4 +1,4 @@
-package com.learn.deutsch.features.assistant
+package com.learn.deutsch.features.assistants
 
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.LinearEasing
@@ -31,6 +31,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.PrimaryScrollableTabRow
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
@@ -56,9 +59,15 @@ import com.learn.deutsch.ai.WordMeaning
 import com.learn.deutsch.utils.core.Language
 import com.learn.deutsch.utils.core.Suggestions
 import com.learn.deutsch.utils.core.UiText
+import com.learn.deutsch.features.conversation.AiConversationRoute
+import com.learn.deutsch.features.conversation.AiConversationViewModel
+import com.learn.deutsch.features.conversation.AiSpeechRoute
+import com.learn.deutsch.presentation.translate.TranslateRoute
+import com.learn.deutsch.presentation.translate.TranslateViewModel
+import com.learn.deutsch.features.conversation.StoryViewModel
 import com.learn.deutsch.features.conversation.exam.ExamRoute
 import com.learn.deutsch.features.conversation.exam.ExamViewModel
-import com.learn.deutsch.features.conversation.quiz.QuizRoute
+import com.learn.deutsch.features.conversation.quiz.QuizScreen
 import com.learn.deutsch.features.conversation.quiz.QuizViewModel
 import com.learn.deutsch.utils.components.AppMicTextField
 import com.learn.deutsch.utils.components.LanguagePicker
@@ -66,85 +75,131 @@ import com.learn.deutsch.utils.components.LocalLanguages
 import com.learn.deutsch.utils.components.MessageBanner
 import com.learn.deutsch.utils.components.MicLanguageChip
 import com.learn.deutsch.utils.components.SlidingScreens
-import com.learn.deutsch.utils.components.LocalFullScreenContent
 import com.learn.deutsch.utils.components.SpeakIcon
 import com.learn.deutsch.utils.components.rememberMicPermissionGate
 import com.learn.deutsch.utils.components.spokenText
-import com.learn.deutsch.presentation.automate.AutomateRoute
 import com.learn.deutsch.presentation.automate.AutomateViewModel
-import com.learn.deutsch.presentation.video.VideoRoute
-import com.learn.deutsch.presentation.video.VideoViewModel
 import com.learn.deutsch.ui.theme.LernDeutschTheme
 
 private val assistantTabs = listOf(
+    R.string.tab_translate,
+    R.string.conversation_tab_ai,
+    R.string.tab_assistant,
     R.string.conversation_tab_quiz,
-    R.string.automate_tab,
-    R.string.video_tab,
     R.string.conversation_tab_exam,
 )
 
-/** "Quiz", "Automate", "Videos" and "Test & Exam" tabs, under one shared title. [page] is hoisted so Home can open Videos. */
+/**
+ * "Translate", "Talk with AI" (with the Speaking Coach), "Assistant" (with Speech), "Quiz" (with
+ * Automate) and "Test & Exam" tabs, under one shared title. [page] and the [speech] /
+ * [automate] modes are hoisted so Home and History can open them.
+ */
 @Composable
 fun AssistantTabsRoute(
     page: Int,
     onPage: (Int) -> Unit,
+    speech: Boolean,
+    onSpeech: (Boolean) -> Unit,
+    automate: Boolean,
+    onAutomate: (Boolean) -> Unit,
+    translateVm: TranslateViewModel,
+    aiVm: AiConversationViewModel,
+    assistantVm: AssistantViewModel,
+    storyVm: StoryViewModel,
     quizVm: QuizViewModel,
     automateVm: AutomateViewModel,
-    videoVm: VideoViewModel,
     examVm: ExamViewModel,
     onSaveWord: (String, Language, String) -> Unit,
 ) {
-    // The video player uses the whole screen: no title and sub-tabs then.
-    val fullScreen by LocalFullScreenContent.current
     Column(Modifier.fillMaxSize()) {
-        if (!fullScreen) Text(
+        Text(
             stringResource(R.string.assistant_title),
             Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 8.dp),
             style = MaterialTheme.typography.bodyLarge,
             fontWeight = FontWeight.SemiBold,
         )
-        if (!fullScreen) {
-            // Scrollable: on narrow phones (or with large font) the labels stay on one line and the row scrolls.
-            PrimaryScrollableTabRow(selectedTabIndex = page, edgePadding = 8.dp) {
-                assistantTabs.forEachIndexed { i, label ->
-                    Tab(
-                        selected = page == i,
-                        onClick = {
-                            // All share the microphone and speaker: a hidden tab must not keep using them.
-                            if (page != i) {
-                                quizVm.stopVoice()
-                                automateVm.pause()
-                                videoVm.stopVoice()
-                                examVm.stopVoice() // the exam itself keeps running (its time too)
-                            }
-                            onPage(i)
-                        },
-                        text = { Text(stringResource(label), maxLines = 1) },
-                    )
-                }
+        // Scrollable: on narrow phones (or with large font) the labels stay on one line and the row scrolls.
+        PrimaryScrollableTabRow(selectedTabIndex = page, edgePadding = 8.dp) {
+            assistantTabs.forEachIndexed { i, label ->
+                Tab(
+                    selected = page == i,
+                    onClick = {
+                        // All share the microphone and speaker: a hidden tab must not keep using them.
+                        if (page != i) {
+                            aiVm.stopActiveVoice()
+                            storyVm.stopActiveVoice()
+                            assistantVm.cancel()
+                            quizVm.stopVoice()
+                            automateVm.pause()
+                            examVm.stopVoice() // the exam itself keeps running (its time too)
+                        }
+                        onPage(i)
+                    },
+                    text = { Text(stringResource(label), maxLines = 1) },
+                )
             }
         }
         SlidingScreens(page, order = { it }) { page ->
             when (page) {
-                0 -> QuizRoute(quizVm)
-                1 -> AutomateRoute(automateVm)
-                2 -> VideoRoute(videoVm, onSaveWord)
+                0 -> TranslateRoute(translateVm, onSaveWord)
+                1 -> AiConversationRoute(aiVm)
+                2 -> AssistantScreen(speech, onSpeech, assistantVm, storyVm, onSaveWord)
+                3 -> QuizScreen(automate, onAutomate, quizVm, automateVm)
                 else -> ExamRoute(examVm)
             }
         }
     }
 }
 
+/**
+ * "Assistant" tab: Ask (translation, grammar and word meanings of a sentence) or Speech (the AI
+ * explains any topic documentary-style and reads it aloud). [speech] is hoisted so Home's
+ * "Listening" opens Speech.
+ */
 @Composable
-fun AssistantRoute(
+fun AssistantScreen(
+    speech: Boolean,
+    onSpeech: (Boolean) -> Unit,
+    assistantVm: AssistantViewModel,
+    storyVm: StoryViewModel,
+    onSaveWord: (String, Language, String) -> Unit,
+) {
+    Column(Modifier.fillMaxSize()) {
+        SingleChoiceSegmentedButtonRow(
+            Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, top = 12.dp, end = 16.dp)
+        ) {
+            listOf(R.string.assistant_ask, R.string.conversation_tab_story).forEachIndexed { i, label ->
+                val selected = speech == (i == 1)
+                SegmentedButton(
+                    selected = selected,
+                    onClick = {
+                        // Both share the microphone and speaker: the hidden one must not keep using them.
+                        if (!selected) {
+                            storyVm.stopActiveVoice()
+                            assistantVm.cancel()
+                        }
+                        onSpeech(i == 1)
+                    },
+                    shape = SegmentedButtonDefaults.itemShape(i, 2),
+                ) { Text(stringResource(label), maxLines = 1) }
+            }
+        }
+        if (speech) AiSpeechRoute(storyVm) else AskRoute(assistantVm, onSaveWord)
+    }
+}
+
+@Composable
+private fun AskRoute(
     vm: AssistantViewModel,
-    onSaveWord: (String, Language, String) -> Unit = { _, _, _ -> }
+    onSaveWord: (String, Language, String) -> Unit,
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val tts by vm.ttsState.collectAsStateWithLifecycle()
     val speech by vm.speechState.collectAsStateWithLifecycle()
     val withMic = rememberMicPermissionGate()
-    AssistantScreen(
+    AskScreen(
         state = state,
         notice = speech.error ?: tts.notice,
         listening = speech.listening != null,
@@ -162,11 +217,11 @@ fun AssistantRoute(
 }
 
 /**
- * AI tutor: ask about a sentence and get translation, grammar, word meanings and examples.
+ * Ask: ask about a sentence and get translation, grammar, word meanings and examples.
  * Pull down to ask the same question again (does nothing while the question is empty).
  */
 @Composable
-fun AssistantScreen(
+fun AskScreen(
     state: AssistantUiState,
     notice: UiText?,
     listening: Boolean = false,
@@ -345,9 +400,9 @@ private fun Section(@StringRes title: Int, body: String) {
 
 @PreviewLightDark
 @Composable
-private fun AssistantScreenPreview() = LernDeutschTheme {
+private fun AskScreenPreview() = LernDeutschTheme {
     Surface {
-        AssistantScreen(
+        AskScreen(
             state = AssistantUiState(
                 question = "How do I say \"I am going to work\"?",
                 answer = AiAnswer(

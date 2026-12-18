@@ -1,4 +1,4 @@
-package com.learn.deutsch.features.assistant
+package com.learn.deutsch.features.assistants
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope

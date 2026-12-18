@@ -82,7 +82,7 @@ import com.learn.deutsch.utils.core.asString
 import com.learn.deutsch.utils.components.LanguagePicker
 import com.learn.deutsch.utils.components.OptionPicker
 import com.learn.deutsch.utils.components.TypingDots
-import com.learn.deutsch.features.assistant.rememberShimmerBrush
+import com.learn.deutsch.features.assistants.rememberShimmerBrush
 import com.learn.deutsch.utils.components.highlightedText
 import com.learn.deutsch.utils.components.rememberMicPermissionGate
 import com.learn.deutsch.utils.tts.TtsState

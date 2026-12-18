@@ -1,4 +1,4 @@
-package com.learn.deutsch.features.news
+package com.learn.deutsch.features.dashboard.media.newsArticles
 
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -8,7 +8,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -36,9 +35,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
-import androidx.compose.material.icons.filled.FilterList
+import androidx.compose.material.icons.filled.KeyboardDoubleArrowLeft
+import androidx.compose.material.icons.filled.KeyboardDoubleArrowRight
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.outlined.Newspaper
@@ -59,10 +65,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -81,7 +85,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -98,29 +101,30 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.learn.deutsch.R
-import com.learn.deutsch.features.assistant.rememberShimmerBrush
-import com.learn.deutsch.presentation.video.CaptionMode
-import com.learn.deutsch.presentation.video.playerscreen.FullscreenPlayer
-import com.learn.deutsch.presentation.video.playerscreen.PlayerActions
-import com.learn.deutsch.presentation.video.playerscreen.PlayerSettingsMenu
-import com.learn.deutsch.presentation.video.playerscreen.PlayerSurface
-import com.learn.deutsch.presentation.video.playerscreen.SeekBarView
-import com.learn.deutsch.presentation.video.playerscreen.YouTubePlayerController
+import com.learn.deutsch.features.assistants.rememberShimmerBrush
+import com.learn.deutsch.features.dashboard.media.video.CaptionMode
+import com.learn.deutsch.features.dashboard.media.video.playerscreen.FullscreenPlayer
+import com.learn.deutsch.features.dashboard.media.video.playerscreen.PlayerActions
+import com.learn.deutsch.features.dashboard.media.video.playerscreen.PlayerSettingsMenu
+import com.learn.deutsch.features.dashboard.media.video.playerscreen.PlayerSurface
+import com.learn.deutsch.features.dashboard.media.video.playerscreen.SeekBarView
+import com.learn.deutsch.features.dashboard.media.video.playerscreen.YouTubePlayerController
 import com.learn.deutsch.ui.theme.SmallText
-import com.learn.deutsch.utils.components.AppSearchField
 import com.learn.deutsch.utils.components.LocalFullScreenContent
 import com.learn.deutsch.utils.core.Language
 import com.learn.deutsch.utils.core.asString
 
 /**
- * News & Articles (opened from Settings): publisher news and YouTube news videos in two tabs,
- * an article reader with AI tools and an in-app video player. [onBack] returns to Settings.
+ * Media's "Articles" and "News videos": publisher news or YouTube news videos ([NewsUiState.tab]),
+ * an article reader with AI tools and an in-app video player. The header, search box and section
+ * chips are the Media tab's; [filtersOpen] is its filter button.
  */
 @Composable
 fun NewsAndArticlesRoute(
     vm: NewsViewModel,
     onSaveWord: (String, Language, String) -> Unit,
-    onBack: () -> Unit
+    filtersOpen: Boolean,
+    onCloseFilters: () -> Unit,
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val open = state.open
@@ -132,53 +136,30 @@ fun NewsAndArticlesRoute(
         fullScreen.value = inside
         onDispose { fullScreen.value = false }
     }
-    BackHandler {
-        when {
-            playing != null -> vm.closeVideo()
-            open != null -> vm.close()
-            else -> onBack()
-        }
+    BackHandler(enabled = inside) {
+        if (playing != null) vm.closeVideo() else vm.close()
     }
     Surface(Modifier.fillMaxSize()) {
         when {
             open != null -> ArticleScreen(open, state, vm, onSaveWord)
             playing != null -> VideoPlayer(playing, state.videos, vm)
-            else -> NewsScreen(state, vm, onBack)
+            else -> NewsScreen(state, vm, filtersOpen, onCloseFilters)
         }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun NewsScreen(state: NewsUiState, vm: NewsViewModel, onBack: () -> Unit) {
-    var filtersOpen by rememberSaveable { mutableStateOf(false) }
-    Column(Modifier.fillMaxSize()) {
-        Row(Modifier
-            .fillMaxWidth()
-            .padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.news_back))
-            }
-            Text(
-                text = stringResource(R.string.news_title),
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            IconButton(onClick = { filtersOpen = true }) {
-                Icon(Icons.Default.FilterList, stringResource(R.string.news_filters))
-            }
-        }
-        PrimaryTabRow(selectedTabIndex = state.tab) {
-            Tab(
-                state.tab == 0,
-                { vm.setTab(0) },
-                text = { Text(stringResource(R.string.news_tab_news)) })
-            Tab(
-                state.tab == 1,
-                { vm.setTab(1) },
-                text = { Text(stringResource(R.string.news_tab_videos)) })
-        }
-        SearchBox(state, vm)
+private fun NewsScreen(
+    state: NewsUiState,
+    vm: NewsViewModel,
+    filtersOpen: Boolean,
+    onCloseFilters: () -> Unit,
+) {
+    // 16 dp edges and gap below the chips, like the Videos list.
+    Column(Modifier
+        .fillMaxSize()
+        .padding(top = 10.dp)) {
         if (state.tab == 0) {
             LazyRow(
                 contentPadding = PaddingValues(horizontal = 12.dp),
@@ -193,22 +174,44 @@ private fun NewsScreen(state: NewsUiState, vm: NewsViewModel, onBack: () -> Unit
             }
             NewsList(state, vm)
         } else {
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            var showCategory by rememberSaveable { mutableStateOf(false) }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Start
             ) {
-                items(VideoCategory.entries) { c ->
-                    FilterChip(
-                        state.library.videoCategory == c,
-                        { vm.setVideoCategory(c) },
-                        { Text(stringResource(c.label)) })
+                IconButton(onClick = { showCategory = !showCategory }) {
+                    Icon(
+                        imageVector = if (showCategory) Icons.Default.KeyboardDoubleArrowRight else Icons.Default.KeyboardDoubleArrowLeft,
+                        contentDescription = stringResource(R.string.news_categories),
+                    )
+                }
+                // The categories slide in from the arrow button and back into it.
+                AnimatedVisibility(
+                    visible = showCategory,
+                    modifier = Modifier.weight(1f),
+                    enter = expandHorizontally(expandFrom = Alignment.End) + fadeIn(),
+                    exit = shrinkHorizontally(shrinkTowards = Alignment.End) + fadeOut(),
+                ) {
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(VideoCategory.entries) { c ->
+                            FilterChip(
+                                state.library.videoCategory == c,
+                                { vm.setVideoCategory(c) },
+                                { Text(stringResource(c.label)) })
+                        }
+                    }
                 }
             }
             VideoList(state, vm)
         }
     }
+
     if (filtersOpen) {
-        ModalBottomSheet(onDismissRequest = { filtersOpen = false }) {
+        ModalBottomSheet(onDismissRequest = onCloseFilters) {
             val f = state.library.filters
             Column(
                 Modifier
@@ -229,7 +232,7 @@ private fun NewsScreen(state: NewsUiState, vm: NewsViewModel, onBack: () -> Unit
                     }
                 }
                 Text(
-                    stringResource(R.string.news_country),
+                    text = stringResource(R.string.news_country),
                     style = MaterialTheme.typography.titleSmall
                 )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -247,25 +250,13 @@ private fun NewsScreen(state: NewsUiState, vm: NewsViewModel, onBack: () -> Unit
 
 private fun <T> Set<T>.toggle(x: T) = if (x in this) this - x else this + x
 
+/** Under the Media search box while it is focused on a news section: recent searches. */
 @Composable
-private fun SearchBox(state: NewsUiState, vm: NewsViewModel) {
-    var focused by remember { mutableStateOf(false) }
+fun NewsSearchSuggestions(state: NewsUiState, vm: NewsViewModel) {
     val focus = LocalFocusManager.current
-    Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-
-        AppSearchField(
-            value = state.query,
-            onValueChange = vm::setQuery,
-            placeholder = stringResource(if (state.tab == 0) R.string.news_search_hint else R.string.news_search_videos_hint),
-            modifier = Modifier
-                .fillMaxWidth()
-                .onFocusChanged { focused = it.isFocused },
-            loading = state.loading || state.videoLoading,
-            onSearch = { vm.submitSearch(); focus.clearFocus() },
-            onClear = { vm.setQuery(""); if (state.tab == 1) vm.refresh() },
-        )
+    Column {
         val suggestions = state.suggestions
-        if (focused && suggestions.isNotEmpty()) {
+        if (suggestions.isNotEmpty()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (state.query.isBlank()) {
                     Text(
@@ -359,22 +350,30 @@ private fun NewsSkeleton() {
         items(NewsViewModel.PAGE) {
             Card(Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Box(Modifier
-                        .size(width = 104.dp, height = 78.dp)
-                        .background(brush, shape))
+                    Box(
+                        Modifier
+                            .size(width = 104.dp, height = 78.dp)
+                            .background(brush, shape)
+                    )
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Box(Modifier
-                            .fillMaxWidth()
-                            .height(14.dp)
-                            .background(brush, shape))
-                        Box(Modifier
-                            .fillMaxWidth(0.8f)
-                            .height(14.dp)
-                            .background(brush, shape))
-                        Box(Modifier
-                            .fillMaxWidth(0.5f)
-                            .height(10.dp)
-                            .background(brush, shape))
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .height(14.dp)
+                                .background(brush, shape)
+                        )
+                        Box(
+                            Modifier
+                                .fillMaxWidth(0.8f)
+                                .height(14.dp)
+                                .background(brush, shape)
+                        )
+                        Box(
+                            Modifier
+                                .fillMaxWidth(0.5f)
+                                .height(10.dp)
+                                .background(brush, shape)
+                        )
                     }
                 }
             }
@@ -400,9 +399,11 @@ private fun Message(text: String, retry: (() -> Unit)? = null) {
 
 @Composable
 private fun ArticleCard(a: Article, saved: Boolean, vm: NewsViewModel, onClick: () -> Unit) {
-    Card(Modifier
-        .fillMaxWidth()
-        .clickable(onClick = onClick)) {
+    Card(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+    ) {
         Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             NetImage(url = a.image, vm, Modifier.size(width = 106.dp, height = 80.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -494,9 +495,11 @@ private fun ArticleScreen(
     val related = remember(a.url) { vm.related(a) }
     LaunchedEffect(a.url) { scroll.scrollTo(0) }
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier
-            .fillMaxWidth()
-            .padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(4.dp), verticalAlignment = Alignment.CenterVertically
+        ) {
             IconButton(onClick = vm::close) {
                 Icon(
                     Icons.AutoMirrored.Filled.ArrowBack,
@@ -524,9 +527,11 @@ private fun ArticleScreen(
         }
         // Reading progress.
         HorizontalDivider()
-        Box(Modifier
-            .fillMaxSize()
-            .verticalScroll(scroll), contentAlignment = Alignment.TopCenter) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(scroll), contentAlignment = Alignment.TopCenter
+        ) {
             Column(
                 Modifier
                     .widthIn(max = 760.dp)
@@ -728,13 +733,16 @@ private fun VideoList(state: NewsUiState, vm: NewsViewModel) {
 
 @Composable
 private fun VideoCard(v: NewsVideo, watched: Boolean, vm: NewsViewModel) {
-    Card(Modifier
-        .fillMaxWidth()
-        .clickable { vm.play(v) }) {
+    Card(
+        Modifier
+            .fillMaxWidth()
+            .clickable { vm.play(v) }) {
         Box {
-            NetImage(v.thumbnail, vm, Modifier
-                .fillMaxWidth()
-                .aspectRatio(16f / 9f))
+            NetImage(
+                v.thumbnail, vm, Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(16f / 9f)
+            )
             if (v.durationSec > 0) Text(
                 DateUtils.formatElapsedTime(v.durationSec.toLong()),
                 Modifier
@@ -814,9 +822,11 @@ private fun VideoPlayer(v: NewsVideo, videos: List<NewsVideo>, vm: NewsViewModel
         fullscreen = false
     }
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier
-            .fillMaxWidth()
-            .padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(4.dp), verticalAlignment = Alignment.CenterVertically
+        ) {
             IconButton(onClick = vm::closeVideo) {
                 Icon(
                     Icons.AutoMirrored.Filled.ArrowBack,

@@ -1,7 +1,8 @@
-package com.learn.deutsch.presentation.video
+package com.learn.deutsch.features.dashboard.media.video
 
 import com.learn.deutsch.utils.core.Language
 import kotlinx.serialization.Serializable
+import kotlin.math.abs
 
 /** CEFR level the videos are chosen for; [MORE] means general learning content of any level. */
 enum class CefrLevel(val label: String) {
@@ -9,7 +10,7 @@ enum class CefrLevel(val label: String) {
 
     /** Levels a video may have to be shown at this level: this one and its neighbours. */
     fun accepts(other: CefrLevel?): Boolean =
-        this == MORE || other == null || other == MORE || kotlin.math.abs(other.ordinal - ordinal) <= 1
+        this == MORE || other == null || other == MORE || abs(other.ordinal - ordinal) <= 1
 
     companion object {
         fun parse(text: String?): CefrLevel? =
@@ -69,7 +70,7 @@ data class VideoLibrary(
 enum class CaptionMode { OFF, ORIGINAL, ENGLISH }
 
 /** Lists the learner can switch between under the player. */
-enum class VideoList { FOUND, SHORTS, RECENT, FAVORITES, LATER }
+enum class VideoList { FOUND, SHORTS, RECENT, SAVED }
 
 /**
  * What a learner of [language] at [level] typically studies, in the order of a course. Used as

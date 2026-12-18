@@ -58,6 +58,8 @@ data class AiConversationUiState(
     val listening: Boolean = false,
     val autoSpeak: Boolean = true,
     val sending: Boolean = false,
+    /** Coach on: every turn is corrected and scored, and the mic runs hands-free. */
+    val coach: Boolean = false,
     /** Hands-free conversation running (Coach): listen → answer aloud → listen, until stopped. */
     val voiceSession: Boolean = false,
     /** Coach: the learner's CEFR level and what they practise. */
@@ -77,7 +79,7 @@ enum class CoachMode(@param:StringRes val label: Int, val topic: String) {
 val COACH_LEVELS = listOf("A1", "A2", "B1", "B2", "C1", "C2")
 
 @HiltViewModel
-open class AiConversationViewModel @Inject constructor(
+class AiConversationViewModel @Inject constructor(
     private val assistant: AiAssistant,
     private val speech: SpeechInput,
     private val speaker: Speaker,
@@ -88,8 +90,6 @@ open class AiConversationViewModel @Inject constructor(
     val speechState = speech.state
     val ttsState = speaker.state
 
-    /** Speaking Coach mode: the AI also scores and corrects every spoken turn. */
-    protected open val coach = false
     private var requestJob: Job? = null
 
     fun setPracticeLanguage(language: Language) = _state.update {
@@ -101,6 +101,10 @@ open class AiConversationViewModel @Inject constructor(
     fun setAutoSpeak(enabled: Boolean) = _state.update { it.copy(autoSpeak = enabled) }
     fun setLevel(level: String) = _state.update { it.copy(level = level) }
     fun setMode(mode: CoachMode) = _state.update { it.copy(mode = mode) }
+    fun setCoach(enabled: Boolean) {
+        if (!enabled) endVoiceSession()
+        _state.update { it.copy(coach = enabled) }
+    }
 
     /**
      * Voice turn: listens until the user has been silent for a moment (1.5 s at Fast listening
@@ -176,7 +180,7 @@ open class AiConversationViewModel @Inject constructor(
                 Unit
             }
             catchingNonCancel {
-                assistant.converse(history, s.practiceLanguage, input, coach, s.level, s.mode.topic, onReply)
+                assistant.converse(history, s.practiceLanguage, input, s.coach, s.level, s.mode.topic, onReply)
             }
                 .onSuccess { reply ->
                     finished = true
@@ -353,19 +357,7 @@ open class AiConversationViewModel @Inject constructor(
     companion object {
         fun speakId(m: AiChatMessage) = "ai_chat:${m.id}"
 
-        /** Shared by Talk with AI and the Coach, so their read-aloud ids never collide. */
         private val ids = AtomicLong()
         private fun nextId() = ids.getAndIncrement()
     }
-}
-
-/** Speaking Coach: the same voice conversation, but every turn is corrected and scored. */
-@HiltViewModel
-class CoachViewModel @Inject constructor(
-    assistant: AiAssistant,
-    speech: SpeechInput,
-    speaker: Speaker,
-    settings: SettingsRepository,
-) : AiConversationViewModel(assistant, speech, speaker, settings) {
-    override val coach = true
 }

@@ -68,7 +68,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 
-/** "AI Speech" tab: give any topic, the AI explains it documentary-style and reads it aloud. */
+/** Assistant's "Speech" mode: give any topic, the AI explains it documentary-style and reads it aloud. */
 @Composable
 fun AiSpeechRoute(vm: StoryViewModel) {
     val s by vm.state.collectAsStateWithLifecycle()

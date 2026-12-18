@@ -11,7 +11,7 @@ import com.learn.deutsch.network.LinguaApi
 import com.learn.deutsch.network.MyMemoryResponse
 import com.learn.deutsch.network.ProxyTranslateRequest
 import com.learn.deutsch.network.ProxyTranslateResponse
-import com.learn.deutsch.features.conversation.CoachViewModel
+import com.learn.deutsch.features.conversation.AiConversationViewModel
 import com.learn.deutsch.utils.speech.SpeechState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -29,7 +29,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
-/** Coach hands-free mode: one tap, then it listens all the time (also while answering) until stopped. */
+/** Talk with AI, Coach hands-free mode: one tap, then it listens all the time (also while answering) until stopped. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class VoiceSessionTest {
     private val dispatcher = StandardTestDispatcher()
@@ -52,7 +52,7 @@ class VoiceSessionTest {
         val settings = SettingsRepository(FakeDataStore())
         val speech = FakeSpeech()
         val speaker = FakeSpeaker()
-        val vm = CoachViewModel(AiAssistant(api, settings, AppModule.json()), speech, speaker, settings)
+        val vm = AiConversationViewModel(AiAssistant(api, settings, AppModule.json()), speech, speaker, settings)
 
         vm.toggleVoiceSession()
         advanceUntilIdle()
@@ -100,7 +100,7 @@ class VoiceSessionTest {
         val settings = SettingsRepository(FakeDataStore())
         val speech = FakeSpeech().apply { headphones = true }
         val speaker = FakeSpeaker()
-        val vm = CoachViewModel(AiAssistant(api, settings, AppModule.json()), speech, speaker, settings)
+        val vm = AiConversationViewModel(AiAssistant(api, settings, AppModule.json()), speech, speaker, settings)
         vm.toggleVoiceSession()
         advanceUntilIdle()
 
@@ -123,7 +123,7 @@ class VoiceSessionTest {
     fun leavingTheScreenStopsTheConversation() = runTest(dispatcher) {
         val settings = SettingsRepository(FakeDataStore())
         val speech = FakeSpeech()
-        val vm = CoachViewModel(AiAssistant(api, settings, AppModule.json()), speech, FakeSpeaker(), settings)
+        val vm = AiConversationViewModel(AiAssistant(api, settings, AppModule.json()), speech, FakeSpeaker(), settings)
         vm.toggleVoiceSession()
         advanceUntilIdle()
 

@@ -1,4 +1,4 @@
-package com.learn.deutsch.presentation.video.playerscreen
+package com.learn.deutsch.features.dashboard.media.video.playerscreen
 
 import android.annotation.SuppressLint
 import android.content.Context

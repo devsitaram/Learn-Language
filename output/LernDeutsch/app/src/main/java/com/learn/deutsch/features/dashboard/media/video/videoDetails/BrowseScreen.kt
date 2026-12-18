@@ -1,4 +1,4 @@
-package com.learn.deutsch.presentation.video.videoDetails
+package com.learn.deutsch.features.dashboard.media.video.videoDetails
 
 import android.graphics.Bitmap
 import androidx.compose.foundation.background
@@ -24,16 +24,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -58,36 +55,63 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.learn.deutsch.R
-import com.learn.deutsch.features.assistant.rememberShimmerBrush
-import com.learn.deutsch.presentation.video.DurationBadge
-import com.learn.deutsch.presentation.video.LearningVideo
-import com.learn.deutsch.presentation.video.RoundIcon
-import com.learn.deutsch.presentation.video.Thumbnail
-import com.learn.deutsch.presentation.video.VideoLibrary
-import com.learn.deutsch.presentation.video.VideoList
-import com.learn.deutsch.presentation.video.VideoProgress
-import com.learn.deutsch.presentation.video.VideoRow
-import com.learn.deutsch.presentation.video.VideoUiState
-import com.learn.deutsch.presentation.video.VideoViewModel
-import com.learn.deutsch.presentation.video.WatchedBar
-import com.learn.deutsch.presentation.video.clock
-import com.learn.deutsch.presentation.video.meta
-import com.learn.deutsch.presentation.video.title
-import com.learn.deutsch.utils.components.AppSearchField
+import com.learn.deutsch.features.assistants.rememberShimmerBrush
+import com.learn.deutsch.features.dashboard.media.video.DurationBadge
+import com.learn.deutsch.features.dashboard.media.video.LearningVideo
+import com.learn.deutsch.features.dashboard.media.video.RoundIcon
+import com.learn.deutsch.features.dashboard.media.video.Thumbnail
+import com.learn.deutsch.features.dashboard.media.video.VideoLibrary
+import com.learn.deutsch.features.dashboard.media.video.VideoList
+import com.learn.deutsch.features.dashboard.media.video.VideoProgress
+import com.learn.deutsch.features.dashboard.media.video.VideoRow
+import com.learn.deutsch.features.dashboard.media.video.VideoUiState
+import com.learn.deutsch.features.dashboard.media.video.VideoViewModel
+import com.learn.deutsch.features.dashboard.media.video.WatchedBar
+import com.learn.deutsch.features.dashboard.media.video.clock
+import com.learn.deutsch.features.dashboard.media.video.meta
+import com.learn.deutsch.features.dashboard.media.video.title
 import com.learn.deutsch.utils.components.MessageBanner
 
+
+/** The Media tab's header (same on every section); only [action], the top-right button, differs. */
+@Composable
+fun MediaHeader(lib: VideoLibrary, section: String, action: @Composable () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(text = lib.language.flag, fontSize = 28.sp)
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(horizontal = 10.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.learn_with_media),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                // The selected Media chip and the chosen level, e.g. "Videos · A1 Beginner".
+                text = "$section · ${lib.level.title()}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        action()
+    }
+}
 
 // list screen
 @Composable
 fun BrowseScreen(
     state: VideoUiState,
     vm: VideoViewModel,
-    onSettings: () -> Unit,
     onPlay: (LearningVideo) -> Unit
 ) {
     val lib = state.library
+    // The Media search box filters Shorts, History and Saved as you type (Videos searches YouTube).
+    val q = state.query.trim()
+    val matching = { v: LearningVideo -> q.isEmpty() || v.title.contains(q, true) || v.topic.contains(q, true) }
     val scroll = rememberScrollState()
-    // A new search (e.g. a Studied topic at the bottom): back to the top, to the search box.
+    // A new search (e.g. a Studied topic at the bottom): back to the top.
     LaunchedEffect(state.loading) { if (state.loading) scroll.animateScrollTo(0) }
     // Pull to refresh: Shorts get a new random batch, Videos new recommendations.
     var pulled by remember { mutableStateOf(false) }
@@ -113,36 +137,6 @@ fun BrowseScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(text = lib.language.flag, fontSize = 28.sp)
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(horizontal = 10.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.video_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        text = stringResource(
-                            id = R.string.double_text,
-                            stringResource(lib.language.nameRes),
-                            lib.level.title(),
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                IconButton(onClick = onSettings) {
-                    Icon(
-                        imageVector = Icons.Default.Settings,
-                        contentDescription = stringResource(R.string.video_settings)
-                    )
-                }
-            }
-
             if (!state.configured) {
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
                     Column(
@@ -162,33 +156,11 @@ fun BrowseScreen(
                 return@Column
             }
 
-            AppSearchField(
-                value = state.query,
-                onValueChange = vm::setQuery,
-                placeholder = stringResource(R.string.video_search_hint),
-                onSearch = vm::search,
-                onClear = vm::clearQuery,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("video_input"),
-            )
-
             state.error?.let { MessageBanner(message = state.error, onDismiss = vm::dismissError) }
 
             if (state.loading) {
                 BrowseSkeleton()
             } else {
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    VideoList.entries.forEach { l ->
-                        FilterChip(
-                            selected = state.list == l,
-                            onClick = { vm.showList(l) },
-                            label = { Text(stringResource(l.label())) })
-                    }
-                }
                 when (state.list) {
                     VideoList.FOUND if state.nothingFound -> NothingFound(state) { vm.setQuery(it); vm.search() }
                     VideoList.FOUND if state.found.isNotEmpty() -> {
@@ -220,11 +192,12 @@ fun BrowseScreen(
                     }
 
                     VideoList.SHORTS -> {
-                        if (state.shorts.isEmpty() && !state.shortsLoading) Text(
+                        val shorts = state.shorts.filter(matching)
+                        if (shorts.isEmpty() && !state.shortsLoading) Text(
                             text = stringResource(R.string.video_list_empty),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        state.shorts.forEach { v ->
+                        shorts.forEach { v ->
                             VideoRow(video = v, thumb = state.thumbs[v.id], progress = lib.progress[v.id]) { onPlay(v) }
                         }
                         if (state.shortsLoading) BrowseSkeleton()
@@ -234,7 +207,7 @@ fun BrowseScreen(
                     }
 
                     else -> {
-                        val videos = state.shown
+                        val videos = state.shown.filter(matching)
                         if (videos.isEmpty()) {
                             Text(
                                 text = stringResource(R.string.video_list_empty),
@@ -258,7 +231,7 @@ fun BrowseScreen(
 }
 
 
-/** Shimmering outline of the list (chips, recommended card, rows) while a search runs. */
+/** Shimmering outline of the list (recommended card, rows) while a search runs. */
 @Composable
 fun BrowseSkeleton() {
     val brush = rememberShimmerBrush()
@@ -269,9 +242,6 @@ fun BrowseSkeleton() {
         modifier = Modifier.testTag("video_skeleton"),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            repeat(4) { bone(Modifier.size(width = 76.dp, height = 32.dp), 8.dp) }
-        }
         bone(Modifier.size(width = 160.dp, height = 20.dp), 6.dp)
         bone(Modifier.fillMaxWidth().aspectRatio(16f / 9f), 16.dp)
         bone(Modifier.fillMaxWidth().height(18.dp), 6.dp)
@@ -441,12 +411,4 @@ private fun NothingFound(state: VideoUiState, onTopic: (String) -> Unit) {
             }
         }
     }
-}
-
-private fun VideoList.label() = when (this) {
-    VideoList.FOUND -> R.string.video_list_found
-    VideoList.SHORTS -> R.string.video_list_shorts
-    VideoList.FAVORITES -> R.string.video_list_favorites
-    VideoList.LATER -> R.string.video_list_later
-    VideoList.RECENT -> R.string.video_list_recent
 }

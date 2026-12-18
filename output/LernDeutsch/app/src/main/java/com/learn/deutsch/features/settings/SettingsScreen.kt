@@ -30,7 +30,6 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
-import androidx.compose.material.icons.outlined.Newspaper
 import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
@@ -100,7 +99,7 @@ import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
-fun SettingsRoute(vm: SettingsViewModel, onNews: () -> Unit = {}, onGrammar: () -> Unit = {}, onNouns: () -> Unit = {}) {
+fun SettingsRoute(vm: SettingsViewModel, onGrammar: () -> Unit = {}, onNouns: () -> Unit = {}) {
     val settings by vm.settings.collectAsStateWithLifecycle()
     val offline by vm.offline.collectAsStateWithLifecycle()
     val voices by vm.voices.collectAsStateWithLifecycle()
@@ -136,11 +135,6 @@ fun SettingsRoute(vm: SettingsViewModel, onNews: () -> Unit = {}, onGrammar: () 
                 text = stringResource(R.string.settings_title),
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.SemiBold
-            )
-            CardContentView(
-                text = stringResource(R.string.news_title),
-                prefixImageVector = Icons.Outlined.Newspaper,
-                onClick = onNews,
             )
             CardContentView(
                 text = stringResource(R.string.grammar_title),
