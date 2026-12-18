@@ -632,9 +632,12 @@ internal fun PlayerSurface(
                     .fillMaxSize()
                     .background(Color.Black.copy(alpha = 0.3f))
             ) {
+                // Not fullscreen: the buttons span the width, the same gap between them and at both edges.
                 Row(
-                    modifier = Modifier.align(Alignment.Center),
-                    horizontalArrangement = if (!inFullScreen) Arrangement.Absolute.SpaceAround else Arrangement.spacedBy(33.dp),
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .then(if (inFullScreen) Modifier else Modifier.fillMaxWidth()),
+                    horizontalArrangement = if (inFullScreen) Arrangement.spacedBy(33.dp) else Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     RoundIcon(

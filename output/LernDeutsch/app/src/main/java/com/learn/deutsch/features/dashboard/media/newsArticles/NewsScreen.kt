@@ -43,8 +43,8 @@ import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
-import androidx.compose.material.icons.filled.KeyboardDoubleArrowLeft
-import androidx.compose.material.icons.filled.KeyboardDoubleArrowRight
+import androidx.compose.material.icons.filled.Category
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.outlined.Newspaper
@@ -65,6 +65,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -87,6 +88,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
@@ -129,6 +131,8 @@ fun NewsAndArticlesRoute(
     val state by vm.state.collectAsStateWithLifecycle()
     val open = state.open
     val playing = state.playing
+    // The category chips, hidden until the floating button is tapped.
+    var showCategory by rememberSaveable { mutableStateOf(false) }
     // The reader and the player take the whole window: the app's navigation bar hides.
     val fullScreen = LocalFullScreenContent.current
     val inside = open != null || playing != null
@@ -143,7 +147,16 @@ fun NewsAndArticlesRoute(
         when {
             open != null -> ArticleScreen(open, state, vm, onSaveWord)
             playing != null -> VideoPlayer(playing, state.videos, vm)
-            else -> NewsScreen(state, vm, filtersOpen, onCloseFilters)
+            else -> Box(Modifier.fillMaxSize()) {
+                NewsScreen(state, vm, filtersOpen, showCategory, onCloseFilters)
+                SmallFloatingActionButtonView(
+                    icon = if (showCategory) Icons.Default.Close else Icons.Default.Category,
+                    contentDescription = stringResource(R.string.news_categories),
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(16.dp),
+                ) { showCategory = !showCategory }
+            }
         }
     }
 }
@@ -154,60 +167,38 @@ private fun NewsScreen(
     state: NewsUiState,
     vm: NewsViewModel,
     filtersOpen: Boolean,
+    showCategory: Boolean,
     onCloseFilters: () -> Unit,
 ) {
     // 16 dp edges and gap below the chips, like the Videos list.
     Column(Modifier
         .fillMaxSize()
         .padding(top = 10.dp)) {
-        if (state.tab == 0) {
+        // Articles' or News videos' categories; they slide in from the right, where the button is.
+        AnimatedVisibility(
+            visible = showCategory,
+            modifier = Modifier.fillMaxWidth(),
+            enter = expandHorizontally(expandFrom = Alignment.End) + fadeIn(),
+            exit = shrinkHorizontally(shrinkTowards = Alignment.End) + fadeOut(),
+        ) {
             LazyRow(
                 contentPadding = PaddingValues(horizontal = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(NewsCategory.entries) { c ->
+                if (state.tab == 0) items(NewsCategory.entries) { c ->
                     FilterChip(
                         state.library.category == c,
                         { vm.setCategory(c) },
                         { Text(stringResource(c.label)) })
+                } else items(VideoCategory.entries) { c ->
+                    FilterChip(
+                        state.library.videoCategory == c,
+                        { vm.setVideoCategory(c) },
+                        { Text(stringResource(c.label)) })
                 }
             }
-            NewsList(state, vm)
-        } else {
-            var showCategory by rememberSaveable { mutableStateOf(false) }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Start
-            ) {
-                IconButton(onClick = { showCategory = !showCategory }) {
-                    Icon(
-                        imageVector = if (showCategory) Icons.Default.KeyboardDoubleArrowRight else Icons.Default.KeyboardDoubleArrowLeft,
-                        contentDescription = stringResource(R.string.news_categories),
-                    )
-                }
-                // The categories slide in from the arrow button and back into it.
-                AnimatedVisibility(
-                    visible = showCategory,
-                    modifier = Modifier.weight(1f),
-                    enter = expandHorizontally(expandFrom = Alignment.End) + fadeIn(),
-                    exit = shrinkHorizontally(shrinkTowards = Alignment.End) + fadeOut(),
-                ) {
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = 12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        items(VideoCategory.entries) { c ->
-                            FilterChip(
-                                state.library.videoCategory == c,
-                                { vm.setVideoCategory(c) },
-                                { Text(stringResource(c.label)) })
-                        }
-                    }
-                }
-            }
-            VideoList(state, vm)
         }
+        if (state.tab == 0) NewsList(state, vm) else VideoList(state, vm)
     }
 
     if (filtersOpen) {
@@ -507,7 +498,7 @@ private fun ArticleScreen(
                 )
             }
             Text(
-                a.source,
+                text = a.source,
                 Modifier.weight(1f),
                 style = MaterialTheme.typography.titleSmall,
                 maxLines = 1
@@ -591,9 +582,6 @@ private fun ArticleScreen(
                             )
                         },
                     )
-//                    listOf(0.75f, 1f, 1.25f).forEach { r ->
-//                        FilterChip(rate == r, { rate = r; if (speaking) vm.listen(a, r) }, { Text("${r}×") })
-//                    }
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Box {
@@ -901,5 +889,22 @@ private fun VideoPlayer(v: NewsVideo, videos: List<NewsVideo>, vm: NewsViewModel
                 }
             }
         }
+    }
+}
+
+@Composable
+fun SmallFloatingActionButtonView(
+    icon: ImageVector,
+    contentDescription: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    SmallFloatingActionButton(
+        onClick = onClick,
+        modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.secondary
+    ) {
+        Icon(icon, contentDescription)
     }
 }
