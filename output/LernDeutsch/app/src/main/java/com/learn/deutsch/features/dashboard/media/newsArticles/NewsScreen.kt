@@ -146,7 +146,9 @@ fun NewsAndArticlesRoute(
     Surface(Modifier.fillMaxSize()) {
         when {
             open != null -> ArticleScreen(open, state, vm, onSaveWord)
-            playing != null -> VideoPlayer(playing, state.videos, vm)
+            playing != null -> state.videos.indexOfFirst { it.id == playing.id }.let { index ->
+                VideoPlayer(playing, index > 0, index in 0 until state.videos.lastIndex, vm::step, vm::closeVideo, vm::image)
+            }
             else -> Box(Modifier.fillMaxSize()) {
                 NewsScreen(state, vm, filtersOpen, showCategory, onCloseFilters)
                 SmallFloatingActionButtonView(
@@ -173,7 +175,7 @@ private fun NewsScreen(
     // 16 dp edges and gap below the chips, like the Videos list.
     Column(Modifier
         .fillMaxSize()
-        .padding(top = 10.dp)) {
+        .padding(top = 8.dp)) {
         // Articles' or News videos' categories; they slide in from the right, where the button is.
         AnimatedVisibility(
             visible = showCategory,
@@ -211,7 +213,7 @@ private fun NewsScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    stringResource(R.string.news_language),
+                    text = stringResource(R.string.news_language),
                     style = MaterialTheme.typography.titleSmall
                 )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -400,7 +402,7 @@ private fun ArticleCard(a: Article, saved: Boolean, vm: NewsViewModel, onClick: 
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     text = a.title,
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MaterialTheme.typography.bodyLarge,
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -771,23 +773,32 @@ private fun VideoCard(v: NewsVideo, watched: Boolean, vm: NewsViewModel) {
     }
 }
 
-/** The video player (shared with the Videos tab) with speed, captions and "Open on YouTube". No downloads. */
+/**
+ * The video player (shared with the Videos tab) with speed, captions and "Open on YouTube". No downloads.
+ * [onStep] plays the previous (-1) or next (1) video; also used by Hören's music.
+ */
 @Composable
-private fun VideoPlayer(v: NewsVideo, videos: List<NewsVideo>, vm: NewsViewModel) {
+internal fun VideoPlayer(
+    v: NewsVideo,
+    hasPrevious: Boolean,
+    hasNext: Boolean,
+    onStep: (Int) -> Unit,
+    onClose: () -> Unit,
+    image: suspend (String, Int) -> android.graphics.Bitmap?,
+) {
     val context = LocalContext.current
     val captionLanguage = LocalLocale.current.platformLocale.language
     val player = remember { YouTubePlayerController(context, captionLanguage) }
     DisposableEffect(player) { onDispose { player.destroy() } }
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { player.pause() }
     LaunchedEffect(v.id) { player.load(v.id, 0, play = true) }
-    // Previous/next play the neighbours in the current video list; the next one starts when a video ends.
-    val index = videos.indexOfFirst { it.id == v.id }
-    DisposableEffect(player) { player.onEnded = { vm.step(1) }; onDispose { player.onEnded = {} } }
+    // Previous/next play the neighbors in the current video list; the next one starts when a video ends.
+    DisposableEffect(player) { player.onEnded = { onStep(1) }; onDispose { player.onEnded = {} } }
     var speed by rememberSaveable { mutableFloatStateOf(1f) }
     var captions by rememberSaveable { mutableStateOf(CaptionMode.OFF) }
     var fullscreen by rememberSaveable { mutableStateOf(false) }
     val poster by produceState<ImageBitmap?>(null, v.thumbnail) {
-        value = vm.image(v.thumbnail)?.asImageBitmap()
+        value = image(v.thumbnail, 640)?.asImageBitmap()
     }
     val actions = PlayerActions(
         player = player, speed = speed, captions = captions, loop = 0,
@@ -802,11 +813,11 @@ private fun VideoPlayer(v: NewsVideo, videos: List<NewsVideo>, vm: NewsViewModel
                 }
             )
         },
-        onLoop = {}, onPrevious = { vm.step(-1) }, onNext = { vm.step(1) },
+        onLoop = {}, onPrevious = { onStep(-1) }, onNext = { onStep(1) },
         onFullscreen = { fullscreen = !fullscreen },
-        hasPrevious = index > 0, hasNext = index in 0 until videos.lastIndex, poster = poster,
+        hasPrevious = hasPrevious, hasNext = hasNext, poster = poster,
     )
-    if (fullscreen) FullscreenPlayer(actions, ended = false, onNext = { vm.step(1) }) {
+    if (fullscreen) FullscreenPlayer(actions, ended = false, onNext = { onStep(1) }) {
         fullscreen = false
     }
     Column(Modifier.fillMaxSize()) {
@@ -815,7 +826,7 @@ private fun VideoPlayer(v: NewsVideo, videos: List<NewsVideo>, vm: NewsViewModel
                 .fillMaxWidth()
                 .padding(4.dp), verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = vm::closeVideo) {
+            IconButton(onClick = onClose) {
                 Icon(
                     Icons.AutoMirrored.Filled.ArrowBack,
                     stringResource(R.string.news_back)

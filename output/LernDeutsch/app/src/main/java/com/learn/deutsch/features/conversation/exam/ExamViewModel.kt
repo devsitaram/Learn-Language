@@ -10,7 +10,7 @@ import com.learn.deutsch.utils.core.UiText
 import com.learn.deutsch.utils.core.catchingNonCancel
 import com.learn.deutsch.utils.core.uiText
 import com.learn.deutsch.data.SettingsRepository
-import com.learn.deutsch.presentation.automate.TOPICS
+import com.learn.deutsch.utils.TOPICS
 import com.learn.deutsch.utils.speech.SpeechInput
 import com.learn.deutsch.utils.speech.SpeechListener
 import com.learn.deutsch.utils.tts.Speaker

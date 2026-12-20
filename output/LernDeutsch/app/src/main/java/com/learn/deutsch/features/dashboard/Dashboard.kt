@@ -36,6 +36,7 @@ import com.learn.deutsch.features.assistants.AssistantTabsRoute
 import com.learn.deutsch.features.dashboard.home.Explore
 import com.learn.deutsch.features.dashboard.home.HomeRoute
 import com.learn.deutsch.features.dashboard.home.LastActivity
+import com.learn.deutsch.features.dashboard.media.MediaMode
 import com.learn.deutsch.features.dashboard.media.MediaTabsRoute
 import com.learn.deutsch.features.dashboard.media.newsArticles.NewsViewModel
 import com.learn.deutsch.features.settings.SettingsRoute
@@ -97,11 +98,11 @@ fun DashboardScreen(
         .collectAsStateWithLifecycle(false)
     // Media tab shows News videos / Articles, else learning videos.
     val newsVm: NewsViewModel = hiltViewModel()
-    var mediaNews by rememberSaveable { mutableStateOf(false) }
+    var mediaMode by rememberSaveable { mutableStateOf(MediaMode.VIDEO) }
 
     // Remember the feature in use for Home's "Continue Learning".
     val context = LocalContext.current
-    LaunchedEffect(tab, speechMode, assistantPage, automateMode, shorts, mediaNews) {
+    LaunchedEffect(tab, speechMode, assistantPage, automateMode, shorts, mediaMode) {
         when (tab) {
             Tab.ASSISTANTS -> when (val f = assistantFeatures.getOrNull(assistantPage)) {
                 Explore.ASSISTANT -> if (speechMode) Explore.LISTENING else f
@@ -109,7 +110,12 @@ fun DashboardScreen(
                 else -> f
             }
 
-            Tab.MEDIA -> if (mediaNews) Explore.NEWS else if (shorts) Explore.REELS else Explore.VIDEOS
+            Tab.MEDIA -> when {
+                mediaMode == MediaMode.NEWS -> Explore.NEWS
+                mediaMode == MediaMode.LISTENING -> Explore.LISTENING
+                shorts -> Explore.REELS
+                else -> Explore.VIDEOS
+            }
             Tab.WORDS -> Explore.VOCABULARY
             else -> null
         }?.let { LastActivity.set(context, it) }
@@ -168,20 +174,17 @@ fun DashboardScreen(
                         Explore.VOCABULARY -> onTab(Tab.WORDS)
                         Explore.GRAMMAR -> onOpenGrammar(null)
                         Explore.NOUNS -> onOpenNouns()
-                        Explore.NEWS -> { newsVm.setTab(0); mediaNews = true; onTab(Tab.MEDIA) }
+                        Explore.NEWS -> { newsVm.setTab(0); mediaMode = MediaMode.NEWS; onTab(Tab.MEDIA) }
                         // The Speaking Coach is part of Talk with AI.
                         Explore.SPEAKING -> {
                             assistantPage = assistantFeatures.indexOf(Explore.TUTOR); onTab(Tab.ASSISTANTS)
                         }
-                        // Speech is part of the Assistant.
-                        Explore.LISTENING -> {
-                            speechMode = true; assistantPage =
-                                assistantFeatures.indexOf(Explore.ASSISTANT); onTab(Tab.ASSISTANTS)
-                        }
+                        // Listening is Media's "Hören" section.
+                        Explore.LISTENING -> { mediaMode = MediaMode.LISTENING; onTab(Tab.MEDIA) }
 
                         // Videos and Reels are the Media tab.
-                        Explore.REELS -> { mediaNews = false; videoVm.showList(VideoList.SHORTS); onTab(Tab.MEDIA) }
-                        Explore.VIDEOS -> { mediaNews = false; videoVm.showList(VideoList.FOUND); onTab(Tab.MEDIA) }
+                        Explore.REELS -> { mediaMode = MediaMode.VIDEO; videoVm.showList(VideoList.SHORTS); onTab(Tab.MEDIA) }
+                        Explore.VIDEOS -> { mediaMode = MediaMode.VIDEO; videoVm.showList(VideoList.FOUND); onTab(Tab.MEDIA) }
                         // Automate is part of the Quiz tab.
                         Explore.AUTOMATE -> {
                             automateMode = true; assistantPage =
@@ -214,7 +217,7 @@ fun DashboardScreen(
                     onSaveWord = saveWord,
                 )
 
-                Tab.MEDIA -> MediaTabsRoute(mediaNews, { mediaNews = it }, videoVm, newsVm, saveWord)
+                Tab.MEDIA -> MediaTabsRoute(mediaMode, { mediaMode = it }, videoVm, newsVm, saveWord)
 
                 Tab.WORDS -> WordsRoute(vocabVm, hiltViewModel()) { entry ->
                     translateVm.load(entry)

@@ -8,7 +8,7 @@ import com.learn.deutsch.BuildConfig
 import com.learn.deutsch.R
 import com.learn.deutsch.ai.AiAssistant
 import com.learn.deutsch.ai.VideoReview
-import com.learn.deutsch.presentation.automate.TOPICS
+import com.learn.deutsch.utils.TOPICS
 import com.learn.deutsch.utils.core.AppException
 import com.learn.deutsch.utils.core.Language
 import com.learn.deutsch.utils.core.uiText
@@ -20,6 +20,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.serialization.Serializable
 import java.io.File
+import java.util.TimeZone
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -84,7 +85,12 @@ class VideoDiscovery @Inject constructor(
     // for the day: reopening the app shows the same videos without searching again.
     private val cacheFile = AtomicFile(File(context.filesDir, "video_searches.json"))
     private var cache: MutableMap<String, Discovery>? = null
-    private val today get() = System.currentTimeMillis() / DAY_MS
+    /** YouTube's quota day: it resets at midnight Pacific time. */
+    private val today: Long
+        get() = System.currentTimeMillis().let { it + PACIFIC.getOffset(it) } / DAY_MS
+
+    /** The quota day the search limit ran out: no more searches until the next one. */
+    @Volatile private var searchQuotaDay = -1L
 
     /** Today's saved results (yesterdays are dropped); read from disk once per app run. */
     private suspend fun cache(): MutableMap<String, Discovery> = cache ?: withContext(Dispatchers.IO) {
@@ -200,6 +206,7 @@ class VideoDiscovery @Inject constructor(
             ?.jsonArray.orEmpty().mapNotNull { parseVideo(it.jsonObject) }
 
     private fun get(path: String, vararg params: Pair<String, String>): JsonObject {
+        if (path == "search" && searchQuotaDay == today) throw AppException(uiText(R.string.video_error_quota))
         val url = "${CommonUrl.YOUTUBE_API}$path".toHttpUrl().newBuilder().apply {
             params.forEach { [k, v] -> addQueryParameter(k, v) }
             addQueryParameter("key", BuildConfig.YOUTUBE_API_KEY)
@@ -211,9 +218,13 @@ class VideoDiscovery @Inject constructor(
         }
         return response.use {
             val body = it.body.string()
+            // 429 / rateLimitExceeded: the daily "Search Queries" limit (100 per project).
+            val quota = !it.isSuccessful &&
+                (it.code == 429 || listOf("quotaExceeded", "dailyLimitExceeded", "rateLimitExceeded").any { r -> r in body })
+            if (quota && path == "search") searchQuotaDay = today
             if (!it.isSuccessful) throw AppException(
                 when {
-                    "quotaExceeded" in body || "dailyLimitExceeded" in body -> uiText(R.string.video_error_quota)
+                    quota -> uiText(R.string.video_error_quota)
                     "API_KEY" in body || "keyInvalid" in body || "accessNotConfigured" in body -> uiText(
                         R.string.video_error_key
                     )
@@ -228,6 +239,7 @@ class VideoDiscovery @Inject constructor(
     private companion object {
         const val MAX_REVIEW = 15
         const val DAY_MS = 24 * 60 * 60 * 1000L
+        val PACIFIC: TimeZone = TimeZone.getTimeZone("America/Los_Angeles")
     }
 }
 

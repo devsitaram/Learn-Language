@@ -166,6 +166,24 @@ data class AiStory(
     val music: String = "",
 )
 
+/** A Hören listening lesson: German [transcript] to be read aloud and its English [translation]. */
+@Serializable
+data class AiListening(
+    val titleDe: String = "",
+    val titleEn: String = "",
+    val descriptionDe: String = "",
+    val descriptionEn: String = "",
+    val transcript: String = "",
+    val translation: String = "",
+)
+
+/** A Hören comprehension question; [answer] is the index of the right option. */
+@Serializable
+data class ListeningQuestion(val question: String = "", val options: List<String> = emptyList(), val answer: Int = 0)
+
+@Serializable
+private class ListeningQuiz(val questions: List<ListeningQuestion> = emptyList())
+
 class AiException(text: UiText, cause: Throwable? = null) : AppException(text, cause)
 
 /**
@@ -460,6 +478,53 @@ class AiAssistant @Inject constructor(
             jsonReply = false,
         ).content
     )
+
+    /** A German listening text of [kind] (see AudioCategory) about [topic] for a [level] ("A2") learner. */
+    suspend fun listeningLesson(topic: String, kind: String, level: String): AiListening {
+        val words = when (level) { "A1" -> 80; "A2" -> 120; "B1" -> 180; "B2" -> 230; else -> 280 }
+        val prompt = """
+            You write German listening lessons for learners at CEFR level $level.
+            Write $kind about the user's topic, about $words words, in natural, correct German that uses
+            only vocabulary and grammar a $level learner understands. It will be read aloud by a text-to-speech voice,
+            so no emojis, lists or markdown. Then translate it faithfully into English with the same line breaks.
+            Reply with JSON only:
+            {"titleDe": "...", "titleEn": "...", "descriptionDe": "one sentence", "descriptionEn": "one sentence",
+             "transcript": "the German text, paragraphs separated by \n", "translation": "the English translation"}
+        """.trimIndent()
+        val lesson = decodeObject(
+            completeChat(listOf(ChatMessage("system", prompt), ChatMessage("user", topic)), temperature = 0.7).content,
+            AiListening.serializer(),
+        )
+        if (lesson.transcript.isBlank() || lesson.titleDe.isBlank()) throw AiException(uiText(R.string.error_ai_format))
+        return lesson
+    }
+
+    /**
+     * 3–5 multiple-choice questions on what [transcript] says, in simple German for a [level] learner,
+     * to answer after listening (the transcript stays hidden). Broken questions are dropped.
+     */
+    suspend fun listeningQuiz(transcript: String, level: String): List<ListeningQuestion> {
+        val prompt = """
+            Write 4 multiple-choice listening comprehension questions about the user's German text, for a
+            CEFR $level learner who has only heard it. Ask about its content (who, what, where, when, why),
+            not about single words. Questions and options in simple German; 3 options each, exactly one correct;
+            "answer" is the 0-based index of the correct option.
+            Reply with JSON only: {"questions": [{"question": "...", "options": ["...", "...", "..."], "answer": 0}]}
+        """.trimIndent()
+        val quiz = decodeObject(
+            completeChat(listOf(ChatMessage("system", prompt), ChatMessage("user", transcript)), temperature = 0.3).content,
+            ListeningQuiz.serializer(),
+        )
+        val valid = quiz.questions.filter { q ->
+            q.question.isNotBlank() && q.options.size >= 2 && q.options.none { it.isBlank() } && q.answer in q.options.indices
+        }.take(5)
+        if (valid.size < 3) throw AiException(uiText(R.string.error_ai_format))
+        // Models tend to put the right answer first; shuffle so position gives nothing away.
+        return valid.map { q ->
+            val options = q.options.shuffled()
+            q.copy(options = options, answer = options.indexOf(q.options[q.answer]))
+        }
+    }
 
     /** Model output, and whether the on-device model wrote it. */
     private class Completion(val content: String, val local: Boolean)
