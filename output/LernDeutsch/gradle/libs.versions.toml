@@ -24,6 +24,7 @@ iconsExtended = "1.7.8"
 litertlm = "0.20.1"
 youtubePlayer = "13.1.0"
 media3 = "1.11.1"
+work = "2.12.0"
 navigationCompose = "2.10.2"
 material3 = "1.5.0"
 
@@ -62,6 +63,7 @@ litertlm = { group = "com.google.ai.edge.litertlm", name = "litertlm-android", v
 youtube-player = { group = "com.pierfrancescosoffritti.androidyoutubeplayer", name = "core", version.ref = "youtubePlayer" }
 media3-exoplayer = { group = "androidx.media3", name = "media3-exoplayer", version.ref = "media3" }
 media3-session = { group = "androidx.media3", name = "media3-session", version.ref = "media3" }
+work-runtime = { group = "androidx.work", name = "work-runtime-ktx", version.ref = "work" }
 coroutines-play-services = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-play-services", version.ref = "coroutines" }
 coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutines" }
 serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "serialization" }

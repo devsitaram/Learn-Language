@@ -155,7 +155,7 @@
     <!-- Conversation screen -->
     <string name="conversation_title">Gespräch</string>
     <string name="tab_talk_with_ai">Mit KI sprechen</string>
-    <string name="conversation_listening">Hört zu (%1$s)… %2$s</string>
+    <string name="conversation_listening">Hört zu (%1$s)…</string>
 
     <!-- Quiz (Gespräch-Tab) -->
     <string name="conversation_tab_quiz">Quiz</string>
@@ -359,6 +359,8 @@
     <string name="vocab_know">Weiß ich</string>
     <string name="vocab_dont_know">Weiß ich nicht</string>
     <string name="vocab_reminder_channel">Wiederholungs-Erinnerungen</string>
+    <string name="offline_channel">Offline-Downloads</string>
+    <string name="offline_ai_notification">Offline-KI wird heruntergeladen</string>
     <string name="vocab_reminder_title">Zeit für deine Vokabeln</string>
     <plurals name="vocab_reminder_text">
         <item quantity="one">%1$d Karte wartet auf dich.</item>
@@ -547,6 +549,7 @@
     <string name="video_not_configured_title">Die Videosuche ist nicht eingerichtet</string>
     <string name="video_not_configured">Trage einen YouTube-Data-API-v3-Schlüssel in local.properties als youtube.apiKey=… ein und baue neu (Debug-Builds). Release-Builds brauchen einen eigenen Server, der YouTube durchsucht, damit kein Schlüssel in der App steckt.</string>
     <string name="video_error_quota">Das YouTube-Suchlimit für heute ist erreicht. Versuche es morgen wieder.</string>
+    <string name="video_needs_internet">Kein Internet. YouTube-Videos lassen sich nur online abspielen.</string>
     <string name="video_error_key">Der YouTube-API-Schlüssel ist ungültig oder die YouTube Data API ist dafür nicht aktiviert.</string>
     <string name="video_error_search">Videos konnten nicht geladen werden.</string>
     <string name="video_error_play">Dieses Video kann hier nicht abgespielt werden, daher kommt das nächste.</string>

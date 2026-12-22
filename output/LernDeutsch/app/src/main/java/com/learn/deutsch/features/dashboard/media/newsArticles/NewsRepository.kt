@@ -6,6 +6,8 @@ import android.graphics.BitmapFactory
 import android.util.LruCache
 import androidx.core.util.AtomicFile
 import com.learn.deutsch.R
+import com.learn.deutsch.data.lastResult
+import com.learn.deutsch.data.offlineDir
 import com.learn.deutsch.features.dashboard.media.video.VideoDiscovery
 import com.learn.deutsch.utils.core.AppException
 import com.learn.deutsch.utils.core.uiText
@@ -15,6 +17,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -23,10 +26,13 @@ import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Publisher RSS feeds and YouTube news videos, cached for the app run, plus the user's [NewsLibrary]. */
+/**
+ * Publisher RSS feeds and YouTube news videos, cached for the app run and the last ones kept on
+ * the phone for offline ([lastResult]), plus the user's [NewsLibrary].
+ */
 @Singleton
 class NewsRepository @Inject constructor(
-    @ApplicationContext context: Context,
+    @ApplicationContext private val context: Context,
     private val client: OkHttpClient,
     private val json: Json,
     private val discovery: VideoDiscovery,
@@ -49,7 +55,8 @@ class NewsRepository @Inject constructor(
         val results = list.map { feed ->
             async(Dispatchers.IO) {
                 feeds[feed.url]?.takeIf { !force && now - it.at < TTL_MS }?.articles
-                    ?: runCatching { fetch(feed) }.onSuccess { feeds[feed.url] = Cached(it, now) }
+                    ?: runCatching { lastResult(offlineDir(context), json, "feed:${feed.url}", ListSerializer(Article.serializer())) { fetch(feed) } }
+                        .onSuccess { feeds[feed.url] = Cached(it, now) }
                         .getOrElse { feeds[feed.url]?.articles }
             }
         }.awaitAll()
@@ -85,10 +92,10 @@ class NewsRepository @Inject constructor(
     suspend fun videos(query: String, language: String?, newest: Boolean): List<NewsVideo> {
         val key = "$query|$language|$newest"
         // relevanceLanguage only biases the search, so drop videos tagged with another audio language.
-        return videos[key] ?: discovery.news(query, language, newest)
-            .filter { language == null || it.audioLanguage == null || it.audioLanguage.startsWith(language) }
-            .map {
-            NewsVideo(it.id, it.title, it.channel, it.description, it.thumbnail, it.durationSec, it.published)
+        return videos[key] ?: lastResult(offlineDir(context), json, "news:$key", ListSerializer(NewsVideo.serializer())) {
+            discovery.news(query, language, newest)
+                .filter { language == null || it.audioLanguage == null || it.audioLanguage.startsWith(language) }
+                .map { NewsVideo(it.id, it.title, it.channel, it.description, it.thumbnail, it.durationSec, it.published) }
         }.also { videos[key] = it }
     }
 

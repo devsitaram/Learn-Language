@@ -16,7 +16,10 @@ import com.learn.deutsch.utils.speech.SpeechState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -47,6 +50,37 @@ class VoiceSessionTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
+    /** A second passes: enough for each step, far below the 30 s idle limit (advanceUntilIdle would reach it). */
+    private fun TestScope.settle() {
+        advanceTimeBy(1.seconds)
+        runCurrent()
+    }
+
+    @Test
+    fun micTurnsOffAfterThirtySecondsWithoutTalking() = runTest(dispatcher) {
+        val settings = SettingsRepository(FakeDataStore())
+        val speech = FakeSpeech()
+        val speaker = FakeSpeaker()
+        val vm = AiConversationViewModel(AiAssistant(api, settings, AppModule.json()), speech, speaker, settings)
+        vm.toggleVoiceSession()
+        advanceTimeBy(20.seconds)
+
+        // Talking and the answer restart the 30 s: after it is read, 29 s of silence still listen.
+        speech.state.value = SpeechState()
+        speech.listener!!.onFinal("Mir geht es gut")
+        settle()
+        advanceTimeBy(60.seconds) // reading a long answer aloud doesn't count
+        speaker.state.value = speaker.state.value.copy(speakingId = null)
+        advanceTimeBy(29.seconds)
+        runCurrent()
+        assertTrue(vm.state.value.voiceSession)
+
+        advanceTimeBy(2.seconds)
+        runCurrent()
+        assertFalse("30 s without words", vm.state.value.voiceSession)
+        assertNull(speech.state.value.listening)
+    }
+
     @Test
     fun listensAnswersAloudAndListensAgainUntilStopped() = runTest(dispatcher) {
         val settings = SettingsRepository(FakeDataStore())
@@ -55,14 +89,14 @@ class VoiceSessionTest {
         val vm = AiConversationViewModel(AiAssistant(api, settings, AppModule.json()), speech, speaker, settings)
 
         vm.toggleVoiceSession()
-        advanceUntilIdle()
+        settle()
         assertTrue(vm.state.value.voiceSession)
         assertEquals(1, speech.starts)
 
         // The user said a sentence: like the real recognizer, it stops listening, then delivers it.
         speech.state.value = SpeechState()
         speech.listener!!.onFinal("Mir geht es gut")
-        advanceUntilIdle()
+        settle()
 
         // It listens while the answer is written; once it is read aloud on the loudspeaker, the
         // microphone pauses instead of hearing it.
@@ -71,17 +105,17 @@ class VoiceSessionTest {
         assertNull(speech.state.value.listening)
 
         speaker.state.value = speaker.state.value.copy(speakingId = null) // finished reading
-        advanceUntilIdle()
+        settle()
         assertEquals("listening again by itself", 3, speech.starts)
 
         // Silence (stopped without words) keeps the conversation going.
         speech.state.value = SpeechState()
-        advanceUntilIdle()
+        settle()
         assertEquals(4, speech.starts)
 
         // Tapping the mic again ends it.
         vm.toggleVoiceSession()
-        advanceUntilIdle()
+        settle()
         assertFalse(vm.state.value.voiceSession)
         assertNull(speech.state.value.listening)
         assertEquals(4, speech.starts)
@@ -94,18 +128,18 @@ class VoiceSessionTest {
         val speaker = FakeSpeaker()
         val vm = AiConversationViewModel(AiAssistant(api, settings, AppModule.json()), speech, speaker, settings)
         vm.toggleVoiceSession()
-        advanceUntilIdle()
+        settle()
 
         speech.state.value = SpeechState()
         speech.listener!!.onFinal("Mir geht es gut")
-        advanceUntilIdle()
+        settle()
         assertNotNull(speaker.state.value.speakingId)
         assertEquals("listening while answering", 2, speech.starts)
 
         // The user talking meanwhile cuts the answer off and is sent.
         speech.state.value = SpeechState()
         speech.listener!!.onFinal("Ich habe eine Frage")
-        advanceUntilIdle()
+        settle()
         assertEquals("Ich habe eine Frage", vm.state.value.messages[2].text)
         assertEquals(3, speech.starts)
         vm.endVoiceSession()
@@ -117,10 +151,10 @@ class VoiceSessionTest {
         val speech = FakeSpeech()
         val vm = AiConversationViewModel(AiAssistant(api, settings, AppModule.json()), speech, FakeSpeaker(), settings)
         vm.toggleVoiceSession()
-        advanceUntilIdle()
+        settle()
 
         vm.stopActiveVoice() // switching Conversation tabs (leaving the screen / app call endVoiceSession)
-        advanceUntilIdle()
+        settle()
         assertFalse(vm.state.value.voiceSession)
         assertNull(speech.state.value.listening)
         assertEquals(1, speech.starts)

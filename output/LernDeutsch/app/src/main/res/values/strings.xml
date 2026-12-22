@@ -167,7 +167,7 @@
     <!-- Conversation screen -->
     <string name="conversation_title">Conversation</string>
     <string name="tab_talk_with_ai">Talk with AI</string>
-    <string name="conversation_listening">Listening (%1$s)… %2$s</string>
+    <string name="conversation_listening">Listening (%1$s)…</string>
 
     <!-- Quiz (Conversation tab) -->
     <string name="conversation_tab_quiz">Quiz</string>
@@ -374,6 +374,8 @@
     <string name="vocab_know">Know</string>
     <string name="vocab_dont_know">Don\'t know</string>
     <string name="vocab_reminder_channel">Review reminders</string>
+    <string name="offline_channel">Offline downloads</string>
+    <string name="offline_ai_notification">Downloading the offline AI</string>
     <string name="vocab_reminder_title">Time for your vocabulary review</string>
     <plurals name="vocab_reminder_text">
         <item quantity="one">%1$d card is waiting for you.</item>
@@ -562,6 +564,7 @@
     <string name="video_not_configured_title">Video search is not set up</string>
     <string name="video_not_configured">Add a YouTube Data API v3 key to local.properties as youtube.apiKey=… and rebuild (debug builds). Release builds need your own server that searches YouTube, so that no key is inside the app.</string>
     <string name="video_error_quota">Today\'s YouTube search limit is reached. Try again tomorrow.</string>
+    <string name="video_needs_internet">No internet. YouTube videos can only be played online.</string>
     <string name="video_error_key">The YouTube API key is invalid, or the YouTube Data API is not enabled for it.</string>
     <string name="video_error_search">Videos could not be loaded.</string>
     <string name="video_error_play">This video can\'t be played here, so the next one is shown.</string>

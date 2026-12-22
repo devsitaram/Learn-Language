@@ -200,6 +200,7 @@ fun ShortsPlayer(
                                 }
                                 if (page == playing) CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                             }
+                            OfflineNotice()
                         }
 
                         Column(

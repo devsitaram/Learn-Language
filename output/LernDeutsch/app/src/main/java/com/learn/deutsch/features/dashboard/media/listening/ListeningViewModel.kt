@@ -170,7 +170,7 @@ class ListeningViewModel @Inject constructor(
             }
         }, ContextCompat.getMainExecutor(context))
         viewModelScope.launch {
-            val library = repo.load()
+            val library = repo.withBackgroundDownloads(repo.load())
             _state.update { it.copy(library = library, level = library.level ?: repo.videoLevel()) }
             refreshList()
             load(force = false)

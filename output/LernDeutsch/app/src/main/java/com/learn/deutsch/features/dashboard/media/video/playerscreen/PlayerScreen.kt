@@ -94,6 +94,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import com.learn.deutsch.utils.wrapper.rememberIsOnline
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -613,6 +614,7 @@ internal fun PlayerSurface(
         if (!player.started) actions.poster?.let {
             Image(it, null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
         }
+        OfflineNotice()
         // Over the WebView, which would otherwise take the tap.
         Box(
             modifier = Modifier
@@ -733,6 +735,20 @@ internal fun PlayerView(player: YouTubePlayerController, inFullScreen: Boolean, 
     if (inFullScreen || player.fullscreenHosts == 0) AndroidView(
         factory = { player.view.also { (it.parent as? ViewGroup)?.removeView(it) } },
         modifier = modifier
+    )
+}
+
+/** YouTube only streams (its terms allow no saving): offline, say so over the player and poster. Call last. */
+@Composable
+internal fun OfflineNotice() {
+    if (!rememberIsOnline()) Text(
+        text = stringResource(R.string.video_needs_internet),
+        modifier = Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(Color.Black.copy(alpha = 0.6f))
+            .padding(12.dp),
+        color = Color.White,
+        textAlign = TextAlign.Center,
     )
 }
 

@@ -293,7 +293,7 @@ private fun StoryTextPart(
             .fillMaxWidth()
             .bringIntoViewRequester(follow)
             .drawBehind {
-                val (c, r) = playButton(layout, playIcon?.minus(start), justify) ?: return@drawBehind
+                val [c, r] = playButton(layout, playIcon?.minus(start), justify) ?: return@drawBehind
                 // ▶ in a circle, like a media play button; the triangle a bit right of center
                 // so it looks centered.
                 drawCircle(playColor, radius = r, center = c, style = Stroke(1.5.dp.toPx()))

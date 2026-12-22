@@ -1,6 +1,13 @@
 package com.learn.deutsch.features.conversation
 
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +23,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.DeleteSweep
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalIconButton
@@ -122,16 +131,10 @@ fun TalkWithAiScreen(
     onDismissMessage: () -> Unit,
 ) {
     var draft by rememberSaveable { mutableStateOf("") }
+    var showOptions by rememberSaveable { mutableStateOf(false) } // coach options row, hidden at first
     val listState = rememberLazyListState()
     val starters = Suggestions.pick(Suggestions.chat, state.practiceLanguage, state.micLanguage)
 
-    // Re-run when the AI reply fills in (same size, new content); the huge offset clamps to the bottom.
-    LaunchedEffect(state.messages.lastOrNull()) {
-        if (state.messages.isNotEmpty()) listState.animateScrollToItem(
-            state.messages.lastIndex,
-            Int.MAX_VALUE
-        )
-    }
     val latestError = state.messages.lastOrNull { it.error != null }
     val snackbar = LocalAppSnackbar.current
     val openSettings = LocalOpenSettings.current
@@ -156,6 +159,14 @@ fun TalkWithAiScreen(
     val suggestions = remember(state.messages) {
         state.messages.lastOrNull()?.takeIf { !it.fromUser }?.suggestions.orEmpty()
     }
+    // To the very bottom (the suggestions under the last message) when the AI reply fills in (same size,
+    // new content) or the "Listening…" line shrinks the list; the huge offset clamps to the bottom.
+    LaunchedEffect(state.messages.lastOrNull(), isListening) {
+        if (state.messages.isNotEmpty()) listState.animateScrollToItem(
+            state.messages.lastIndex + if (suggestions.isEmpty()) 0 else 1,
+            Int.MAX_VALUE
+        )
+    }
 
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
@@ -166,7 +177,7 @@ fun TalkWithAiScreen(
         ) {
             Column {
                 Row(
-                    modifier = Modifier,
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
@@ -192,12 +203,33 @@ fun TalkWithAiScreen(
                     }
                 }
 
-                CheckBoxView(
-                    text = stringResource(R.string.ai_chat_auto_speak),
-                    isChecked = state.autoSpeak,
-                    onCheckedChange = onAutoSpeak
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    CheckBoxView(
+                        modifier = Modifier.weight(1f), // it fills the width; leave room for the arrow
+                        text = stringResource(R.string.ai_chat_auto_speak),
+                        isChecked = state.autoSpeak,
+                        onCheckedChange = onAutoSpeak
+                    )
+                    // ▼ shows the coach options below, ▲ hides them again.
+                    IconButton(onClick = { showOptions = !showOptions }) {
+                        Icon(
+                            imageVector = if (showOptions) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                            contentDescription = stringResource(if (showOptions) R.string.action_collapse else R.string.action_expand),
+                            // The theme's accent: readable in light and dark (the inherited content color isn't here).
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
                 // Always coached: the level and what to practise; the AI adapts its questions, words and explanations.
+                AnimatedVisibility(
+                    visible = showOptions,
+                    enter = expandVertically() + fadeIn(),
+                    exit = shrinkVertically() + fadeOut(),
+                ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -214,6 +246,7 @@ fun TalkWithAiScreen(
                         selected = state.micLanguage,
                         onSelect = onMicLanguage,
                     )
+                }
                 }
 //                SessionScores(state.messages)
             }
@@ -283,17 +316,22 @@ fun TalkWithAiScreen(
                                 }
                             }
                         }
+                        if (isListening) Spacer(Modifier.padding(8.dp))
                     }
                 }
             }
 
-            if (isListening) {
+            // Rises up from the input field when listening starts, sinks back into it when it stops.
+            AnimatedVisibility(
+                visible = isListening,
+                enter = expandVertically(expandFrom = Alignment.Bottom) + slideInVertically { it } + fadeIn(),
+                exit = shrinkVertically(shrinkTowards = Alignment.Bottom) + slideOutVertically { it } + fadeOut(),
+            ) {
                 Text(
-                    text = stringResource(
-                        R.string.conversation_listening,
-                        stringResource(state.micLanguage.nameRes),
-                        state.partial,
-                    ),
+                    // Nothing heard yet: "Listening (German)…"; then the words as they are recognized.
+                    text = state.partial.ifBlank {
+                        stringResource(R.string.conversation_listening, stringResource(state.micLanguage.nameRes), "")
+                    },
                     color = MaterialTheme.colorScheme.error,
                 )
             }
@@ -458,29 +496,6 @@ private fun CoachFeedback(m: AiChatMessage) {
             stringResource(R.string.coach_pronunciation_tip, tip),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.error,
-        )
-    }
-}
-
-/** Average fluency and pronunciation over the scored turns of this session; hidden before the first. */
-@Composable
-private fun SessionScores(messages: List<AiChatMessage>) {
-    val fluency = messages.mapNotNull { it.fluency }
-    val pronunciation = messages.mapNotNull { it.pronunciationScore }
-    if (fluency.isEmpty() && pronunciation.isEmpty()) return
-    Row(
-        Modifier.padding(top = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(stringResource(R.string.coach_session), style = MaterialTheme.typography.labelLarge)
-        if (fluency.isNotEmpty()) ScoreBadge(
-            stringResource(R.string.coach_fluency),
-            fluency.average().toInt()
-        )
-        if (pronunciation.isNotEmpty()) ScoreBadge(
-            stringResource(R.string.coach_pronunciation),
-            pronunciation.average().toInt()
         )
     }
 }

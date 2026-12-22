@@ -6,6 +6,8 @@ import android.graphics.BitmapFactory
 import androidx.core.util.AtomicFile
 import com.learn.deutsch.BuildConfig
 import com.learn.deutsch.R
+import com.learn.deutsch.data.lastResult
+import com.learn.deutsch.data.offlineDir
 import com.learn.deutsch.ai.AiAssistant
 import com.learn.deutsch.ai.VideoReview
 import com.learn.deutsch.utils.TOPICS
@@ -19,6 +21,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
 import java.io.File
 import java.util.TimeZone
 import kotlin.time.Duration.Companion.seconds
@@ -74,7 +77,7 @@ private class SearchCache(val day: Long, val results: Map<String, Discovery>)
  */
 @Singleton
 class VideoDiscovery @Inject constructor(
-    @ApplicationContext context: Context,
+    @ApplicationContext private val context: Context,
     private val client: OkHttpClient,
     private val json: Json,
     private val assistant: AiAssistant,
@@ -111,9 +114,15 @@ class VideoDiscovery @Inject constructor(
         }
     }
 
+    /** Today's result, else a new search; offline (or out of quota) the last one found for it. */
     suspend fun find(language: Language, level: CefrLevel, topic: String): Discovery {
         val key = "$language|$level|${topic.trim().lowercase()}"
-        cache()[key]?.let { return it }
+        return cache()[key] ?: lastResult(offlineDir(context), json, "find:$key", Discovery.serializer()) {
+            search(key, language, level, topic)
+        }
+    }
+
+    private suspend fun search(key: String, language: Language, level: CefrLevel, topic: String): Discovery {
         val candidates = withContext(Dispatchers.IO) {
             learningCandidates(
                 details(searchIds(searchQuery(language, level, topic), language)),
@@ -161,6 +170,9 @@ class VideoDiscovery @Inject constructor(
      * Keyword-checked, no AI review.
      */
     suspend fun shorts(language: Language, random: Random = Random): List<LearningVideo> =
+        lastResult(offlineDir(context), json, "shorts:$language", ListSerializer(LearningVideo.serializer())) { searchShorts(language, random) }
+
+    private suspend fun searchShorts(language: Language, random: Random): List<LearningVideo> =
         withContext(Dispatchers.IO) {
             val order = listOf("relevance", "viewCount", "date").random(random)
             val learn = if (language == Language.GERMAN) "learn german" else "learn English"

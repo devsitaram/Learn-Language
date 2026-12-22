@@ -33,9 +33,11 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.Cache
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
+import java.io.File
 import java.util.concurrent.TimeUnit
 import javax.inject.Singleton
 
@@ -60,9 +62,18 @@ object AppModule {
     }
 
     @Provides @Singleton
-    fun okHttp(): OkHttpClient = OkHttpClient.Builder()
+    fun okHttp(@ApplicationContext context: Context): OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(10, TimeUnit.SECONDS)
         .readTimeout(60, TimeUnit.SECONDS) // LLM responses can be slow
+        // Thumbnails and covers seen once also show offline: pictures are kept a week on disk.
+        // Nothing else is stored (the offline AI model alone is GBs).
+        .cache(Cache(File(context.cacheDir, "http"), 50L * 1024 * 1024))
+        .addNetworkInterceptor { chain ->
+            val response = chain.proceed(chain.request())
+            val image = response.header("Content-Type")?.startsWith("image/") == true
+            response.newBuilder().removeHeader("Pragma")
+                .header("Cache-Control", if (image) "public, max-age=604800" else "no-store").build()
+        }
         .build()
 
     @Provides @Singleton

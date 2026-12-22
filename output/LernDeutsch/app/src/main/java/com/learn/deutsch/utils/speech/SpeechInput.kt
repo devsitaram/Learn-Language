@@ -77,8 +77,12 @@ internal fun matching(language: Language, tags: List<String>): String? {
 
 // API 31+ error codes. Named here because using the SpeechRecognizer constants on minSdk 24
 // raises an InlinedApi lint warning, although the compiler inlines them anyway.
+private const val ERROR_SERVER_DISCONNECTED = 11
 private const val ERROR_LANGUAGE_NOT_SUPPORTED = 12
 private const val ERROR_LANGUAGE_UNAVAILABLE = 13
+
+/** The recognizer service dropped or wasn't ready (often right after a restart): a hiccup, not a real failure. */
+private val HICCUP_ERRORS = setOf(ERROR_SERVER_DISCONNECTED, SpeechRecognizer.ERROR_CLIENT)
 
 /** Errors that, without internet, mean "this phone has no on-device speech pack for the language (yet)". */
 private val OFFLINE_ERRORS = setOf(
@@ -263,9 +267,10 @@ class AndroidSpeechInput @Inject constructor(
                         return retry { listen(id, language, attempt.copy(onDevice = true), listener, silenceMs) }
                     }
                 }
-                val silence = error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT
-                // untilSilence: silence (or a hiccup after some words) completes quietly; nothing
-                // heard at all just ends, without "Didn't catch that".
+                val silence = error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT ||
+                    error in HICCUP_ERRORS
+                // untilSilence: silence or a service hiccup (or any error after some words) completes quietly;
+                // nothing heard at all just ends, without "Didn't catch that" (hands-free then listens again).
                 if (untilSilence && (silence || heard.isNotBlank())) complete()
                 else finish(speechErrorMessage(error, language, attempt.offline))
             }

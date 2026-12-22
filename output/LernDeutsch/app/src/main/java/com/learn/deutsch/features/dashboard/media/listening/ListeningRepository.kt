@@ -12,6 +12,8 @@ import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import androidx.core.util.AtomicFile
 import com.learn.deutsch.R
+import com.learn.deutsch.data.lastResult
+import com.learn.deutsch.data.offlineDir
 import com.learn.deutsch.ai.AiAssistant
 import com.learn.deutsch.features.dashboard.media.video.CefrLevel
 import com.learn.deutsch.features.dashboard.media.video.VideoDiscovery
@@ -26,6 +28,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -63,9 +66,12 @@ class ListeningRepository @Inject constructor(
         val results = PODCASTS.map { feed ->
             async(Dispatchers.IO) {
                 runCatching {
-                    client.newCall(Request.Builder().url(feed.url).header("User-Agent", "Mozilla/5.0").build()).execute().use {
-                        if (!it.isSuccessful) error("HTTP ${it.code}")
-                        parsePodcast(it.body.byteStream(), feed)
+                    // Offline: the episodes last seen (kept on the phone).
+                    lastResult(offlineDir(context), json, "podcast:${feed.url}", ListSerializer(AudioItem.serializer())) {
+                        client.newCall(Request.Builder().url(feed.url).header("User-Agent", "Mozilla/5.0").build()).execute().use {
+                            if (!it.isSuccessful) error("HTTP ${it.code}")
+                            parsePodcast(it.body.byteStream(), feed)
+                        }
                     }
                 }.getOrNull()
             }
@@ -139,9 +145,31 @@ class ListeningRepository @Inject constructor(
         }
     }
 
+    /** Where [download] keeps [item] (the same path every time, so a background download is found later). */
+    private fun fileFor(item: AudioItem) = File(audioDir, UUID.nameUUIDFromBytes(item.id.encodeToByteArray()).toString() + ".mp3")
+
+    /**
+     * [library] plus the saved podcast episodes the background work ([com.learn.deutsch.data.OfflineWork])
+     * downloaded; it only writes the files, so the open screen never overwrites its record.
+     */
+    suspend fun withBackgroundDownloads(library: ListeningLibrary): ListeningLibrary = withContext(Dispatchers.IO) {
+        val found = library.favorites.mapNotNull { library.known[it] }
+            .filter { it.type == AudioType.PODCAST && it.id !in library.downloads }
+            .mapNotNull { item -> fileFor(item).takeIf { it.exists() }?.let { item.id to it.path } }
+        if (found.isEmpty()) library else library.copy(downloads = library.downloads + found)
+    }
+
+    /** Background, on Wi-Fi: every saved podcast episode that is not on the phone yet. */
+    suspend fun downloadFavorites() {
+        val library = load()
+        library.favorites.mapNotNull { library.known[it] }
+            .filter { it.type == AudioType.PODCAST && it.id !in library.downloads && !fileFor(it).exists() }
+            .forEach { runCatching { download(it) } }
+    }
+
     /** Saves a podcast episode for offline listening; returns the file path. */
     suspend fun download(item: AudioItem): String = withContext(Dispatchers.IO) {
-        val out = File(audioDir, UUID.nameUUIDFromBytes(item.id.encodeToByteArray()).toString() + ".mp3")
+        val out = fileFor(item)
         val part = File(out.path + ".part")
         try {
             client.newCall(Request.Builder().url(item.audioUrl).build()).execute().use {

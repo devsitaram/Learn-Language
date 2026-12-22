@@ -21,6 +21,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.job
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -238,26 +239,34 @@ class AiConversationViewModel @Inject constructor(
      * Listens all the time, like a real conversation: whatever the user says is sent, also while
      * the answer is still written, which it then replaces. While the app talks, the loudspeaker
      * would reach the mic, so it pauses; with headphones it keeps listening and the user can cut
-     * the answer off. Silence just keeps listening. It ends on [endVoiceSession] (mic tapped, screen or tab left, app in the
-     * background) or on a mic error, which is shown.
+     * the answer off. Silence keeps listening for up to [IDLE_LIMIT], then the mic turns off. It ends on [endVoiceSession]
+     * (mic tapped, screen or tab left, app in the background) or on a mic error, which is shown.
      */
     private fun startVoiceSession() {
         speaker.stop()
         speech.clearError()
         _state.update { it.copy(voiceSession = true) }
         sessionJob = viewModelScope.launch {
+            // Runs while nobody talks; the user's words or the app's answer restart it.
+            var idle: Job? = null
             try {
                 while (_state.value.voiceSession) {
-                    if (!speech.headphones) speaker.state.first { it.speakingId == null }
+                    if (!speech.headphones && speaker.state.value.speakingId != null) {
+                        idle?.cancel(); idle = null
+                        speaker.state.first { it.speakingId == null }
+                    }
+                    if (idle == null) idle = launch { delay(IDLE_LIMIT); endVoiceSession() }
                     val heard = listenOnce()
                     if (heard == null) {
                         if (speech.state.value.error != null) break // mic or recognizer problem: stop, show it
                         continue // nothing said: keep listening
                     }
+                    idle.cancel(); idle = null
                     interrupt()
                     send(heard)
                 }
             } finally {
+                idle?.cancel()
                 _state.update { it.copy(voiceSession = false, listening = false, partial = "") }
             }
         }
@@ -345,6 +354,9 @@ class AiConversationViewModel @Inject constructor(
 
     companion object {
         fun speakId(m: AiChatMessage) = "ai_chat:${m.id}"
+
+        /** Hands-free mic turns itself off after this long without anyone talking. */
+        val IDLE_LIMIT = 30.seconds
 
         private val ids = AtomicLong()
         private fun nextId() = ids.getAndIncrement()

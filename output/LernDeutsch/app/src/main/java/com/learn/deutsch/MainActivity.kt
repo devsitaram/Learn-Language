@@ -19,6 +19,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.learn.deutsch.ai.LocalAi
 import com.learn.deutsch.data.AppStorage
+import com.learn.deutsch.data.OfflineWork
 import com.learn.deutsch.data.SettingsRepository
 import com.learn.deutsch.data.ThemeMode
 import com.learn.deutsch.features.nav.AppNavHost
@@ -88,6 +89,8 @@ class MainActivity : ComponentActivity() {
             }
             localAi.onForeground()
         }
+        // Offline models, saved podcasts and the offline AI, in the background on Wi-Fi (kept if already scheduled).
+        OfflineWork.schedule(this)
     }
 
     // Settings → App language: every screen's text comes from this localized context.

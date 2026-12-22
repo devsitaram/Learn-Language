@@ -103,7 +103,7 @@ fun AppWrapper(content: @Composable () -> Unit) {
             ) {
                 content()
                 // Top-right, level with each screen's title; not over a full-window screen's title.
-                if (!online && !fullScreen) NetworkStatus(Modifier.align(Alignment.TopEnd).padding(top = 20.dp, end = 16.dp))
+                if (!online && !fullScreen) NetworkStatus(Modifier.align(Alignment.TopEnd).padding(top = 16.dp, end = 16.dp))
                 AppSnackbarHost(
                     hostState,
                     Modifier
