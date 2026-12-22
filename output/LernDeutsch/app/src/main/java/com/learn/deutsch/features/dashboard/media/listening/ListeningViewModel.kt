@@ -40,8 +40,6 @@ import androidx.core.net.toUri
 
 enum class ListenView(@param:StringRes val label: Int) {
     DISCOVER(R.string.listen_view_discover),
-    FAVORITES(R.string.listen_view_favorites),
-    HISTORY(R.string.listen_view_history),
     DOWNLOADS(R.string.listen_view_downloads),
 }
 
@@ -72,9 +70,6 @@ data class ListeningUiState(
     val repeat: Int = Player.REPEAT_MODE_OFF,
     val shuffle: Boolean = false,
     val hasNext: Boolean = false,
-    /** A-B repeat points in ms; the section loops while both are set. */
-    val abA: Long? = null,
-    val abB: Long? = null,
     /** The listening quiz on the current item: null until started. */
     val quiz: List<ListeningQuestion>? = null,
     val quizLoading: Boolean = false,
@@ -83,6 +78,10 @@ data class ListeningUiState(
     /** A success message (snack bar). */
     val info: UiText? = null,
 ) {
+    /** Media's History and Saved (favourites), newest first. */
+    val historyItems: List<AudioItem> get() = library.history.mapNotNull(library.known::get)
+    val favoriteItems: List<AudioItem> get() = library.favorites.mapNotNull(library.known::get)
+
     /** Started, not finished, newest first. */
     val continueItems: List<AudioItem>
         get() = library.history.mapNotNull { library.known[it] }
@@ -144,9 +143,9 @@ class ListeningViewModel @Inject constructor(
             if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) lastId?.let { complete(it, true) }
             lastId = mediaItem?.mediaId
             find(mediaItem?.mediaId)?.let(::played)
-            // A-B points and the quiz belong to the item that was playing.
+            // The quiz belongs to the item that was playing.
             quizJob?.cancel()
-            _state.update { it.copy(abA = null, abB = null, quiz = null, quizAnswers = emptyMap(), quizLoading = false) }
+            _state.update { it.copy(quiz = null, quizAnswers = emptyMap(), quizLoading = false) }
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
@@ -176,14 +175,10 @@ class ListeningViewModel @Inject constructor(
             refreshList()
             load(force = false)
         }
-        // The seek bar's position and the A-B loop, while playing.
+        // The seek bar's position, while playing.
         viewModelScope.launch {
             while (isActive) {
-                if (_state.value.playing) {
-                    sync()
-                    val s = _state.value
-                    if (s.abA != null && s.abB != null && s.positionMs >= s.abB) seekTo(s.abA)
-                }
+                if (_state.value.playing) sync()
                 delay(200.milliseconds)
             }
         }
@@ -245,8 +240,6 @@ class ListeningViewModel @Inject constructor(
         val l = s.library
         val ids = when (s.view) {
             ListenView.DISCOVER -> null
-            ListenView.FAVORITES -> l.favorites
-            ListenView.HISTORY -> l.history
             ListenView.DOWNLOADS -> l.downloads.keys.toList() + l.lessons.map { it.id }
         }
         val all = pool()
@@ -440,6 +433,13 @@ class ListeningViewModel @Inject constructor(
         )
     }.also { refreshList() }
 
+    /** Media's History: deletes [item] from it, and its downloaded file if there is one. */
+    fun removeFromHistory(item: AudioItem) {
+        lib.downloads[item.id]?.let { path -> viewModelScope.launch { repo.delete(path) } }
+        saveLibrary { it.copy(history = it.history - item.id, downloads = it.downloads - item.id) }
+        refreshList()
+    }
+
     /** Marks [id] completed, or (with [done] false) not completed. */
     fun complete(id: String, done: Boolean = id !in lib.completed) = saveLibrary {
         it.copy(completed = if (done) it.completed + id else it.completed - id, positions = it.positions - id)
@@ -470,19 +470,6 @@ class ListeningViewModel @Inject constructor(
 
     /** "Speed" in the player: the next of [SPEEDS], round. */
     fun cycleSpeed() = setSpeed(SPEEDS[(SPEEDS.indexOf(_state.value.speed) + 1) % SPEEDS.size])
-
-    /** A-B repeat: the 1st tap sets A, the 2nd sets B (and starts the loop), the 3rd clears both. */
-    fun abRepeat() {
-        val s = _state.value
-        when {
-            s.abA == null -> _state.update { it.copy(abA = s.positionMs) }
-            s.abB == null -> if (s.positionMs > s.abA + 500) {
-                _state.update { it.copy(abB = s.positionMs) }
-                seekTo(s.abA)
-            }
-            else -> _state.update { it.copy(abA = null, abB = null) }
-        }
-    }
 
     /** Jumps to [fraction] (0..1) of the audio, e.g. a tapped sentence in Follow Along. */
     fun seekFraction(fraction: Float) = withController { c ->

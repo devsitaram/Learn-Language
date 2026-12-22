@@ -78,6 +78,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -735,14 +736,37 @@ internal fun PlayerView(player: YouTubePlayerController, inFullScreen: Boolean, 
     )
 }
 
-/** Thin track, progress and round thumb in the theme's primary color, times below. */
+/** [SeekBarView] for the YouTube player (videos, news videos, music). */
 @Composable
 internal fun SeekBarView(
     player: YouTubePlayerController,
     modifier: Modifier = Modifier,
     textColor: Color = Color.Unspecified
+) = SeekBarView(
+    position = { player.position },
+    duration = player.duration,
+    onSeek = player::seekTo,
+    modifier = modifier,
+    loaded = { player.loaded },
+    textColor = textColor,
+)
+
+/**
+ * The app's seek bar (videos and Hören): thin track, progress and round thumb in the theme's
+ * primary color, times below. Times in seconds; [position] and [loaded] (buffered share) are
+ * lambdas so the ticking position redraws only this bar, not its caller.
+ */
+@Composable
+internal fun SeekBarView(
+    position: () -> Float,
+    duration: Float,
+    onSeek: (Float) -> Unit,
+    modifier: Modifier = Modifier,
+    loaded: () -> Float = { 0f },
+    textColor: Color = Color.Unspecified
 ) {
     var dragging by remember { mutableStateOf<Float?>(null) }
+    val currentPosition by rememberUpdatedState(position)
     val primary = MaterialTheme.colorScheme.primary
     val colors = SliderDefaults.colors(
         thumbColor = primary,
@@ -751,17 +775,17 @@ internal fun SeekBarView(
     )
     // The thumb/track overload needs a SliderState: rebuilt when the length is known, then fed
     // the play position every tick unless the user is dragging.
-    val slider = remember(player.duration) {
-        SliderState(trackRange = 0f..player.duration.coerceAtLeast(1f))
+    val slider = remember(duration) {
+        SliderState(trackRange = 0f..duration.coerceAtLeast(1f))
     }
     LaunchedEffect(slider) {
-        snapshotFlow { player.position }.collect { if (dragging == null) slider.value = it }
+        snapshotFlow { currentPosition() }.collect { if (dragging == null) slider.value = it }
     }
     Column(modifier) {
         Slider(
             state = slider,
             onValueChange = { dragging = it; slider.value = it },
-            onValueChangeFinished = { dragging?.let(player::seekTo); dragging = null },
+            onValueChangeFinished = { dragging?.let(onSeek); dragging = null },
             colors = colors,
             thumb = {
                 Box(
@@ -772,7 +796,7 @@ internal fun SeekBarView(
             },
             // Like YouTube: whole length, then the downloaded part, then the played part.
             track = { state: SliderState ->
-                val played = (state.value / player.duration.coerceAtLeast(1f)).coerceIn(0f, 1f)
+                val played = (state.value / duration.coerceAtLeast(1f)).coerceIn(0f, 1f)
                 Box(
                     Modifier
                         .fillMaxWidth()
@@ -782,7 +806,7 @@ internal fun SeekBarView(
                 ) {
                     Box(
                         Modifier
-                            .fillMaxWidth(player.loaded.coerceIn(0f, 1f))
+                            .fillMaxWidth(loaded().coerceIn(0f, 1f))
                             .fillMaxHeight()
                             .background(Color.Gray.copy(alpha = 0.7f))
                     )
@@ -803,12 +827,12 @@ internal fun SeekBarView(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
-                text = clock(dragging ?: player.position),
+                text = clock(dragging ?: currentPosition()),
                 style = MaterialTheme.typography.labelMedium,
                 color = textColor
             )
             Text(
-                text = clock(player.duration),
+                text = clock(duration),
                 style = MaterialTheme.typography.labelMedium,
                 color = textColor
             )

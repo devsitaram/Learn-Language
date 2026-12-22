@@ -81,7 +81,10 @@ class NewsViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            _state.update { it.copy(library = repo.load()) }
+            // Saved and History moved to Media's own sections; an old choice of them falls back to Germany.
+            val loaded = repo.load()
+            val library = if (loaded.category == NewsCategory.SAVED || loaded.category == NewsCategory.HISTORY) loaded.copy(category = NewsCategory.GERMANY) else loaded
+            _state.update { it.copy(library = library) }
             loadNews()
         }
     }
@@ -107,15 +110,6 @@ class NewsViewModel @Inject constructor(
             if (debounce) delay(350.milliseconds)
             val s = _state.value
             val q = s.query.trim()
-            val own = when (lib.category) {
-                NewsCategory.SAVED -> lib.bookmarks
-                NewsCategory.HISTORY -> lib.history
-                else -> null
-            }
-            if (own != null) {
-                _state.update { it.copy(articles = own.filter { a -> matches(a, q) }, shown = PAGE, loading = false, error = null) }
-                return@launch
-            }
             _state.update { it.copy(loading = !force, refreshing = force, error = null) }
             val feeds = feedsFor(if (q.isEmpty()) lib.category else null, lib.filters)
             catchingNonCancel { repo.articles(feeds, force) }
@@ -181,7 +175,6 @@ class NewsViewModel @Inject constructor(
         aiJob?.cancel()
         speaker.stop()
         _state.update { it.copy(open = null) }
-        if (lib.category == NewsCategory.HISTORY) loadNews()
     }
 
     fun related(a: Article): List<Article> = related(a, repo.loaded())
@@ -239,7 +232,21 @@ class NewsViewModel @Inject constructor(
 
     fun play(v: NewsVideo) {
         _state.update { it.copy(playing = v) }
-        saveLibrary { it.copy(watched = (listOf(v.id) + it.watched.filter { id -> id != v.id }).take(MAX_HISTORY)) }
+        saveLibrary {
+            it.copy(
+                watched = (listOf(v.id) + it.watched.filter { id -> id != v.id }).take(MAX_HISTORY),
+                videoHistory = (listOf(v) + it.videoHistory.filter { h -> h.id != v.id }).take(MAX_HISTORY),
+            )
+        }
+    }
+
+    /** Media's History: delete an article or a news video from it. */
+    fun removeHistory(a: Article) = saveLibrary { it.copy(history = it.history.filter { h -> h.url != a.url }) }
+    fun removeVideoHistory(v: NewsVideo) = saveLibrary { it.copy(videoHistory = it.videoHistory.filter { h -> h.id != v.id }) }
+
+    fun toggleSavedVideo(v: NewsVideo) = saveLibrary {
+        val saved = it.savedVideos.any { s -> s.id == v.id }
+        it.copy(savedVideos = if (saved) it.savedVideos.filter { s -> s.id != v.id } else listOf(v) + it.savedVideos)
     }
 
     /** Plays the video [delta] places away in the list (1 = next, -1 = previous), if there is one. */

@@ -34,7 +34,12 @@ data class LearningVideo(
     /** Why it suits the selected level (from the AI check), empty when not AI-checked. */
     val why: String,
     val captions: Boolean,
-)
+    /** Found as a Short (listed under "Shorts & Reels" in History and Saved). */
+    val short: Boolean = false,
+) {
+    /** A Short or Reel: found as one, tagged #shorts, or at most a minute long (older saves lack [short]). */
+    val isShort get() = short || durationSec in 1..60 || "#short" in "$title $description".lowercase()
+}
 
 /** Where the learner is in a video and how long they have watched it in total. */
 @Serializable

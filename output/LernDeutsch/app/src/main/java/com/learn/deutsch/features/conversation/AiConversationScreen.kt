@@ -1,25 +1,21 @@
 package com.learn.deutsch.features.conversation
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.DeleteSweep
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.Stop
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalIconButton
@@ -38,6 +34,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -53,11 +50,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.learn.deutsch.R
 import com.learn.deutsch.presentation.automate.CheckBoxView
 import com.learn.deutsch.ui.theme.LernDeutschTheme
+import com.learn.deutsch.utils.components.AppMicTextField
 import com.learn.deutsch.utils.components.AppSnackbarMessage
-import com.learn.deutsch.utils.components.AppTextField
 import com.learn.deutsch.utils.components.LanguagePicker
 import com.learn.deutsch.utils.components.LocalAppSnackbar
-import com.learn.deutsch.utils.components.LocalLanguages
 import com.learn.deutsch.utils.components.LocalOpenSettings
 import com.learn.deutsch.utils.components.MessageActionButton
 import com.learn.deutsch.utils.components.MessageBanner
@@ -66,7 +62,6 @@ import com.learn.deutsch.utils.components.OptionPicker
 import com.learn.deutsch.utils.components.SnackbarTone
 import com.learn.deutsch.utils.components.SpeakIcon
 import com.learn.deutsch.utils.components.TypingDots
-import com.learn.deutsch.utils.components.clearTextIcon
 import com.learn.deutsch.utils.components.rememberMicPermissionGate
 import com.learn.deutsch.utils.components.settingsTarget
 import com.learn.deutsch.utils.components.spokenText
@@ -76,7 +71,7 @@ import com.learn.deutsch.utils.core.UiText
 import com.learn.deutsch.utils.core.asString
 
 @Composable
-fun AiConversationRoute(vm: AiConversationViewModel) {
+fun TalkWithAiRoute(vm: AiConversationViewModel) {
     val state by vm.state.collectAsStateWithLifecycle()
     val speech by vm.speechState.collectAsStateWithLifecycle()
     val tts by vm.ttsState.collectAsStateWithLifecycle()
@@ -86,8 +81,10 @@ fun AiConversationRoute(vm: AiConversationViewModel) {
     // app goes to the background; only these and the mic button stop it.
     DisposableEffect(vm) { onDispose { vm.endVoiceSession() } }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.endVoiceSession() }
+    // Opening the page starts the hands-free conversation (asks for the mic the first time).
+    LaunchedEffect(vm) { withMic { if (!vm.state.value.voiceSession) vm.toggleVoiceSession() } }
 
-    AiConversationScreen(
+    TalkWithAiScreen(
         state = state,
         isListening = isListening,
         speaking = tts.speakingId != null,
@@ -95,17 +92,10 @@ fun AiConversationRoute(vm: AiConversationViewModel) {
         onPracticeLanguage = vm::setPracticeLanguage,
         onMicLanguage = vm::setMicLanguage,
         onAutoSpeak = vm::setAutoSpeak,
-        onCoach = vm::setCoach,
         onLevel = vm::setLevel,
         onMode = vm::setMode,
-        onSuggestion = vm::speakSuggestion,
-        onMic = {
-            when {
-                state.voiceSession -> vm.endVoiceSession()
-                state.coach -> withMic { vm.toggleVoiceSession() } // hands-free until tapped again
-                else -> withMic { vm.toggleListening() } // one sentence
-            }
-        },
+        onSuggestion = vm::send,
+        onMic = { withMic { vm.toggleVoiceSession() } }, // hands-free until tapped again
         onSend = vm::send,
         onSpeak = vm::speak,
         onClear = vm::clear,
@@ -114,7 +104,7 @@ fun AiConversationRoute(vm: AiConversationViewModel) {
 }
 
 @Composable
-fun AiConversationScreen(
+fun TalkWithAiScreen(
     state: AiConversationUiState,
     isListening: Boolean,
     speaking: Boolean,
@@ -122,7 +112,6 @@ fun AiConversationScreen(
     onPracticeLanguage: (Language) -> Unit,
     onMicLanguage: (Language) -> Unit,
     onAutoSpeak: (Boolean) -> Unit,
-    onCoach: (Boolean) -> Unit,
     onLevel: (String) -> Unit,
     onMode: (CoachMode) -> Unit,
     onSuggestion: (String) -> Unit,
@@ -164,6 +153,10 @@ fun AiConversationScreen(
         }
     }
 
+    val suggestions = remember(state.messages) {
+        state.messages.lastOrNull()?.takeIf { !it.fromUser }?.suggestions.orEmpty()
+    }
+
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
             Modifier
@@ -180,9 +173,10 @@ fun AiConversationScreen(
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.weight(1f),
                     ) {
                         Text(
-                            stringResource(R.string.ai_chat_practice_label),
+                            text = stringResource(R.string.ai_chat_practice_label),
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Medium,
                         )
@@ -198,33 +192,30 @@ fun AiConversationScreen(
                     }
                 }
 
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    // CheckBoxView fills its width: weight / intrinsic width keep both on one row.
-                    CheckBoxView(
-                        modifier = Modifier.weight(1f),
-                        text = stringResource(R.string.ai_chat_auto_speak),
-                        isChecked = state.autoSpeak,
-                        onCheckedChange = onAutoSpeak
+                CheckBoxView(
+                    text = stringResource(R.string.ai_chat_auto_speak),
+                    isChecked = state.autoSpeak,
+                    onCheckedChange = onAutoSpeak
+                )
+                // Always coached: the level and what to practise; the AI adapts its questions, words and explanations.
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OptionPicker(COACH_LEVELS, state.level, { it }, onLevel)
+                    OptionPicker(
+                        CoachMode.entries,
+                        state.mode,
+                        { stringResource(it.label) },
+                        onMode
                     )
-                    // Speaking Coach: corrections and scores on every turn, hands-free mic.
-                    CheckBoxView(
-                        modifier = Modifier.width(IntrinsicSize.Max),
-                        text = stringResource(R.string.conversation_tab_coach),
-                        isChecked = state.coach,
-                        onCheckedChange = onCoach
+                    Spacer(Modifier.weight(1f))
+                    MicLanguageChip(
+                        selected = state.micLanguage,
+                        onSelect = onMicLanguage,
                     )
                 }
-                if (state.coach) {
-                    // The level and what to practise; the AI adapts its questions, words and explanations.
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        OptionPicker(COACH_LEVELS, state.level, { it }, onLevel)
-                        OptionPicker(CoachMode.entries, state.mode, { stringResource(it.label) }, onMode)
-                    }
-                    SessionScores(state.messages)
-                }
+//                SessionScores(state.messages)
             }
 
             message?.let { MessageBanner(message, onDismissMessage) }
@@ -240,11 +231,10 @@ fun AiConversationScreen(
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
-                                when {
-                                    state.coach -> stringResource(R.string.coach_intro, stringResource(state.practiceLanguage.nameRes))
-                                    Language.NEPALI in LocalLanguages.current -> stringResource(R.string.ai_chat_empty_ne)
-                                    else -> stringResource(R.string.ai_chat_empty)
-                                },
+                                stringResource(
+                                    R.string.coach_intro,
+                                    stringResource(state.practiceLanguage.nameRes)
+                                ),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -264,9 +254,8 @@ fun AiConversationScreen(
                         onSpeak = { onSpeak(m) },
                     )
                 }
-                // Coach: replies the user could give to the latest question; tap to hear, then say it.
-                val suggestions =
-                    state.messages.lastOrNull()?.takeIf { !it.fromUser }?.suggestions.orEmpty()
+
+                // Coach: replies the user could give to the latest question; tap to send it as the reply.
                 if (suggestions.isNotEmpty()) item(key = "suggestions") {
                     // Without the 48 dp minimum touch area each chip sits in, the list stays compact.
                     CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
@@ -276,11 +265,22 @@ fun AiConversationScreen(
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                            suggestions.forEach { s ->
-                                SuggestionChip(
-                                    onClick = { onSuggestion(s) },
-                                    label = { Text(s, style = MaterialTheme.typography.labelMedium) },
-                                )
+                            // One row; swipe sideways for the rest.
+                            Row(
+                                Modifier.horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                suggestions.forEach { s ->
+                                    SuggestionChip(
+                                        onClick = { onSuggestion(s) },
+                                        label = {
+                                            Text(
+                                                text = s,
+                                                style = MaterialTheme.typography.labelMedium
+                                            )
+                                        },
+                                    )
+                                }
                             }
                         }
                     }
@@ -289,7 +289,7 @@ fun AiConversationScreen(
 
             if (isListening) {
                 Text(
-                    stringResource(
+                    text = stringResource(
                         R.string.conversation_listening,
                         stringResource(state.micLanguage.nameRes),
                         state.partial,
@@ -303,57 +303,21 @@ fun AiConversationScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                MicLanguageChip(
-                    selected = state.micLanguage,
-                    onSelect = onMicLanguage,
-                )
-                // Hands-free (Coach): ■ stops it at any moment (listening, thinking or answering).
-                val active = isListening || state.voiceSession
-                Button(
-                    onClick = onMic,
-                    enabled = !state.sending || state.voiceSession,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("ai_chat_mic"),
-                    colors = if (active) {
-                        ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
-                    } else {
-                        ButtonDefaults.buttonColors()
-                    },
-                ) {
-                    Icon(
-                        if (active) Icons.Default.Stop else Icons.Default.Mic,
-                        contentDescription = null
-                    )
-                    Text(
-                        text = when {
-                            state.voiceSession && state.sending -> stringResource(R.string.coach_thinking)
-                            state.voiceSession && speaking -> stringResource(R.string.coach_answering)
-                            state.voiceSession -> stringResource(R.string.coach_stop)
-                            isListening -> stringResource(R.string.ai_chat_stop_listening)
-                            else -> stringResource(
-                                R.string.ai_chat_tap_to_speak,
-                                state.micLanguage.flag
-                            )
-                        },
-                        modifier = Modifier.padding(start = 6.dp),
-                    )
-                }
-            }
-
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                AppTextField(
+                // Mic inside the field: ■ stops the hands-free conversation (listening, thinking or answering).
+                AppMicTextField(
                     value = draft,
                     onValueChange = { draft = it },
                     modifier = Modifier
                         .weight(1f)
                         .testTag("ai_chat_input"),
-                    placeholder = { Text(stringResource(R.string.ai_chat_input)) },
-                    trailingIcon = clearTextIcon(draft) { draft = "" },
+                    placeholder = when {
+                        state.voiceSession && state.sending -> stringResource(R.string.coach_thinking)
+                        state.voiceSession && speaking -> stringResource(R.string.coach_answering)
+                        else -> stringResource(R.string.ai_chat_input)
+                    },
+                    listening = isListening || state.voiceSession,
+                    micLanguage = state.micLanguage,
+                    onMic = onMic,
                     maxLines = 3,
                 )
                 FilledTonalIconButton(
@@ -365,7 +329,7 @@ fun AiConversationScreen(
                     modifier = Modifier.testTag("ai_chat_send"),
                 ) {
                     Icon(
-                        Icons.AutoMirrored.Filled.Send,
+                        imageVector = Icons.AutoMirrored.Filled.Send,
                         contentDescription = stringResource(R.string.ai_chat_send)
                     )
                 }
@@ -510,8 +474,14 @@ private fun SessionScores(messages: List<AiChatMessage>) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(stringResource(R.string.coach_session), style = MaterialTheme.typography.labelLarge)
-        if (fluency.isNotEmpty()) ScoreBadge(stringResource(R.string.coach_fluency), fluency.average().toInt())
-        if (pronunciation.isNotEmpty()) ScoreBadge(stringResource(R.string.coach_pronunciation), pronunciation.average().toInt())
+        if (fluency.isNotEmpty()) ScoreBadge(
+            stringResource(R.string.coach_fluency),
+            fluency.average().toInt()
+        )
+        if (pronunciation.isNotEmpty()) ScoreBadge(
+            stringResource(R.string.coach_pronunciation),
+            pronunciation.average().toInt()
+        )
     }
 }
 
@@ -536,9 +506,9 @@ internal fun ScoreBadge(label: String, score: Int) {
 
 @PreviewLightDark
 @Composable
-private fun AiConversationScreenPreview() = LernDeutschTheme {
+private fun TalkWithAiScreenPreview() = LernDeutschTheme {
     Surface {
-        AiConversationScreen(
+        TalkWithAiScreen(
             state = AiConversationUiState(
                 messages = listOf(
                     AiChatMessage(
@@ -563,7 +533,6 @@ private fun AiConversationScreenPreview() = LernDeutschTheme {
             onPracticeLanguage = {},
             onMicLanguage = {},
             onAutoSpeak = {},
-            onCoach = {},
             onLevel = {},
             onMode = {},
             onSuggestion = {},

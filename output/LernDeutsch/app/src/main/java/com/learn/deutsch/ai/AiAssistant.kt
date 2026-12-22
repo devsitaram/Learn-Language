@@ -58,6 +58,8 @@ data class AiAnswer(
     val informal: String = "",
     val examples: List<String> = emptyList(),
     val pronunciation: String = "",
+    /** German nouns with their article and plural, e.g. "die Arbeit, die Arbeiten – work". */
+    val articles: List<String> = emptyList(),
 )
 
 /**
@@ -710,7 +712,8 @@ class AiAssistant @Inject constructor(
         "wordByWord" (array of {"word","meaning"} for the translated sentence),
         "formal" and "informal" (alternatives; same sentence if no difference),
         "examples" (2-3 related example sentences in the target language, each with a translation in brackets),
-        "pronunciation" (simple pronunciation guide using English-style spelling).
+        "pronunciation" (simple pronunciation guide using English-style spelling),
+        "articles" (array: each German noun in the original or translation as "article noun, article plural – meaning", e.g. "die Arbeit, die Arbeiten – work"; [] if there is no German noun).
     """.trimIndent()
 
     private fun conversationPrompt(practiceLanguage: Language) = """

@@ -4,6 +4,7 @@ import com.learn.deutsch.ai.VideoReview
 import com.learn.deutsch.ai.VideoVerdict
 import com.learn.deutsch.utils.core.Language
 import com.learn.deutsch.features.dashboard.media.video.CefrLevel
+import com.learn.deutsch.features.dashboard.media.video.LearningVideo
 import com.learn.deutsch.features.dashboard.media.video.YtVideo
 import com.learn.deutsch.features.dashboard.media.video.clock
 import com.learn.deutsch.features.dashboard.media.video.isoSeconds
@@ -70,5 +71,14 @@ class VideoTest {
         assertEquals("learn English podcast", searchQuery(Language.ENGLISH, CefrLevel.MORE, "podcast"))
         assertEquals("1:15", clock(75f))
         assertEquals("1:01:40", clock(3700f))
+    }
+
+    @Test
+    fun isShort() {
+        val v = LearningVideo("a", "Das Alphabet", "c", "", "", 240, Language.GERMAN, null, "", "", false)
+        assertEquals(false, v.isShort)
+        assertEquals(true, v.copy(short = true).isShort)
+        assertEquals(true, v.copy(durationSec = 23).isShort)
+        assertEquals(true, v.copy(title = "Grammar tips #Shorts").isShort)
     }
 }

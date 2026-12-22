@@ -9,12 +9,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -25,17 +22,16 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Casino
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.DownloadDone
 import androidx.compose.material.icons.filled.Favorite
@@ -52,8 +48,8 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
-import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
@@ -67,8 +63,6 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -89,6 +83,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
@@ -100,11 +95,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
 import com.learn.deutsch.R
+import com.learn.deutsch.features.assistants.rememberShimmerBrush
+import com.learn.deutsch.features.dashboard.media.history.group
 import com.learn.deutsch.features.dashboard.media.newsArticles.NewsVideo
 import com.learn.deutsch.features.dashboard.media.newsArticles.SmallFloatingActionButtonView
 import com.learn.deutsch.features.dashboard.media.newsArticles.VideoPlayer
 import com.learn.deutsch.features.dashboard.media.video.CefrLevel
 import com.learn.deutsch.features.dashboard.media.video.clock
+import com.learn.deutsch.features.dashboard.media.video.playerscreen.SeekBarView
 import com.learn.deutsch.features.dashboard.media.video.title
 import com.learn.deutsch.utils.components.AppSnackbarMessage
 import com.learn.deutsch.utils.components.LocalFullScreenContent
@@ -112,6 +110,7 @@ import com.learn.deutsch.utils.components.MessageBanner
 import com.learn.deutsch.utils.components.SnackbarTone
 import com.learn.deutsch.utils.components.rememberSnackbarDispatcher
 import com.learn.deutsch.utils.core.asString
+import com.learn.deutsch.utils.noRippleClickable
 
 /** Media → Hören: the list (with filters sheet), the audio player, or music in the YouTube player. */
 @Composable
@@ -169,13 +168,12 @@ fun ListeningSuggestions(state: ListeningUiState, vm: ListeningViewModel) {
     Column {
         if (state.query.isBlank()) Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                stringResource(R.string.news_recent),
+                text = stringResource(R.string.news_recent),
                 Modifier.weight(1f),
                 style = MaterialTheme.typography.labelMedium
             )
             TextButton(onClick = vm::clearSearches) { Text(stringResource(R.string.action_clear)) }
         }
-        @OptIn(ExperimentalLayoutApi::class)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             state.suggestions.forEach { s ->
                 AssistChip(
@@ -188,10 +186,21 @@ fun ListeningSuggestions(state: ListeningUiState, vm: ListeningViewModel) {
 
 // ---------------------------------------------------------------- list
 
+private const val PAGE = 20
+private const val PAGE_MORE = 10
+
 @Composable
 private fun ListeningList(state: ListeningUiState, vm: ListeningViewModel) {
     var showCategory by rememberSaveable { mutableStateOf(false) }
+    // Collapsed type groups (by title).
+    var collapsed by rememberSaveable { mutableStateOf(listOf<Int>()) }
     val lib = state.library
+    // Rows shown per group (by title): 20 at first, 10 more each time the end is reached; reset by new filters.
+    var shown by rememberSaveable(lib.category, lib.type, state.view, state.query) {
+        mutableStateOf(
+            mapOf<Int, Int>()
+        )
+    }
     val discover = state.view == ListenView.DISCOVER && state.query.isBlank()
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
@@ -201,22 +210,12 @@ private fun ListeningList(state: ListeningUiState, vm: ListeningViewModel) {
                     .testTag("listening_list"),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(
                     16.dp,
-                    8.dp,
+                    2.dp,
                     16.dp,
                     88.dp
                 ),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                item {
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(ListenView.entries) { v ->
-                            FilterChip(
-                                selected = v == state.view,
-                                onClick = { vm.setView(v) },
-                                label = { Text(stringResource(v.label)) })
-                        }
-                    }
-                }
                 item {
                     AnimatedVisibility(showCategory) {
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -232,16 +231,6 @@ private fun ListeningList(state: ListeningUiState, vm: ListeningViewModel) {
                 if (discover) {
                     item {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton(
-                                onClick = vm::random,
-                                enabled = state.items.isNotEmpty()
-                            ) {
-                                Icon(Icons.Default.Casino, null, Modifier.size(18.dp))
-                                Text(
-                                    stringResource(R.string.listen_random),
-                                    Modifier.padding(start = 6.dp)
-                                )
-                            }
                             OutlinedButton(
                                 onClick = { vm.newLesson() },
                                 enabled = !state.making && lib.category != AudioCategory.MUSIC
@@ -288,17 +277,26 @@ private fun ListeningList(state: ListeningUiState, vm: ListeningViewModel) {
                     }
                 }
                 when {
-                    state.loading && state.items.isEmpty() -> item {
-                        Box(
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(32.dp),
-                            contentAlignment = Alignment.Center
-                        ) { CircularProgressIndicator() }
-                    }
+                    state.loading && state.items.isEmpty() -> item { ListeningSkeleton() }
 
                     state.items.isEmpty() -> item { EmptyState(state, vm) }
-                    else -> items(state.items, key = { it.id }) { a -> AudioRow(a, state, vm) }
+                    // One group per type: podcasts (audio), AI lessons, then music (videos).
+                    else -> listOf(
+                        AudioType.PODCAST,
+                        AudioType.LESSON,
+                        AudioType.MUSIC
+                    ).forEach { t ->
+                        group(
+                            t.label, state.items.filter { it.type == t }, t.label !in collapsed,
+                            { l ->
+                                collapsed = if (l in collapsed) collapsed - l else collapsed + l
+                            }, { it.id },
+                            shown = shown[t.label] ?: PAGE,
+                            onMore = {
+                                shown = shown + (t.label to (shown[t.label] ?: PAGE) + PAGE_MORE)
+                            },
+                        ) { a -> AudioRow(a, state, vm) }
+                    }
                 }
             }
             state.current?.let { MiniPlayer(it, state, vm) }
@@ -311,6 +309,34 @@ private fun ListeningList(state: ListeningUiState, vm: ListeningViewModel) {
                 .padding(16.dp)
                 .padding(bottom = if (state.current != null) 64.dp else 0.dp),
         ) { showCategory = !showCategory }
+    }
+}
+
+/** Shimmer placeholders shaped like a group header and [AudioRow]s, while the list loads. */
+@Composable
+private fun ListeningSkeleton() {
+    val brush = rememberShimmerBrush()
+    val bone = @Composable { modifier: Modifier, radius: Dp ->
+        Box(modifier.background(brush, RoundedCornerShape(radius)))
+    }
+    Column(Modifier.testTag("listen_skeleton"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        bone(Modifier.size(width = 140.dp, height = 22.dp), 6.dp)
+        repeat(6) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                bone(Modifier.size(60.dp), 12.dp)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    bone(Modifier
+                        .fillMaxWidth()
+                        .height(16.dp), 6.dp)
+                    bone(Modifier
+                        .fillMaxWidth(0.7f)
+                        .height(12.dp), 6.dp)
+                }
+            }
+        }
     }
 }
 
@@ -329,8 +355,6 @@ private fun EmptyState(state: ListeningUiState, vm: ListeningViewModel) {
                 state.query.trim()
             )
 
-            state.view == ListenView.FAVORITES -> stringResource(R.string.listen_empty_favorites)
-            state.view == ListenView.HISTORY -> stringResource(R.string.listen_empty_history)
             state.view == ListenView.DOWNLOADS -> stringResource(R.string.listen_empty_downloads)
             else -> state.error?.let { stringResource(R.string.listen_error) }
                 ?: stringResource(R.string.listen_empty_history)
@@ -402,13 +426,20 @@ private fun ContinueCard(a: AudioItem, state: ListeningUiState, vm: ListeningVie
 }
 
 @Composable
-private fun AudioRow(a: AudioItem, state: ListeningUiState, vm: ListeningViewModel) {
+internal fun AudioRow(
+    a: AudioItem,
+    state: ListeningUiState,
+    vm: ListeningViewModel,
+    /** A delete button at the end of the row (Media's History and Saved), when set. */
+    onDelete: (() -> Unit)? = null,
+    onClick: () -> Unit = { vm.play(a) },
+) {
     val lib = state.library
     Row(
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .clickable { vm.play(a) }
+            .clickable(onClick = onClick)
             .padding(vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -442,6 +473,14 @@ private fun AudioRow(a: AudioItem, state: ListeningUiState, vm: ListeningViewMod
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(18.dp)
         )
+        onDelete?.let {
+            IconButton(onClick = it) {
+                Icon(
+                    Icons.Default.Delete,
+                    stringResource(R.string.action_delete)
+                )
+            }
+        }
     }
 }
 
@@ -547,9 +586,7 @@ private fun AudioPlayer(state: ListeningUiState, a: AudioItem, vm: ListeningView
     var transcript by rememberSaveable(a.id) { mutableStateOf(false) }
     var translation by rememberSaveable(a.id) { mutableStateOf(false) }
     var settings by rememberSaveable { mutableStateOf(false) }
-    var dragging by remember { mutableStateOf<Float?>(null) }
-    val duration = state.durationMs.coerceAtLeast(1)
-    val fraction = dragging ?: (state.positionMs.toFloat() / duration).coerceIn(0f, 1f)
+    val fraction = (state.positionMs.toFloat() / state.durationMs.coerceAtLeast(1)).coerceIn(0f, 1f)
     Column(Modifier.fillMaxSize()) {
         // Header: back · Hören · level · ⚙
         Row(
@@ -616,8 +653,8 @@ private fun AudioPlayer(state: ListeningUiState, a: AudioItem, vm: ListeningView
                     )
                 }
                 Pill(
-                    stringResource(if (state.playing) R.string.listen_playing else R.string.listen_paused),
-                    if (state.playing) Green else MaterialTheme.colorScheme.onSurfaceVariant
+                    text = stringResource(if (state.playing) R.string.listen_playing else R.string.listen_paused),
+                    color = if (state.playing) Green else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             // Controls: shuffle · previous · play/pause · next · speed
@@ -662,80 +699,24 @@ private fun AudioPlayer(state: ListeningUiState, a: AudioItem, vm: ListeningView
                     )
                 }
             }
-            // Seek bar like the video player's: thin track, round thumb, times below
-            val primary = MaterialTheme.colorScheme.primary
-            // The thumb/track overload needs a SliderState; it follows the play position.
-            val slider = remember { SliderState() }
-            slider.value = fraction
-            Column {
-                Slider(
-                    state = slider,
-                    onValueChange = { dragging = it },
-                    onValueChangeFinished = {
-                        dragging?.let { vm.seekTo((it * duration).toLong()) }; dragging = null
-                    },
-                    thumb = {
-                        Box(
-                            Modifier
-                                .size(14.dp)
-                                .background(primary, CircleShape)
-                        )
-                    },
-                    track = {
-                        Box(
-                            Modifier
-                                .fillMaxWidth()
-                                .height(4.dp)
-                                .clip(CircleShape)
-                                .background(Color.Gray.copy(alpha = 0.35f))
-                        ) {
-                            Box(
-                                Modifier
-                                    .fillMaxWidth(fraction)
-                                    .fillMaxHeight()
-                                    .background(primary)
-                            )
-                        }
-                    },
-                    modifier = Modifier
-                        .height(20.dp)
-                        .testTag("listen_seek"),
-                )
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(top = 4.dp, start = 4.dp, end = 4.dp)
-                ) {
-                    Text(
-                        clock((fraction * duration) / 1000f),
-                        style = MaterialTheme.typography.labelMedium
-                    )
-                    Spacer(Modifier.weight(1f))
-                    Text(
-                        if (state.durationMs > 0) clock(state.durationMs / 1000f) else "–:––",
-                        style = MaterialTheme.typography.labelMedium
-                    )
-                }
-            }
-            AbRepeat(state, vm)
+            SeekBarView(
+                position = { state.positionMs / 1000f },
+                duration = state.durationMs / 1000f,
+                onSeek = { vm.seekTo((it * 1000).toLong()) },
+                modifier = Modifier.testTag("listen_seek"),
+            )
             // German transcript (Follow Along) and English translation, both hidden by default
             HiddenSection(
-                R.string.listen_german_transcript,
-                transcript,
-                Icons.Default.Visibility,
-                if (transcript) R.string.listen_hide_transcript else R.string.listen_show_transcript,
-                "listen_transcript"
+                title = R.string.listen_german_transcript,
+                shown = transcript,
             ) { transcript = !transcript }
             if (transcript) {
                 if (a.transcript.isBlank()) TextPanel(stringResource(if (a.type == AudioType.MUSIC) R.string.listen_music_note else R.string.listen_no_transcript))
                 else FollowAlong(a, state, fraction, vm)
             }
             HiddenSection(
-                R.string.listen_english_translation,
-                translation,
-                Icons.Default.Translate,
-                if (translation) R.string.listen_hide_translation else R.string.listen_show_translation,
-                "listen_translation"
+                title = R.string.listen_english_translation,
+                shown = translation,
             ) { translation = !translation }
             if (translation) TextPanel(
                 listOf(a.titleEn, a.translation).filter { it.isNotBlank() }.joinToString("\n\n")
@@ -760,18 +741,29 @@ private fun AudioPlayer(state: ListeningUiState, a: AudioItem, vm: ListeningView
 private fun speedLabel(s: Float) = "${s}x"
 
 @Composable
-private fun Pill(text: String, color: Color) {
+private fun Pill(text: String, color: Color, icon: ImageVector? = null, onClick: () -> Unit = {}) {
+    val style = MaterialTheme.typography.labelMedium
     Surface(
-        shape = RoundedCornerShape(50),
+        shape = RoundedCornerShape(20),
         color = color.copy(alpha = 0.15f),
-        contentColor = color
+        contentColor = color,
+        modifier = Modifier.noRippleClickable { onClick.invoke() }
     ) {
-        Text(
-            text,
-            Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.SemiBold
-        )
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)
+        ) {
+            // As tall as the text's line, so it scales with the font size.
+            icon?.let {
+                Icon(it, null, Modifier.size(with(LocalDensity.current) { style.lineHeight.toDp() }))
+            }
+            Text(
+                text = text,
+                style = style,
+                fontWeight = FontWeight.SemiBold
+            )
+        }
     }
 }
 
@@ -803,66 +795,26 @@ private fun Hero(a: AudioItem, isProgress: Boolean = false, vm: ListeningViewMod
     }
 }
 
-/** "German Transcript [Hidden]" over a full-width button. */
+/** "German Transcript [androidx.compose.foundation.text.input.TextObfuscationMode.Companion.Hidden]" over a full-width button. */
 @Composable
 private fun HiddenSection(
     @StringRes title: Int,
     shown: Boolean,
-    icon: ImageVector,
-    @StringRes button: Int,
-    tag: String,
     onClick: () -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                stringResource(title),
+                text = stringResource(title),
                 Modifier.weight(1f),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold
             )
             Pill(
-                stringResource(if (shown) R.string.listen_shown else R.string.listen_hidden),
-                MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        OutlinedButton(
-            onClick = onClick,
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag(tag),
-            shape = RoundedCornerShape(12.dp)
-        ) {
-            Icon(icon, null, Modifier.size(18.dp))
-            Text(stringResource(button), Modifier.padding(start = 8.dp))
-        }
-    }
-}
-
-/** A-B repeat: set A, set B (loops), clear. */
-@Composable
-private fun AbRepeat(state: ListeningUiState, vm: ListeningViewModel) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Text(stringResource(R.string.listen_ab_repeat), style = MaterialTheme.typography.labelLarge)
-        val label = when {
-            state.abA == null -> R.string.listen_ab_set_a
-            state.abB == null -> R.string.listen_ab_set_b
-            else -> R.string.listen_ab_clear
-        }
-        FilterChip(
-            selected = state.abA != null,
-            onClick = vm::abRepeat,
-            label = { Text(stringResource(label)) },
-            leadingIcon = { Icon(Icons.Default.RepeatOne, null, Modifier.size(18.dp)) },
-            modifier = Modifier.testTag("listen_ab"),
-        )
-        state.abA?.let { from ->
-            Text(
-                clock(from / 1000f) + " – " + (state.abB?.let { clock(it / 1000f) } ?: "…"),
-                style = MaterialTheme.typography.labelMedium, color = Green,
+                text = stringResource(if (shown) R.string.listen_shown else R.string.listen_hidden),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                icon = if (shown) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                onClick = onClick,
             )
         }
     }
@@ -1128,7 +1080,7 @@ private fun TextPanel(text: String) {
 
 // ---------------------------------------------------------------- filters
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun FiltersSheet(state: ListeningUiState, vm: ListeningViewModel, onClose: () -> Unit) {
     val type = state.library.type
@@ -1139,6 +1091,16 @@ private fun FiltersSheet(state: ListeningUiState, vm: ListeningViewModel, onClos
                 .padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            // For you (default) or Downloads.
+            Text(stringResource(R.string.listen_view), style = MaterialTheme.typography.titleSmall)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ListenView.entries.forEach { v ->
+                    FilterChip(
+                        selected = v == state.view,
+                        onClick = { vm.setView(v) },
+                        label = { Text(stringResource(v.label)) })
+                }
+            }
             Text(
                 stringResource(R.string.video_settings_level),
                 style = MaterialTheme.typography.titleSmall

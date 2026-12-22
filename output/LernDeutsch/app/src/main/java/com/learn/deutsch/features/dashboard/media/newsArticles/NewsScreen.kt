@@ -42,6 +42,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Close
@@ -187,7 +188,8 @@ private fun NewsScreen(
                 contentPadding = PaddingValues(horizontal = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                if (state.tab == 0) items(NewsCategory.entries) { c ->
+                // Saved and History are Media's own sections now.
+                if (state.tab == 0) items(NewsCategory.entries - NewsCategory.SAVED - NewsCategory.HISTORY) { c ->
                     FilterChip(
                         state.library.category == c,
                         { vm.setCategory(c) },
@@ -288,13 +290,7 @@ private fun NewsList(state: NewsUiState, vm: NewsViewModel) {
         when {
             state.loading && state.articles.isEmpty() -> NewsSkeleton()
             state.articles.isEmpty() -> Message(
-                text = state.error?.asString() ?: stringResource(
-                    when (state.library.category) {
-                        NewsCategory.SAVED -> R.string.news_saved_empty
-                        NewsCategory.HISTORY -> R.string.news_history_empty
-                        else -> R.string.news_empty
-                    }
-                ),
+                text = state.error?.asString() ?: stringResource(R.string.news_empty),
                 retry = if (state.error != null) vm::refresh else null,
             )
 
@@ -391,7 +387,7 @@ private fun Message(text: String, retry: (() -> Unit)? = null) {
 }
 
 @Composable
-private fun ArticleCard(a: Article, saved: Boolean, vm: NewsViewModel, onClick: () -> Unit) {
+internal fun ArticleCard(a: Article, saved: Boolean, vm: NewsViewModel, onDelete: (() -> Unit)? = null, onClick: () -> Unit) {
     Card(
         Modifier
             .fillMaxWidth()
@@ -421,11 +417,17 @@ private fun ArticleCard(a: Article, saved: Boolean, vm: NewsViewModel, onClick: 
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            IconButton(onClick = { vm.toggleBookmark(a) }, Modifier.size(32.dp)) {
-                Icon(
-                    if (saved) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
-                    stringResource(if (saved) R.string.news_unbookmark else R.string.news_bookmark),
-                )
+            Column {
+                IconButton(onClick = { vm.toggleBookmark(a) }, Modifier.size(32.dp)) {
+                    Icon(
+                        if (saved) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
+                        stringResource(if (saved) R.string.news_unbookmark else R.string.news_bookmark),
+                    )
+                }
+                // Media's History and Saved.
+                onDelete?.let {
+                    IconButton(onClick = it, Modifier.size(32.dp)) { Icon(Icons.Default.Delete, stringResource(R.string.action_delete)) }
+                }
             }
         }
     }
@@ -713,6 +715,7 @@ private fun VideoList(state: NewsUiState, vm: NewsViewModel) {
                     VideoCard(
                         v,
                         v.id in state.library.watched,
+                        state.library.savedVideos.any { it.id == v.id },
                         vm
                     )
                 }
@@ -722,11 +725,14 @@ private fun VideoList(state: NewsUiState, vm: NewsViewModel) {
 }
 
 @Composable
-private fun VideoCard(v: NewsVideo, watched: Boolean, vm: NewsViewModel) {
+internal fun VideoCard(
+    v: NewsVideo, watched: Boolean, saved: Boolean, vm: NewsViewModel,
+    onDelete: (() -> Unit)? = null, onClick: () -> Unit = { vm.play(v) },
+) {
     Card(
         Modifier
             .fillMaxWidth()
-            .clickable { vm.play(v) }) {
+            .clickable(onClick = onClick)) {
         Box {
             NetImage(
                 v.thumbnail, vm, Modifier
@@ -748,12 +754,25 @@ private fun VideoCard(v: NewsVideo, watched: Boolean, vm: NewsViewModel) {
             )
         }
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                v.title,
-                style = MaterialTheme.typography.titleSmall,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    v.title,
+                    Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                IconButton(onClick = { vm.toggleSavedVideo(v) }, Modifier.size(32.dp)) {
+                    Icon(
+                        if (saved) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
+                        stringResource(if (saved) R.string.news_unbookmark else R.string.news_bookmark),
+                    )
+                }
+                // Media's History and Saved.
+                onDelete?.let {
+                    IconButton(onClick = it, Modifier.size(32.dp)) { Icon(Icons.Default.Delete, stringResource(R.string.action_delete)) }
+                }
+            }
             Text(
                 listOfNotNull(
                     v.channel, parseDate(v.published).takeIf { it > 0 }?.let { ago(it) },

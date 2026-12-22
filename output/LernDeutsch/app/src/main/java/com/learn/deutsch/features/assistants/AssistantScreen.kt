@@ -59,7 +59,7 @@ import com.learn.deutsch.ai.WordMeaning
 import com.learn.deutsch.utils.core.Language
 import com.learn.deutsch.utils.core.Suggestions
 import com.learn.deutsch.utils.core.UiText
-import com.learn.deutsch.features.conversation.AiConversationRoute
+import com.learn.deutsch.features.conversation.TalkWithAiRoute
 import com.learn.deutsch.features.conversation.AiConversationViewModel
 import com.learn.deutsch.features.conversation.AiSpeechRoute
 import com.learn.deutsch.presentation.translate.TranslateRoute
@@ -83,7 +83,7 @@ import com.learn.deutsch.ui.theme.LernDeutschTheme
 
 private val assistantTabs = listOf(
     R.string.tab_translate,
-    R.string.conversation_tab_ai,
+    R.string.tab_talk_with_ai,
     R.string.tab_assistant,
     R.string.conversation_tab_quiz,
     R.string.conversation_tab_exam,
@@ -142,7 +142,7 @@ fun AssistantTabsRoute(
         SlidingScreens(page, order = { it }) { page ->
             when (page) {
                 0 -> TranslateRoute(translateVm, onSaveWord)
-                1 -> AiConversationRoute(aiVm)
+                1 -> TalkWithAiRoute(aiVm)
                 2 -> AssistantScreen(speech, onSpeech, assistantVm, storyVm, onSaveWord)
                 3 -> QuizScreen(automate, onAutomate, quizVm, automateVm)
                 else -> ExamRoute(examVm)
@@ -374,6 +374,7 @@ private fun AnswerCard(
                     }
                 }
             }
+            Section(R.string.assistant_articles, a.articles.joinToString("\n"))
             Section(R.string.assistant_formal, a.formal)
             Section(R.string.assistant_informal, a.informal)
             Section(

@@ -173,7 +173,7 @@ class VideoDiscovery @Inject constructor(
                     "safeSearch" to "strict", "videoEmbeddable" to "true",
                 )["items"]?.jsonArray.orEmpty().mapNotNull { it.jsonObject["id"]?.jsonObject?.str("videoId") }
                 val found = shortCandidates(details(ids), language)
-                if (found.isNotEmpty()) return@withContext found.map { it.toLearning(language, null, query.removeSuffix(" #shorts"), "") }
+                if (found.isNotEmpty()) return@withContext found.map { it.toLearning(language, null, query.removeSuffix(" #shorts"), "").copy(short = true) }
             }
             emptyList()
         }

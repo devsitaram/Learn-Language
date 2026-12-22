@@ -283,6 +283,9 @@ data class NewsLibrary(
     val bookmarks: List<Article> = emptyList(),
     val history: List<Article> = emptyList(),
     val watched: List<String> = emptyList(),
+    /** Played and saved news videos, newest first (Media's History and Saved). */
+    val videoHistory: List<NewsVideo> = emptyList(),
+    val savedVideos: List<NewsVideo> = emptyList(),
     val searches: List<String> = emptyList(),
     val filters: NewsFilters = NewsFilters(),
     val category: NewsCategory = GERMANY,

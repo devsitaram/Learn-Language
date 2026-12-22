@@ -241,15 +241,12 @@ fun VideoRoute(
             )
         }
     } else {
-        BrowseScreen(
-            state = state,
-            vm = vm,
-            onPlay = { v ->
-                // The first video is already loaded (cued) in the player: just start it.
-                if (v.id == current?.id) player.play()
-                vm.select(v)
-            },
-        )
+        val onPlay = { v: LearningVideo ->
+            // The first video is already loaded (cued) in the player: just start it.
+            if (v.id == current?.id) player.play()
+            vm.select(v)
+        }
+        BrowseScreen(state = state, vm = vm, onPlay = onPlay)
     }
 }
 

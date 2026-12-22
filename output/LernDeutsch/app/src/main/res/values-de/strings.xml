@@ -154,7 +154,7 @@
 
     <!-- Conversation screen -->
     <string name="conversation_title">Gespräch</string>
-    <string name="conversation_tab_ai">Mit KI sprechen</string>
+    <string name="tab_talk_with_ai">Mit KI sprechen</string>
     <string name="conversation_listening">Hört zu (%1$s)… %2$s</string>
 
     <!-- Quiz (Gespräch-Tab) -->
@@ -229,6 +229,7 @@
     <string name="assistant_formal">Formell</string>
     <string name="assistant_informal">Informell</string>
     <string name="assistant_examples">Beispiele</string>
+    <string name="assistant_articles">Artikel</string>
     <string name="assistant_word_meaning">• %1$s – %2$s</string>
     <string name="assistant_bullet">• %1$s</string>
 
@@ -321,7 +322,7 @@
     <string name="coach_pronunciation">Aussprache</string>
     <string name="coach_better">Besser: %1$s</string>
     <string name="coach_pronunciation_tip">🗣 %1$s</string>
-    <string name="coach_suggestions">Du könntest sagen (zum Anhören tippen):</string>
+    <string name="coach_suggestions">Du könntest sagen (zum Senden tippen):</string>
     <string name="coach_mode_free">Freies Gespräch</string>
     <string name="coach_mode_daily">Alltag</string>
     <string name="coach_mode_travel">Reisen</string>
@@ -599,8 +600,6 @@
     <string name="news_language">Sprache</string>
     <string name="news_country">Land</string>
     <string name="news_empty">Keine Nachrichten gefunden. Versuche eine andere Kategorie oder einen anderen Filter.</string>
-    <string name="news_saved_empty">Noch keine gespeicherten Artikel. Tippe auf das Lesezeichen eines Artikels.</string>
-    <string name="news_history_empty">Gelesene Artikel erscheinen hier.</string>
     <string name="news_error">Nachrichten konnten nicht geladen werden. Prüfe die Verbindung und ziehe zum Aktualisieren nach unten.</string>
     <string name="news_retry">Erneut versuchen</string>
     <string name="news_bookmark">Artikel speichern</string>
@@ -744,6 +743,9 @@
     <string name="nouns_mine">Meine Wörter</string>
     <!-- Hören (Media → Listening) -->
     <string name="media_listening">Hören</string>
+    <string name="media_shorts_reels">Shorts &amp; Reels</string>
+    <string name="media_expand">Liste anzeigen</string>
+    <string name="media_collapse">Liste ausblenden</string>
     <string name="listen_cat_all">Alle</string>
     <string name="listen_cat_music">Musik</string>
     <string name="listen_cat_conversations">Gespräche</string>
@@ -759,9 +761,8 @@
     <string name="listen_type_lesson">KI-Lektion</string>
     <string name="listen_type_all">Alle Arten</string>
     <string name="listen_type">Art</string>
+    <string name="listen_view">Anzeigen</string>
     <string name="listen_view_discover">Für dich</string>
-    <string name="listen_view_favorites">Favoriten</string>
-    <string name="listen_view_history">Verlauf</string>
     <string name="listen_view_downloads">Downloads</string>
     <string name="listen_daily">Tipp des Tages</string>
     <string name="listen_continue">Weiterhören</string>
@@ -788,7 +789,6 @@
     <string name="listen_next">Weiter</string>
     <string name="listen_play">Abspielen</string>
     <string name="listen_pause">Pause</string>
-    <string name="listen_empty_favorites">Noch keine Favoriten. Tippe im Player auf das Herz.</string>
     <string name="listen_empty_history">Noch nichts gehört.</string>
     <string name="listen_empty_downloads">Noch keine Downloads. Podcast-Folgen kannst du im Player herunterladen.</string>
     <string name="listen_no_results">Nichts gefunden für „%1$s“.</string>
@@ -809,11 +809,6 @@
     <string name="listen_settings">Player-Einstellungen</string>
     <string name="listen_follow_along">Mitlesen: den gelesenen Satz hervorheben</string>
     <string name="listen_follow_note">Tippe auf einen Satz, um ihn zu hören. Der Zeitpunkt wird anhand der Textlänge geschätzt.</string>
-    <string name="listen_ab_repeat">A-B-Wiederholung</string>
-    <string name="listen_ab_set_a">A setzen</string>
-    <string name="listen_ab_set_b">B setzen</string>
-    <string name="listen_ab_clear">A-B löschen</string>
-    <string name="listen_ab_hint">Setze A am Anfang und B am Ende eines Abschnitts: Er wiederholt sich, bis du ihn löschst.</string>
     <string name="listen_quiz">Hörquiz</string>
     <string name="listen_quiz_start">Quiz starten</string>
     <string name="listen_quiz_hint">3–5 Fragen. Antworte nach dem, was du gehört hast, ohne den Text zu lesen.</string>

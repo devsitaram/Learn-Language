@@ -166,7 +166,7 @@
 
     <!-- Conversation screen -->
     <string name="conversation_title">Conversation</string>
-    <string name="conversation_tab_ai">Talk with AI</string>
+    <string name="tab_talk_with_ai">Talk with AI</string>
     <string name="conversation_listening">Listening (%1$s)… %2$s</string>
 
     <!-- Quiz (Conversation tab) -->
@@ -241,6 +241,7 @@
     <string name="assistant_formal">Formal</string>
     <string name="assistant_informal">Informal</string>
     <string name="assistant_examples">Examples</string>
+    <string name="assistant_articles">Articles</string>
     <string name="assistant_word_meaning">• %1$s – %2$s</string>
     <string name="assistant_bullet">• %1$s</string>
 
@@ -336,7 +337,7 @@
     <string name="coach_pronunciation">Pronunciation</string>
     <string name="coach_better">Better: %1$s</string>
     <string name="coach_pronunciation_tip">🗣 %1$s</string>
-    <string name="coach_suggestions">You could say (tap to hear):</string>
+    <string name="coach_suggestions">You could say (tap to send):</string>
     <string name="coach_mode_free">Free talk</string>
     <string name="coach_mode_daily">Daily life</string>
     <string name="coach_mode_travel">Travel</string>
@@ -614,8 +615,6 @@
     <string name="news_language">Language</string>
     <string name="news_country">Country</string>
     <string name="news_empty">No news found. Try another category or filter.</string>
-    <string name="news_saved_empty">No saved articles yet. Tap the bookmark on an article to save it.</string>
-    <string name="news_history_empty">Articles you read appear here.</string>
     <string name="news_error">News could not be loaded. Check the connection and pull down to retry.</string>
     <string name="news_retry">Retry</string>
     <string name="news_bookmark">Save article</string>
@@ -759,6 +758,9 @@
     <string name="nouns_mine">My words</string>
     <!-- Hören (Media → Listening) -->
     <string name="media_listening">Listening</string>
+    <string name="media_shorts_reels">Shorts &amp; Reels</string>
+    <string name="media_expand">Show list</string>
+    <string name="media_collapse">Hide list</string>
     <string name="listen_cat_all">All</string>
     <string name="listen_cat_music">Music</string>
     <string name="listen_cat_conversations">Conversations</string>
@@ -774,9 +776,8 @@
     <string name="listen_type_lesson">AI lesson</string>
     <string name="listen_type_all">All types</string>
     <string name="listen_type">Type</string>
+    <string name="listen_view">Show</string>
     <string name="listen_view_discover">For you</string>
-    <string name="listen_view_favorites">Favourites</string>
-    <string name="listen_view_history">History</string>
     <string name="listen_view_downloads">Downloads</string>
     <string name="listen_daily">Today\'s pick</string>
     <string name="listen_continue">Continue listening</string>
@@ -803,7 +804,6 @@
     <string name="listen_next">Next</string>
     <string name="listen_play">Play</string>
     <string name="listen_pause">Pause</string>
-    <string name="listen_empty_favorites">No favourites yet. Tap the heart in the player.</string>
     <string name="listen_empty_history">Nothing played yet.</string>
     <string name="listen_empty_downloads">No downloads yet. Podcast episodes can be downloaded in the player.</string>
     <string name="listen_no_results">Nothing found for “%1$s”.</string>
@@ -824,11 +824,6 @@
     <string name="listen_settings">Player settings</string>
     <string name="listen_follow_along">Follow along: highlight the sentence being read</string>
     <string name="listen_follow_note">Tap a sentence to hear it. Timing is estimated from the text length.</string>
-    <string name="listen_ab_repeat">A-B repeat</string>
-    <string name="listen_ab_set_a">Set A</string>
-    <string name="listen_ab_set_b">Set B</string>
-    <string name="listen_ab_clear">Clear A-B</string>
-    <string name="listen_ab_hint">Set A at the start of a part and B at its end: it repeats until you clear it.</string>
     <string name="listen_quiz">Listening quiz</string>
     <string name="listen_quiz_start">Start quiz</string>
     <string name="listen_quiz_hint">3–5 questions. Answer from what you heard, without reading the transcript.</string>

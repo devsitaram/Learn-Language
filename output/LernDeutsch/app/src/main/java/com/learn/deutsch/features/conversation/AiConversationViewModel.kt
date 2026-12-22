@@ -58,8 +58,6 @@ data class AiConversationUiState(
     val listening: Boolean = false,
     val autoSpeak: Boolean = true,
     val sending: Boolean = false,
-    /** Coach on: every turn is corrected and scored, and the mic runs hands-free. */
-    val coach: Boolean = false,
     /** Hands-free conversation running (Coach): listen → answer aloud → listen, until stopped. */
     val voiceSession: Boolean = false,
     /** Coach: the learner's CEFR level and what they practise. */
@@ -101,10 +99,6 @@ class AiConversationViewModel @Inject constructor(
     fun setAutoSpeak(enabled: Boolean) = _state.update { it.copy(autoSpeak = enabled) }
     fun setLevel(level: String) = _state.update { it.copy(level = level) }
     fun setMode(mode: CoachMode) = _state.update { it.copy(mode = mode) }
-    fun setCoach(enabled: Boolean) {
-        if (!enabled) endVoiceSession()
-        _state.update { it.copy(coach = enabled) }
-    }
 
     /**
      * Voice turn: listens until the user has been silent for a moment (1.5 s at Fast listening
@@ -180,7 +174,7 @@ class AiConversationViewModel @Inject constructor(
                 Unit
             }
             catchingNonCancel {
-                assistant.converse(history, s.practiceLanguage, input, s.coach, s.level, s.mode.topic, onReply)
+                assistant.converse(history, s.practiceLanguage, input, coach = true, s.level, s.mode.topic, onReply)
             }
                 .onSuccess { reply ->
                     finished = true
@@ -232,11 +226,6 @@ class AiConversationViewModel @Inject constructor(
             }
         }
     }
-
-    /** Reads a suggested reply aloud (tap again to stop), so the user can hear and repeat it. */
-    fun speakSuggestion(text: String) = speak(
-        AiChatMessage(id = -1L - (text.hashCode().toLong() and 0xFFFFFFFFL), fromUser = false, text = text, language = _state.value.practiceLanguage)
-    )
 
     // --- Hands-free conversation (like a voice chat): one tap starts it, it runs until stopped. ---
 

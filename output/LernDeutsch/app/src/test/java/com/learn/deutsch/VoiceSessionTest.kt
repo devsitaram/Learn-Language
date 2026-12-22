@@ -74,25 +74,17 @@ class VoiceSessionTest {
         advanceUntilIdle()
         assertEquals("listening again by itself", 3, speech.starts)
 
-        // A tapped suggestion read aloud also pauses the mic, then it listens again.
-        vm.speakSuggestion("Ich fange um acht an.")
-        advanceUntilIdle()
-        assertNull(speech.state.value.listening)
-        speaker.state.value = speaker.state.value.copy(speakingId = null)
-        advanceUntilIdle()
-        assertEquals(4, speech.starts)
-
         // Silence (stopped without words) keeps the conversation going.
         speech.state.value = SpeechState()
         advanceUntilIdle()
-        assertEquals(5, speech.starts)
+        assertEquals(4, speech.starts)
 
         // Tapping the mic again ends it.
         vm.toggleVoiceSession()
         advanceUntilIdle()
         assertFalse(vm.state.value.voiceSession)
         assertNull(speech.state.value.listening)
-        assertEquals(5, speech.starts)
+        assertEquals(4, speech.starts)
     }
 
     @Test

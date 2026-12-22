@@ -272,9 +272,9 @@ class VideoViewModel @Inject constructor(
         it.copy(later = it.later.flip(video.id), videos = it.videos + (video.id to video))
     }
 
-    /** Removes [video] from the list being shown (History or Saved). */
-    fun removeFromList(video: LearningVideo) = changeLibrary { lib ->
-        when (_state.value.list) {
+    /** Removes [video] from [list] (History or Saved), by default the one being shown. */
+    fun removeFromList(video: LearningVideo, list: VideoList = _state.value.list) = changeLibrary { lib ->
+        when (list) {
             VideoList.FOUND, VideoList.SHORTS -> lib
             VideoList.RECENT -> lib.copy(recent = lib.recent - video.id)
             VideoList.SAVED -> lib.copy(favorites = lib.favorites - video.id, later = lib.later - video.id)
