@@ -1,4 +1,22 @@
 <resources>
+    <string-array name="vocab_topics">
+        <item>Personal Information</item>
+        <item>Family and Relationships</item>
+        <item>Food and Drinks</item>
+        <item>Transportation</item>
+        <item>Education</item>
+        <item>Work and Professions</item>
+        <item>Home and Furniture</item>
+        <item>Shopping</item>
+        <item>Health</item>
+        <item>Travel</item>
+        <item>Nature and Environment</item>
+        <item>Technology</item>
+        <item>Time and Dates</item>
+        <item>Daily Activities</item>
+        <item>Feelings and Emotions</item>
+        <item>Grammar and Common Expressions</item>
+    </string-array>
     <string name="app_name">LinguaAI</string>
 
     <!-- Languages -->
@@ -346,6 +364,76 @@
 
     <!-- Vocabulary & flashcards (Words tab) -->
     <string name="vocab_title">Vocabulary</string>
+    <string name="vocab_library_stats">%1$d words · %2$d learned · %3$d learning · %4$d favorites</string>
+    <string name="vocab_add_multiple">Add multiple</string>
+    <string name="vocab_edit">Edit vocabulary</string>
+    <string name="vocab_german">German word or phrase</string>
+    <string name="vocab_english">English translation</string>
+    <string name="vocab_nepali">Nepali translation (optional)</string>
+    <string name="vocab_word_type">Word type</string>
+    <string name="vocab_type_noun">Noun</string>
+    <string name="vocab_type_verb">Verb</string>
+    <string name="vocab_type_adjective">Adjective</string>
+    <string name="vocab_type_adverb">Adverb</string>
+    <string name="vocab_type_phrase">Phrase</string>
+    <string name="vocab_type_other">Other</string>
+    <string name="vocab_article">Article (der/die/das)</string>
+    <string name="vocab_plural_label">Plural</string>
+    <string name="vocab_infinitive">Infinitive</string>
+    <string name="vocab_preterite">Präteritum</string>
+    <string name="vocab_participle_ii">Partizip II</string>
+    <string name="vocab_example">German example</string>
+    <string name="vocab_example_english">English example translation</string>
+    <string name="vocab_example_nepali">Nepali example translation</string>
+    <string name="vocab_category">Topic / category</string>
+    <string name="vocab_status">Learning status</string>
+    <string name="vocab_filter_new">New</string>
+    <string name="vocab_filter_learning">Learning</string>
+    <string name="vocab_filter_learned">Learned</string>
+    <string name="vocab_filter_all">All</string>
+    <string name="vocab_filter_favorites">Favorites</string>
+    <string name="vocab_filter_all_topics">All topics</string>
+    <string name="vocab_filter_all_types">All word types</string>
+    <string name="vocab_favorite">Favorite</string>
+    <string name="vocab_search">Search German, English, Nepali</string>
+    <string name="vocab_no_matches">No vocabulary matches these filters.</string>
+    <string name="vocab_review_due">Review %1$d due</string>
+    <string name="vocab_sort_alpha">Sort A–Z</string>
+    <string name="vocab_sort_recent">Sort by date</string>
+    <string name="vocab_import">Import files</string>
+    <string name="vocab_import_formats">Supports PDF, DOCX, XLSX, TXT, CSV, JPG, PNG and WEBP. Legacy DOC/XLS are not supported.</string>
+    <string name="vocab_export">Export CSV</string>
+    <string name="vocab_exported">Vocabulary exported.</string>
+    <string name="vocab_export_failed">Export failed:</string>
+    <string name="vocab_operation_failed">Could not complete the vocabulary operation:</string>
+    <string name="vocab_importing">Reading vocabulary files</string>
+    <string name="vocab_import_starting">Preparing selected files…</string>
+    <string name="vocab_import_progress">File %1$d of %2$d · %3$s (%4$d%%)</string>
+    <string name="vocab_import_review">Review %1$d extracted entries</string>
+    <string name="vocab_import_accuracy_note">Check the extracted words before saving. Translations are kept only when present in the file; none are guessed.</string>
+    <string name="vocab_import_selected">Save %1$d selected</string>
+    <string name="vocab_correct">Correct</string>
+    <string name="vocab_import_result">Imported %1$d words · skipped %2$d duplicates</string>
+    <string name="vocab_bulk_help">Add one entry per line: German | English | Nepali. Missing translations are left blank.</string>
+    <string name="vocab_bulk_count">%1$d entries ready</string>
+    <string name="vocab_mode_flashcards">Flashcards</string>
+    <string name="vocab_mode_german_to_english">German → English</string>
+    <string name="vocab_mode_english_to_german">English → German</string>
+    <string name="vocab_mode_german_to_nepali">German → Nepali</string>
+    <string name="vocab_mode_multiple_choice">Multiple choice</string>
+    <string name="vocab_mode_fill_blank">Fill in the blank</string>
+    <string name="vocab_mode_spelling">Spelling</string>
+    <string name="vocab_mode_article">Article practice</string>
+    <string name="vocab_mode_verb_forms">Verb forms</string>
+    <string name="vocab_check_answer">Check answer</string>
+    <string name="vocab_next_card">Next</string>
+    <string name="vocab_correct_answer">Correct</string>
+    <string name="vocab_incorrect_answer">Not quite · %1$s</string>
+    <string name="vocab_answer_prompt">Type your answer</string>
+    <string name="vocab_verb_answer_hint">Präteritum | Partizip II</string>
+    <string name="vocab_no_answer_data">Add the translation or example in Edit vocabulary to practise this mode.</string>
+    <string name="vocab_example_blank">Complete the sentence: %1$s</string>
+    <string name="vocab_forms_answer">%1$s | %2$s</string>
     <string name="vocab_stats">Words: %1$d · Due today: %2$d</string>
     <string name="vocab_add">Add word</string>
     <string name="vocab_save">Save to vocabulary</string>

@@ -27,6 +27,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -35,9 +36,11 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -53,47 +56,53 @@ import com.learn.deutsch.R
 import com.learn.deutsch.utils.core.Language
 import com.learn.deutsch.database.SRS_DAYS
 import com.learn.deutsch.database.VocabCard
-import com.learn.deutsch.utils.components.AppSnackbarMessage
 import com.learn.deutsch.utils.components.AppTextField
 import com.learn.deutsch.utils.components.LanguagePicker
 import com.learn.deutsch.utils.components.SmallSwitch
-import com.learn.deutsch.utils.components.SnackbarTone
 import com.learn.deutsch.utils.components.SpeakIcon
-import com.learn.deutsch.utils.components.rememberSnackbarDispatcher
 import com.learn.deutsch.ui.theme.LernDeutschTheme
 
 @Composable
 fun VocabularyRoute(vm: VocabularyViewModel) {
     val cards by vm.cards.collectAsStateWithLifecycle()
     val reminder by vm.reminder.collectAsStateWithLifecycle()
+    val nepaliEnabled by vm.nepaliEnabled.collectAsStateWithLifecycle()
     val review by vm.review.collectAsStateWithLifecycle()
     // Android 13+: the reminder needs the notification permission. Declined = reminder stays off.
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) vm.setReminder(true)
     }
     val r = review
+    val loadedCards = cards
     if (r != null) {
         BackHandler(onBack = vm::endReview)
-        ReviewScreen(r, onReveal = vm::reveal, onAnswer = vm::answer, onSpeak = vm::speak, onClose = vm::endReview)
-    } else {
-        val showSnackbar = rememberSnackbarDispatcher()
-        val savedText = stringResource(R.string.vocab_saved)
-        VocabularyScreen(
-            cards = cards,
-            reminder = reminder,
-            now = System.currentTimeMillis(),
-            onReview = { vm.startReview() },
-            onAdd = { word, language ->
-                vm.save(word, language)
-                showSnackbar(AppSnackbarMessage(savedText, SnackbarTone.SUCCESS))
-            },
-            onDelete = { vm.delete(it) },
+        ReviewScreen(
+            r,
+            onReveal = vm::reveal,
+            onAnswer = vm::answer,
             onSpeak = vm::speak,
-            onReminder = { on ->
-                if (on && Build.VERSION.SDK_INT >= 33) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                else vm.setReminder(on)
-            },
+            onClose = vm::endReview,
+            onModeChange = vm::setReviewMode,
+            nepaliEnabled = nepaliEnabled,
         )
+    } else {
+        if (loadedCards == null) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        } else {
+            VocabularyLibraryRoute(
+                vm = vm,
+                cards = loadedCards,
+                nepaliEnabled = nepaliEnabled,
+                reminder = reminder,
+                now = System.currentTimeMillis(),
+                onReview = { vm.startReview() },
+                onSpeak = vm::speak,
+                onReminder = { on ->
+                    if (on && Build.VERSION.SDK_INT >= 33) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    else vm.setReminder(on)
+                },
+            )
+        }
     }
 }
 
@@ -227,6 +236,8 @@ fun ReviewScreen(
     onAnswer: (Boolean) -> Unit,
     onSpeak: (VocabCard) -> Unit,
     onClose: () -> Unit,
+    onModeChange: (VocabularyStudyMode) -> Unit = {},
+    nepaliEnabled: Boolean = true,
 ) {
     val card = state.queue.firstOrNull()
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -239,6 +250,25 @@ fun ReviewScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            (listOf(
+                VocabularyStudyMode.FLASHCARDS to R.string.vocab_mode_flashcards,
+                VocabularyStudyMode.GERMAN_TO_ENGLISH to R.string.vocab_mode_german_to_english,
+                VocabularyStudyMode.ENGLISH_TO_GERMAN to R.string.vocab_mode_english_to_german,
+                VocabularyStudyMode.MULTIPLE_CHOICE to R.string.vocab_mode_multiple_choice,
+                VocabularyStudyMode.FILL_BLANK to R.string.vocab_mode_fill_blank,
+                VocabularyStudyMode.SPELLING to R.string.vocab_mode_spelling,
+                VocabularyStudyMode.ARTICLE to R.string.vocab_mode_article,
+                VocabularyStudyMode.VERB_FORMS to R.string.vocab_mode_verb_forms,
+            ) + if (nepaliEnabled) listOf(VocabularyStudyMode.GERMAN_TO_NEPALI to R.string.vocab_mode_german_to_nepali) else emptyList())
+                .forEach { (mode, label) ->
+                FilterChip(
+                    selected = state.mode == mode,
+                    onClick = { onModeChange(mode) },
+                    label = { Text(stringResource(label)) },
+                )
+            }
+        }
         if (card == null) {
             Text(
                 pluralStringResource(R.plurals.vocab_session_done, state.done, state.done),
@@ -249,44 +279,165 @@ fun ReviewScreen(
             Button(onClick = onClose, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text(stringResource(R.string.action_done)) }
             return@Column
         }
-        Card(Modifier.fillMaxWidth().weight(1f).clickable(onClick = onReveal).testTag("vocab_card")) {
+        val front = when (state.mode) {
+            VocabularyStudyMode.ENGLISH_TO_GERMAN -> card.meaning
+            VocabularyStudyMode.SPELLING -> card.meaning
+            VocabularyStudyMode.VERB_FORMS -> listOf(card.display, card.meaning).filter(String::isNotBlank).joinToString(" · ")
+            VocabularyStudyMode.FILL_BLANK -> {
+                val blanked = Regex(Regex.escape(card.word), RegexOption.IGNORE_CASE).replace(card.example, "_____")
+                if (card.example.isBlank() || blanked == card.example) {
+                    stringResource(R.string.vocab_no_answer_data)
+                } else {
+                    stringResource(R.string.vocab_example_blank, blanked)
+                }
+            }
+            else -> card.display
+        }
+        val back = when (state.mode) {
+            VocabularyStudyMode.ENGLISH_TO_GERMAN -> card.display
+            VocabularyStudyMode.GERMAN_TO_NEPALI -> card.nepali
+            else -> card.meaning
+        }
+        Card(
+            Modifier.fillMaxWidth().weight(1f)
+                .then(if (state.mode == VocabularyStudyMode.FLASHCARDS ||
+                    state.mode == VocabularyStudyMode.GERMAN_TO_ENGLISH ||
+                    state.mode == VocabularyStudyMode.ENGLISH_TO_GERMAN ||
+                    state.mode == VocabularyStudyMode.GERMAN_TO_NEPALI
+                ) Modifier.clickable(onClick = onReveal) else Modifier)
+                .testTag("vocab_card")
+        ) {
             Column(
                 Modifier.fillMaxSize().padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
             ) {
                 Text(card.language.flag, style = MaterialTheme.typography.titleLarge)
-                Text(card.display, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
+                Text(front, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
                 IconButton(onClick = { onSpeak(card) }) {
                     SpeakIcon(VocabularyViewModel.speakId(card), stringResource(R.string.action_listen))
                 }
-                if (!state.revealed) {
-                    Text(stringResource(R.string.vocab_tap_to_reveal), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                } else {
-                    HorizontalDivider()
-                    if (card.meaning.isNotBlank()) Text(card.meaning, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-                    if (card.plural.isNotBlank()) Text(stringResource(R.string.vocab_plural, card.plural))
-                    if (card.pronunciation.isNotBlank()) Text(
-                        stringResource(R.string.vocab_pronunciation, card.pronunciation),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    if (card.example.isNotBlank()) Text(card.example, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+                when (state.mode) {
+                    VocabularyStudyMode.FLASHCARDS,
+                    VocabularyStudyMode.GERMAN_TO_ENGLISH,
+                    VocabularyStudyMode.ENGLISH_TO_GERMAN,
+                    VocabularyStudyMode.GERMAN_TO_NEPALI -> {
+                        if (!state.revealed) {
+                            Text(stringResource(R.string.vocab_tap_to_reveal), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        } else {
+                            HorizontalDivider()
+                            Text(back.ifBlank { stringResource(R.string.vocab_no_answer_data) }, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+                            if (card.plural.isNotBlank()) Text(stringResource(R.string.vocab_plural, card.plural))
+                            if (card.pronunciation.isNotBlank()) Text(
+                                stringResource(R.string.vocab_pronunciation, card.pronunciation),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            if (card.example.isNotBlank()) Text(card.example, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+                        }
+                    }
+                    VocabularyStudyMode.MULTIPLE_CHOICE -> {
+                        val choices = remember(card.id, state.allCards) {
+                            val distractors = state.allCards.asSequence()
+                                .filter { it.id != card.id && it.meaning.isNotBlank() }
+                                .map { it.meaning }
+                                .distinct()
+                                .shuffled()
+                                .take(3)
+                            (listOf(card.meaning) + distractors).shuffled()
+                        }
+                        if (card.meaning.isBlank()) {
+                            Text(stringResource(R.string.vocab_no_answer_data))
+                        } else {
+                            choices.forEach { choice ->
+                                OutlinedButton(onClick = { onAnswer(choice == card.meaning) }, modifier = Modifier.fillMaxWidth()) {
+                                    Text(choice)
+                                }
+                            }
+                        }
+                    }
+                    VocabularyStudyMode.ARTICLE -> {
+                        if (card.article.isBlank()) {
+                            Text(stringResource(R.string.vocab_no_answer_data))
+                        } else {
+                            listOf("der", "die", "das").forEach { article ->
+                                OutlinedButton(onClick = { onAnswer(article == card.article) }) { Text(article) }
+                            }
+                        }
+                    }
+                    VocabularyStudyMode.FILL_BLANK,
+                    VocabularyStudyMode.SPELLING,
+                    VocabularyStudyMode.VERB_FORMS -> {
+                        ExerciseAnswer(card, state.mode, onAnswer)
+                    }
                 }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedButton(
-                onClick = { onAnswer(false) },
-                modifier = Modifier.weight(1f).testTag("vocab_dont_know"),
-                shape = MaterialTheme.shapes.small,
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-            ) { Text(stringResource(R.string.vocab_dont_know)) }
-            Button(
-                onClick = { onAnswer(true) },
-                modifier = Modifier.weight(1f).testTag("vocab_know"),
-                shape = MaterialTheme.shapes.small,
-            ) { Text(stringResource(R.string.vocab_know)) }
+        if (state.mode == VocabularyStudyMode.FLASHCARDS ||
+            state.mode == VocabularyStudyMode.GERMAN_TO_ENGLISH ||
+            state.mode == VocabularyStudyMode.ENGLISH_TO_GERMAN ||
+            state.mode == VocabularyStudyMode.GERMAN_TO_NEPALI
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedButton(
+                    onClick = { onAnswer(false) },
+                    modifier = Modifier.weight(1f).testTag("vocab_dont_know"),
+                    shape = MaterialTheme.shapes.small,
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                ) { Text(stringResource(R.string.vocab_dont_know)) }
+                Button(
+                    onClick = { onAnswer(true) },
+                    modifier = Modifier.weight(1f).testTag("vocab_know"),
+                    shape = MaterialTheme.shapes.small,
+                ) { Text(stringResource(R.string.vocab_know)) }
+            }
         }
+    }
+}
+
+@Composable
+private fun ExerciseAnswer(card: VocabCard, mode: VocabularyStudyMode, onAnswer: (Boolean) -> Unit) {
+    var answer by rememberSaveable(card.id, mode) { mutableStateOf("") }
+    var checked by rememberSaveable(card.id, mode) { mutableStateOf(false) }
+    var correct by rememberSaveable(card.id, mode) { mutableStateOf(false) }
+    val expected = when (mode) {
+        VocabularyStudyMode.VERB_FORMS -> stringResource(R.string.vocab_forms_answer, card.preterite, card.participleII)
+        else -> if (mode == VocabularyStudyMode.FILL_BLANK || card.article.isBlank()) card.word else "${card.article} ${card.word}"
+    }
+    val promptAvailable = when (mode) {
+        VocabularyStudyMode.FILL_BLANK -> card.example.isNotBlank()
+        VocabularyStudyMode.SPELLING -> card.meaning.isNotBlank()
+        VocabularyStudyMode.VERB_FORMS -> card.preterite.isNotBlank() && card.participleII.isNotBlank()
+        else -> true
+    }
+    AppTextField(
+        value = answer,
+        onValueChange = { answer = it },
+        modifier = Modifier.fillMaxWidth(),
+        placeholder = { Text(stringResource(if (mode == VocabularyStudyMode.VERB_FORMS) R.string.vocab_verb_answer_hint else R.string.vocab_answer_prompt)) },
+        singleLine = true,
+    )
+    if (!promptAvailable) {
+        Text(stringResource(R.string.vocab_no_answer_data))
+    } else if (!checked) {
+        Button(
+            onClick = {
+                correct = when (mode) {
+                    VocabularyStudyMode.VERB_FORMS -> answer.split('|').map(String::trim).let {
+                        it.size == 2 && it[0].equals(card.preterite, true) && it[1].equals(card.participleII, true)
+                    }
+                    else -> answer.trim().equals(expected, ignoreCase = true)
+                }
+                checked = true
+            },
+            enabled = answer.isNotBlank(),
+        ) { Text(stringResource(R.string.vocab_check_answer)) }
+    } else {
+        Text(
+            if (correct) stringResource(R.string.vocab_correct_answer)
+            else stringResource(R.string.vocab_incorrect_answer, expected),
+            color = if (correct) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+        )
+        Button(onClick = { onAnswer(correct) }) { Text(stringResource(R.string.vocab_next_card)) }
     }
 }
 

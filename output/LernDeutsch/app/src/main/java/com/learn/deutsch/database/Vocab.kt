@@ -9,6 +9,7 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Update
 import androidx.room.migration.Migration
+import androidx.room.ColumnInfo
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.learn.deutsch.utils.core.Language
 import kotlinx.coroutines.flow.Flow
@@ -32,6 +33,16 @@ data class VocabCard(
     val box: Int = 0,
     val due: Long,
     val created: Long,
+    @ColumnInfo(defaultValue = "''") val nepali: String = "",
+    @ColumnInfo(defaultValue = "''") val wordType: String = "",
+    @ColumnInfo(defaultValue = "''") val infinitive: String = "",
+    @ColumnInfo(defaultValue = "''") val preterite: String = "",
+    @ColumnInfo(defaultValue = "''") val participleII: String = "",
+    @ColumnInfo(defaultValue = "''") val exampleEnglish: String = "",
+    @ColumnInfo(defaultValue = "''") val exampleNepali: String = "",
+    @ColumnInfo(defaultValue = "''") val category: String = "",
+    @ColumnInfo(defaultValue = "'NEW'") val learningStatus: String = "NEW",
+    @ColumnInfo(defaultValue = "0") val favorite: Boolean = false,
 )
 
 /** Days until the next review after "Know" in box 1, 2, 3, … (the last one repeats). */
@@ -44,9 +55,13 @@ val SRS_DAYS = intArrayOf(1, 2, 4, 8, 16, 32, 64)
 fun VocabCard.reviewed(known: Boolean, now: Long): VocabCard =
     if (known) {
         val next = (box + 1).coerceAtMost(SRS_DAYS.size)
-        copy(box = next, due = now + SRS_DAYS[next - 1].days.inWholeMilliseconds)
+        copy(
+            box = next,
+            due = now + SRS_DAYS[next - 1].days.inWholeMilliseconds,
+            learningStatus = if (next == SRS_DAYS.size) "LEARNED" else "LEARNING",
+        )
     } else {
-        copy(box = 0, due = now)
+        copy(box = 0, due = now, learningStatus = "NEW")
     }
 
 @Dao
@@ -71,6 +86,9 @@ interface VocabDao {
     @Query("SELECT * FROM vocab WHERE id = :id")
     suspend fun get(id: Long): VocabCard?
 
+    @Query("SELECT * FROM vocab WHERE word = :word COLLATE NOCASE AND language = :language LIMIT 1")
+    suspend fun findWord(word: String, language: Language): VocabCard?
+
     @Query("DELETE FROM vocab WHERE id = :id")
     suspend fun delete(id: Long)
 }
@@ -85,5 +103,26 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
                 "`box` INTEGER NOT NULL, `due` INTEGER NOT NULL, `created` INTEGER NOT NULL)"
         )
         db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_vocab_word_language` ON `vocab` (`word`, `language`)")
+    }
+}
+
+/** v2 → v3: adds richer personal vocabulary fields without changing existing cards. */
+val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `vocab` ADD COLUMN `nepali` TEXT NOT NULL DEFAULT ''")
+        db.execSQL("ALTER TABLE `vocab` ADD COLUMN `wordType` TEXT NOT NULL DEFAULT ''")
+        db.execSQL("ALTER TABLE `vocab` ADD COLUMN `infinitive` TEXT NOT NULL DEFAULT ''")
+        db.execSQL("ALTER TABLE `vocab` ADD COLUMN `preterite` TEXT NOT NULL DEFAULT ''")
+        db.execSQL("ALTER TABLE `vocab` ADD COLUMN `participleII` TEXT NOT NULL DEFAULT ''")
+        db.execSQL("ALTER TABLE `vocab` ADD COLUMN `exampleEnglish` TEXT NOT NULL DEFAULT ''")
+        db.execSQL("ALTER TABLE `vocab` ADD COLUMN `exampleNepali` TEXT NOT NULL DEFAULT ''")
+        db.execSQL("ALTER TABLE `vocab` ADD COLUMN `category` TEXT NOT NULL DEFAULT ''")
+        db.execSQL("ALTER TABLE `vocab` ADD COLUMN `learningStatus` TEXT NOT NULL DEFAULT 'NEW'")
+        db.execSQL("ALTER TABLE `vocab` ADD COLUMN `favorite` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL(
+            "UPDATE `vocab` SET `learningStatus` = CASE " +
+                "WHEN `box` >= ${SRS_DAYS.size} THEN 'LEARNED' " +
+                "WHEN `box` > 0 THEN 'LEARNING' ELSE 'NEW' END"
+        )
     }
 }

@@ -1,4 +1,22 @@
 <resources>
+    <string-array name="vocab_topics">
+        <item>Persönliche Informationen</item>
+        <item>Familie und Beziehungen</item>
+        <item>Essen und Trinken</item>
+        <item>Verkehr</item>
+        <item>Bildung</item>
+        <item>Arbeit und Berufe</item>
+        <item>Haus und Möbel</item>
+        <item>Einkaufen</item>
+        <item>Gesundheit</item>
+        <item>Reisen</item>
+        <item>Natur und Umwelt</item>
+        <item>Technologie</item>
+        <item>Zeit und Daten</item>
+        <item>Alltag</item>
+        <item>Gefühle und Emotionen</item>
+        <item>Grammatik und Redewendungen</item>
+    </string-array>
     <string name="app_name">LinguaAI</string>
 
     <!-- Languages -->
@@ -331,6 +349,76 @@
 
     <!-- Vokabeln &amp; Karteikarten (Wörter) -->
     <string name="vocab_title">Vokabeln</string>
+    <string name="vocab_library_stats">%1$d Wörter · %2$d gelernt · %3$d beim Lernen · %4$d Favoriten</string>
+    <string name="vocab_add_multiple">Mehrere hinzufügen</string>
+    <string name="vocab_edit">Vokabel bearbeiten</string>
+    <string name="vocab_german">Deutsches Wort oder Ausdruck</string>
+    <string name="vocab_english">Englische Übersetzung</string>
+    <string name="vocab_nepali">Nepalesische Übersetzung (optional)</string>
+    <string name="vocab_word_type">Wortart</string>
+    <string name="vocab_type_noun">Nomen</string>
+    <string name="vocab_type_verb">Verb</string>
+    <string name="vocab_type_adjective">Adjektiv</string>
+    <string name="vocab_type_adverb">Adverb</string>
+    <string name="vocab_type_phrase">Ausdruck</string>
+    <string name="vocab_type_other">Andere</string>
+    <string name="vocab_article">Artikel (der/die/das)</string>
+    <string name="vocab_plural_label">Plural</string>
+    <string name="vocab_infinitive">Infinitiv</string>
+    <string name="vocab_preterite">Präteritum</string>
+    <string name="vocab_participle_ii">Partizip II</string>
+    <string name="vocab_example">Deutsches Beispiel</string>
+    <string name="vocab_example_english">Englische Beispielübersetzung</string>
+    <string name="vocab_example_nepali">Nepalesische Beispielübersetzung</string>
+    <string name="vocab_category">Thema / Kategorie</string>
+    <string name="vocab_status">Lernstatus</string>
+    <string name="vocab_filter_new">Neu</string>
+    <string name="vocab_filter_learning">Beim Lernen</string>
+    <string name="vocab_filter_learned">Gelernt</string>
+    <string name="vocab_filter_all">Alle</string>
+    <string name="vocab_filter_favorites">Favoriten</string>
+    <string name="vocab_filter_all_topics">Alle Themen</string>
+    <string name="vocab_filter_all_types">Alle Wortarten</string>
+    <string name="vocab_favorite">Favorit</string>
+    <string name="vocab_search">Deutsch, Englisch, Nepali durchsuchen</string>
+    <string name="vocab_no_matches">Keine Vokabeln entsprechen diesen Filtern.</string>
+    <string name="vocab_review_due">%1$d fällige wiederholen</string>
+    <string name="vocab_sort_alpha">Alphabetisch sortieren</string>
+    <string name="vocab_sort_recent">Nach Datum sortieren</string>
+    <string name="vocab_import">Dateien importieren</string>
+    <string name="vocab_import_formats">Unterstützt PDF, DOCX, XLSX, TXT, CSV, JPG, PNG und WEBP. Ältere DOC-/XLS-Dateien werden nicht unterstützt.</string>
+    <string name="vocab_export">CSV exportieren</string>
+    <string name="vocab_exported">Vokabeln exportiert.</string>
+    <string name="vocab_export_failed">Export fehlgeschlagen:</string>
+    <string name="vocab_operation_failed">Die Vokabelaktion konnte nicht abgeschlossen werden:</string>
+    <string name="vocab_importing">Vokabeldateien werden gelesen</string>
+    <string name="vocab_import_starting">Dateien werden vorbereitet…</string>
+    <string name="vocab_import_progress">Datei %1$d von %2$d · %3$s (%4$d %%)</string>
+    <string name="vocab_import_review">%1$d extrahierte Einträge prüfen</string>
+    <string name="vocab_import_accuracy_note">Prüfe die Wörter vor dem Speichern. Übersetzungen werden nur übernommen, wenn sie in der Datei stehen; es werden keine erfunden.</string>
+    <string name="vocab_import_selected">%1$d ausgewählte speichern</string>
+    <string name="vocab_correct">Korrigieren</string>
+    <string name="vocab_import_result">%1$d Vokabeln importiert · %2$d Duplikate übersprungen</string>
+    <string name="vocab_bulk_help">Ein Eintrag pro Zeile: Deutsch | Englisch | Nepali. Fehlende Übersetzungen bleiben leer.</string>
+    <string name="vocab_bulk_count">%1$d Einträge bereit</string>
+    <string name="vocab_mode_flashcards">Karteikarten</string>
+    <string name="vocab_mode_german_to_english">Deutsch → Englisch</string>
+    <string name="vocab_mode_english_to_german">Englisch → Deutsch</string>
+    <string name="vocab_mode_german_to_nepali">Deutsch → Nepali</string>
+    <string name="vocab_mode_multiple_choice">Multiple Choice</string>
+    <string name="vocab_mode_fill_blank">Lückentext</string>
+    <string name="vocab_mode_spelling">Rechtschreibung</string>
+    <string name="vocab_mode_article">Artikeltraining</string>
+    <string name="vocab_mode_verb_forms">Verbformen</string>
+    <string name="vocab_check_answer">Antwort prüfen</string>
+    <string name="vocab_next_card">Weiter</string>
+    <string name="vocab_correct_answer">Richtig</string>
+    <string name="vocab_incorrect_answer">Nicht ganz · %1$s</string>
+    <string name="vocab_answer_prompt">Antwort eingeben</string>
+    <string name="vocab_verb_answer_hint">Präteritum | Partizip II</string>
+    <string name="vocab_no_answer_data">Füge die Übersetzung oder ein Beispiel unter „Vokabel bearbeiten“ hinzu, um diesen Modus zu üben.</string>
+    <string name="vocab_example_blank">Vervollständige den Satz: %1$s</string>
+    <string name="vocab_forms_answer">%1$s | %2$s</string>
     <string name="vocab_stats">Wörter: %1$d · Heute fällig: %2$d</string>
     <string name="vocab_add">Wort hinzufügen</string>
     <string name="vocab_save">In Vokabeln speichern</string>

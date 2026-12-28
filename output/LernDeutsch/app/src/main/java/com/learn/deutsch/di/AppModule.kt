@@ -13,6 +13,7 @@ import com.learn.deutsch.data.SettingsRepository
 import com.learn.deutsch.database.AppDatabase
 import com.learn.deutsch.database.HistoryDao
 import com.learn.deutsch.database.MIGRATION_1_2
+import com.learn.deutsch.database.MIGRATION_2_3
 import com.learn.deutsch.database.VocabDao
 import com.learn.deutsch.network.LinguaApi
 import com.learn.deutsch.utils.speech.AndroidSpeechInput
@@ -86,7 +87,9 @@ object AppModule {
 
     @Provides @Singleton
     fun db(@ApplicationContext context: Context): AppDatabase =
-        Room.databaseBuilder(context, AppDatabase::class.java, "lingua.db").addMigrations(MIGRATION_1_2).build()
+        Room.databaseBuilder(context, AppDatabase::class.java, "lingua.db")
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+            .build()
 
     /** A corrupt settings file is replaced with defaults instead of failing every read. */
     @Provides @Singleton

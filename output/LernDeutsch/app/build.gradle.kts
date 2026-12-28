@@ -116,6 +116,7 @@ dependencies {
     implementation(libs.datastore.preferences)
     implementation(libs.glance.appwidget)
     implementation(libs.mlkit.translate)
+    implementation(libs.mlkit.text.recognition)
     implementation(libs.coroutines.play.services)
     implementation(libs.litertlm)
     implementation(libs.youtube.player)
