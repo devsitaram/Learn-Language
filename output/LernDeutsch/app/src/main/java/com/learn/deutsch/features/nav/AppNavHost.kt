@@ -1,5 +1,6 @@
 package com.learn.deutsch.features.nav
 
+import com.learn.deutsch.features.whiteboard.WhiteboardScreen
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -94,6 +95,11 @@ fun AppNavHost(onLeave: () -> Unit, navController: NavHostController = rememberN
                         onLeave()
                         navController.navigate(Nouns) { launchSingleTop = true }
                     },
+                    onOpenWhiteboard = {
+                        LastActivity.set(context, Explore.WHITEBOARD)
+                        onLeave()
+                        navController.navigate(Whiteboard) { launchSingleTop = true }
+                    },
                 )
             }
             composable<Grammar> { entry ->
@@ -104,6 +110,10 @@ fun AppNavHost(onLeave: () -> Unit, navController: NavHostController = rememberN
             }
             composable<Nouns> {
                 LearnNouns(onBack = { navController.popBackStack() })
+            }
+
+            composable<Whiteboard> {
+                WhiteboardScreen(onBack = { navController.popBackStack() }, saveWord = saveWord)
             }
         }
     }

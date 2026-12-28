@@ -14,6 +14,7 @@ import com.learn.deutsch.data.SettingsRepository
 import com.learn.deutsch.network.TopicPhotos
 import com.learn.deutsch.utils.speech.SpeechInput
 import com.learn.deutsch.utils.speech.SpeechListener
+import com.learn.deutsch.data.DEFAULT_MUSIC_VOLUME
 import com.learn.deutsch.network.MusicTrack
 import com.learn.deutsch.network.TopicMusic
 import com.learn.deutsch.utils.tts.StoryMusic
@@ -87,12 +88,17 @@ class StoryViewModel @Inject constructor(
     val recentTopics: StateFlow<List<String>> =
         settings.recentTopics.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     private val music = StoryMusic()
+
+    /** Background music volume (0..1): heard at once while dragging, saved when the drag ends. */
+    private val _musicVolume = MutableStateFlow(DEFAULT_MUSIC_VOLUME)
+    val musicVolume: StateFlow<Float> = _musicVolume.asStateFlow()
     private var job: Job? = null
 
     /** Typing pause before the topic is explained automatically. */
     private var autoTell: Job? = null
 
     init {
+        viewModelScope.launch { setMusicVolume(settings.settings.first().musicVolume) }
         // The music plays exactly while the story is read aloud (and the switch is on). A track
         // found while reading replaces the built-in music at once.
         viewModelScope.launch {
@@ -102,7 +108,7 @@ class StoryViewModel @Inject constructor(
                 _state.map { it.music },
             ) { reading, on, track -> (reading && on) to track }
                 .distinctUntilChanged()
-                .collect { (play, track) -> if (play) music.start(track, _state.value.storyMood) else music.stop() }
+                .collect { [play, track] -> if (play) music.start(track, _state.value.storyMood) else music.stop() }
         }
         // Paused (top ⏸, tab switch, app in background): mark the word it stopped at.
         viewModelScope.launch {
@@ -133,6 +139,13 @@ class StoryViewModel @Inject constructor(
     fun setLanguage(l: Language) = _state.update { it.copy(language = l) }
     fun setMicLanguage(l: Language) = _state.update { it.copy(micLanguage = l) }
     fun setBackground(on: Boolean) = _state.update { it.copy(background = on) }
+
+    fun setMusicVolume(v: Float) {
+        _musicVolume.value = v
+        music.volume = v
+    }
+
+    fun saveMusicVolume() = viewModelScope.launch { settings.setMusicVolume(_musicVolume.value) }
 
     /**
      * Asks the AI about the topic, then reads it aloud straight away. An empty topic does nothing,

@@ -71,6 +71,7 @@ import androidx.glance.color.ColorProvider as DayNightColorProvider
 interface WidgetDeps {
     fun nouns(): NounRepository
     fun http(): OkHttpClient
+    fun ai(): com.learn.deutsch.ai.AiAssistant
 }
 
 internal fun deps(context: Context) =

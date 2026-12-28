@@ -27,6 +27,9 @@ enum class SoundMood {
 class AmbientSound {
     @Volatile private var playing = false
 
+    /** 0..1, applied while playing. */
+    @Volatile var volume = 1f
+
     fun start(mood: SoundMood) {
         if (playing) return
         playing = true
@@ -58,6 +61,7 @@ class AmbientSound {
             .build()
         track.play()
         while (playing) {
+            track.setVolume(volume)
             for (i in buffer.indices) buffer[i] = (synth.next() * Short.MAX_VALUE).toInt().toShort()
             track.write(buffer, 0, buffer.size)
         }

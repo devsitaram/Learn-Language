@@ -26,6 +26,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.VolumeDown
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -139,6 +145,23 @@ fun AiSpeechRoute(vm: StoryViewModel) {
             Text(stringResource(R.string.story_background),  style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
             SmallSwitch(checked = s.background, onCheckedChange = vm::setBackground)
+        }
+        // Music volume: heard at once while dragging (also during the story), remembered for next time.
+        if (s.background) {
+            val volume by vm.musicVolume.collectAsStateWithLifecycle()
+            val label = stringResource(R.string.story_music_volume)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(Icons.AutoMirrored.Filled.VolumeDown, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                val slider = remember { SliderState(volume) }
+                LaunchedEffect(volume) { slider.value = volume } // the saved volume arrives after the first frame
+                Slider(
+                    state = slider,
+                    onValueChange = { slider.value = it; vm.setMusicVolume(it) },
+                    onValueChangeFinished = { vm.saveMusicVolume() },
+                    modifier = Modifier.weight(1f).semantics { contentDescription = label },
+                )
+                Icon(Icons.AutoMirrored.Filled.VolumeUp, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
         MessageBanner(s.error ?: speech.error ?: tts.notice, vm::dismissMessages)
         if (s.loading) TypingDots(Modifier.padding(start = 8.dp, top = 8.dp))

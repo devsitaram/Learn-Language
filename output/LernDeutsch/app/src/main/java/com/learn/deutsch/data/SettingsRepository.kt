@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.learn.deutsch.BuildConfig
 import com.learn.deutsch.utils.CommonUrl
@@ -64,7 +65,11 @@ data class AppSettings(
     val offlineAiAuto: Boolean = true,
     /** Nepali in translation, pickers and lists. Off: the app is English and German only. */
     val nepaliEnabled: Boolean = false,
+    /** AI Speech background music volume, 0..1, under the narration. */
+    val musicVolume: Float = DEFAULT_MUSIC_VOLUME,
 )
+
+const val DEFAULT_MUSIC_VOLUME = 0.3f
 
 /**
  * Free AI tutor used out of the box: Pollinations.ai's OpenAI-compatible endpoint, which runs
@@ -109,6 +114,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         val OFFLINE_AI_AUTO = booleanPreferencesKey("offline_ai_auto")
         val NEPALI = booleanPreferencesKey("nepali_enabled")
         val QUIZ_SEEN = stringPreferencesKey("quiz_seen")
+        val MUSIC_VOLUME = floatPreferencesKey("music_volume")
     }
 
     /** Quiz words and sentences already asked, oldest first, one per line; kept across app starts. */
@@ -170,6 +176,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
                 reviewReminder = p[Keys.REVIEW_REMINDER] ?: d.reviewReminder,
             offlineAiAuto = p[Keys.OFFLINE_AI_AUTO] ?: d.offlineAiAuto,
             nepaliEnabled = p[Keys.NEPALI] ?: d.nepaliEnabled,
+            musicVolume = p[Keys.MUSIC_VOLUME] ?: d.musicVolume,
             )
         }
 
@@ -192,6 +199,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
     suspend fun setReviewReminder(on: Boolean) = set(Keys.REVIEW_REMINDER, on)
     suspend fun setOfflineAiAuto(on: Boolean) = set(Keys.OFFLINE_AI_AUTO, on)
     suspend fun setNepaliEnabled(on: Boolean) = set(Keys.NEPALI, on)
+    suspend fun setMusicVolume(volume: Float) = set(Keys.MUSIC_VOLUME, volume.coerceIn(0f, 1f))
 }
 
 const val MAX_RECENT_TOPICS = 5

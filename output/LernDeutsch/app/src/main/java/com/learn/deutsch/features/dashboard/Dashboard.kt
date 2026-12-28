@@ -82,6 +82,7 @@ fun DashboardScreen(
     saveWord: (String, Language, String) -> Unit,
     onOpenGrammar: (lesson: String?) -> Unit,
     onOpenNouns: () -> Unit,
+    onOpenWhiteboard: () -> Unit,
 ) {
     // History hands an entry to Translate (Assistant's first tab).
     val translateVm: TranslateViewModel = hiltViewModel()
@@ -174,6 +175,7 @@ fun DashboardScreen(
                         Explore.VOCABULARY -> onTab(Tab.WORDS)
                         Explore.GRAMMAR -> onOpenGrammar(null)
                         Explore.NOUNS -> onOpenNouns()
+                        Explore.WHITEBOARD -> onOpenWhiteboard()
                         Explore.NEWS -> { newsVm.setTab(0); mediaMode = MediaMode.NEWS; onTab(Tab.MEDIA) }
                         // The Speaking Coach is part of Talk with AI.
                         Explore.SPEAKING -> {

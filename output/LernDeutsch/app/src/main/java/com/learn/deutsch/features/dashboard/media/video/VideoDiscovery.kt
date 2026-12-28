@@ -167,17 +167,23 @@ class VideoDiscovery @Inject constructor(
      * Shorts tab: short clips (YouTube Shorts, under 4 min) about learning [language]. Each call
      * searches a random topic of [TOPICS] in a random order, so More and pull-to-refresh bring
      * different ones; a topic with nothing suitable falls back to a general Shorts search.
-     * Keyword-checked, no AI review.
+     * Keyword-checked, no AI review. [topic]: the user's search (e.g. "grammar") instead of a random topic;
+     * its fallback stays on that topic.
      */
-    suspend fun shorts(language: Language, random: Random = Random): List<LearningVideo> =
-        lastResult(offlineDir(context), json, "shorts:$language", ListSerializer(LearningVideo.serializer())) { searchShorts(language, random) }
+    suspend fun shorts(language: Language, topic: String? = null, random: Random = Random): List<LearningVideo> {
+        val key = if (topic.isNullOrBlank()) "shorts:$language" else "shorts:$language:${topic.lowercase()}"
+        return lastResult(offlineDir(context), json, key, ListSerializer(LearningVideo.serializer())) {
+            searchShorts(language, topic?.takeIf { it.isNotBlank() }, random)
+        }
+    }
 
-    private suspend fun searchShorts(language: Language, random: Random): List<LearningVideo> =
+    private suspend fun searchShorts(language: Language, topic: String?, random: Random): List<LearningVideo> =
         withContext(Dispatchers.IO) {
-            val order = listOf("relevance", "viewCount", "date").random(random)
+            val order = if (topic != null) "relevance" else listOf("relevance", "viewCount", "date").random(random)
             val learn = if (language == Language.GERMAN) "learn german" else "learn English"
-            val topicQuery = "$learn ${TOPICS.random(random)} #shorts"
-            for (query in listOf(topicQuery, shortsQueries(language).random(random))) {
+            val topicQuery = "$learn ${topic ?: TOPICS.random(random)} #shorts"
+            val fallback = if (topic != null) "$topic #shorts" else shortsQueries(language).random(random)
+            for (query in listOf(topicQuery, fallback)) {
                 val ids = get(
                     "search",
                     "part" to "id", "type" to "video", "maxResults" to "25", "q" to query, "order" to order,

@@ -29,6 +29,9 @@ import kotlinx.coroutines.runBlocking
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.milliseconds
 
+/** Shorts: a typed topic this long is searched on YouTube by itself once typing pauses. */
+const val SHORTS_MIN_QUERY = 3
+
 data class VideoUiState(
     val library: VideoLibrary = VideoLibrary(),
     val loaded: Boolean = false,
@@ -55,6 +58,8 @@ data class VideoUiState(
     /** Shorts tab: short learning clips, loaded when the tab is first opened. */
     val shorts: List<LearningVideo> = emptyList(),
     val shortsLoading: Boolean = false,
+    /** The searched topic the [shorts] are about; empty: random learning topics. */
+    val shortsTopic: String = "",
 ) {
     val shown: List<LearningVideo>
         get() = when (list) {
@@ -98,6 +103,7 @@ class VideoViewModel @Inject constructor(
 
     private var searchJob: Job? = null
     private var saveJob: Job? = null
+    private var shortsJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -172,17 +178,30 @@ class VideoViewModel @Inject constructor(
         }
     }
 
-    /** Adds another batch of Shorts (a different random search each time). */
-    fun moreShorts() = loadShorts(replace = false)
+    /**
+     * Adds another batch of Shorts (a different random search each time, or more on the searched topic).
+     * A newly typed topic searches it instead.
+     */
+    fun moreShorts() = if (newShortsTopic()) searchShorts() else loadShorts(replace = false)
 
-    /** Pull-to-refresh: a new random batch instead of the shown Shorts. */
+    /** Pull-to-refresh: a new batch instead of the shown Shorts. */
     fun refreshShorts() = loadShorts(replace = true)
 
-    private fun loadShorts(replace: Boolean) {
-        if (!discovery.configured || _state.value.shortsLoading) return
-        viewModelScope.launch {
+    /** The search box's topic as YouTube Shorts (an empty box: random learning Shorts again). */
+    fun searchShorts() {
+        _state.update { it.copy(shortsTopic = it.query.trim()) }
+        loadShorts(replace = true, newTopic = true)
+    }
+
+    private fun newShortsTopic() = _state.value.run { query.isNotBlank() && query.trim() != shortsTopic }
+
+    /** [newTopic]: replaces a batch still loading for the old topic instead of waiting for it. */
+    private fun loadShorts(replace: Boolean, newTopic: Boolean = false) {
+        if (!discovery.configured || (_state.value.shortsLoading && !newTopic)) return
+        shortsJob?.cancel()
+        shortsJob = viewModelScope.launch {
             _state.update { it.copy(shortsLoading = true, error = null) }
-            catchingNonCancel { discovery.shorts(_state.value.library.language) }
+            catchingNonCancel { _state.value.run { discovery.shorts(library.language, shortsTopic) } }
                 .onSuccess { v ->
                     _state.update { it.copy(shortsLoading = false, shorts = ((if (replace) emptyList() else it.shorts) + v).distinctBy { s -> s.id }) }
                     loadThumbs(v)

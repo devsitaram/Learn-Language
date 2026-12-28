@@ -61,6 +61,17 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.coroutines.CancellationException
+import androidx.work.Constraints
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import com.learn.deutsch.ai.ExampleSentence
+import com.learn.deutsch.utils.core.hasInternet
 import okhttp3.Request
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -72,7 +83,7 @@ import kotlin.time.Duration.Companion.seconds
 
 /*
  * The one LernDeutsch home screen widget, a scrolling list of sections: greeting, weather where the
- * phone is (Open-Meteo, no API key), a word of the day that matches the weather, a quick quiz, a
+ * phone is (Open-Mete, no API key), a word of the day that matches the weather, a quick quiz, a
  * phrase for the time of day and a short dialogue to listen to. The clock ticks by itself (TextClock);
  * a non-waking alarm checks every minute and redraws only when the rest changed (see [tickWeather]);
  * the forecast is fetched at most every 15 minutes, which is how often Open-Meteo updates it.
@@ -288,13 +299,14 @@ internal object WeatherStore {
  */
 internal suspend fun tickWeather(context: Context) {
     WeatherStore.refreshIfStale(context)
+    SentenceStore.refreshIfStale(context)
     val prefs = context.getSharedPreferences("weather", Context.MODE_PRIVATE)
     val shown = "${daySlot(Calendar.getInstance().get(Calendar.HOUR_OF_DAY))}|${epochDay()}|${
         prefs.getLong(
             "at",
             0
         )
-    }"
+    }|${SentenceStore.savedAt(context)}|${context.hasInternet()}"
     if (prefs.getString("shown", null) == shown) return
     prefs.edit { putString("shown", shown) }
     val widget = WeatherWidget()
@@ -404,6 +416,8 @@ class WeatherWidget : GlanceAppWidget() {
             val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
             val cached = WeatherStore.cached(context)
             val sky = sky(cached?.first?.current?.code ?: 3)
+            // Online: the latest AI-written sentences (if any yet); offline: the built-in ones.
+            val sentences = (if (context.hasInternet()) SentenceStore.cached(context) else emptyList()).ifEmpty { SENTENCES }
             LazyColumn(
                 modifier = GlanceModifier.fillMaxSize().appWidgetBackground()
                 // .background(Ink.page).cornerRadius(24.dp).padding(8.dp),
@@ -417,7 +431,7 @@ class WeatherWidget : GlanceAppWidget() {
                         )
                     }
                 }
-                item(itemId = 2L) { Gap { WordSection(sky) } }
+                item(itemId = 2L) { Gap { WordSection(sky, sentences) } }
                 if (nouns.isNotEmpty()) item(itemId = 3L) { Gap { QuizSection(nouns) } }
                 item(itemId = 4L) {
                     Row(GlanceModifier.fillMaxWidth().padding(horizontal = 4.dp)) {
@@ -525,7 +539,7 @@ private fun WeatherSection(greeting: String, cached: Pair<Forecast, String>?) = 
 }
 
 @Composable
-private fun WordSection(sky: Sky) = Section {
+private fun WordSection(sky: Sky, sentences: List<Sentence>) = Section {
     Title("Wort des Tages")
     Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(GlanceModifier.defaultWeight()) {
@@ -542,8 +556,103 @@ private fun WordSection(sky: Sky) = Section {
     }
     Spacer(GlanceModifier.height(10.dp))
     Outlined(fill = Ink.inset, radius = 12.dp, padding = 10.dp) {
-        Body("Deutsch: ${sky.example}", size = 12, bold = true)
-        Body("English: ${sky.exampleEn} · matches your weather tile", size = 10, color = Ink.muted)
+        AndroidRemoteViews(sentenceFlipper(LocalContext.current.packageName, sky, sentences))
+    }
+}
+
+/** An example sentence of one kind, for the flipping card under the word of the day. */
+internal class Sentence(val kind: String, val de: String, val en: String)
+
+internal val SENTENCES = listOf(
+    Sentence("Zeitangabe", "Um 8 Uhr frühstücke ich.", "At 8 o'clock I have breakfast."),
+    Sentence("Zeitangabe", "Am Montag habe ich einen Deutschkurs.", "On Monday I have a German course."),
+    Sentence("Zeitangabe", "Heute Abend koche ich Nudeln.", "This evening I'm cooking pasta."),
+    Sentence("Zeitangabe", "Seit drei Monaten lerne ich Deutsch.", "I have been learning German for three months."),
+    Sentence("Zeitangabe", "Nach der Arbeit gehe ich spazieren.", "After work I go for a walk."),
+    Sentence("Ja/Nein-Frage", "Hast du heute Zeit?", "Do you have time today?"),
+    Sentence("Ja/Nein-Frage", "Sprechen Sie Englisch?", "Do you speak English?"),
+    Sentence("Ja/Nein-Frage", "Ist der Supermarkt noch offen?", "Is the supermarket still open?"),
+    Sentence("Ja/Nein-Frage", "Wohnst du in Berlin?", "Do you live in Berlin?"),
+    Sentence("Ja/Nein-Frage", "Gibt es hier ein Café?", "Is there a café here?"),
+    Sentence("Modalverb", "Ich muss heute lange arbeiten.", "I have to work late today."),
+    Sentence("Modalverb", "Kannst du mir bitte helfen?", "Can you help me, please?"),
+    Sentence("Modalverb", "Wir wollen am Wochenende wandern.", "We want to go hiking at the weekend."),
+    Sentence("Modalverb", "Hier darf man nicht rauchen.", "Smoking is not allowed here."),
+    Sentence("Modalverb", "Du sollst mehr Wasser trinken.", "You should drink more water."),
+    Sentence("Trennbares Verb", "Ich rufe dich später an.", "I'll call you later."),
+    Sentence("Trennbares Verb", "Der Zug fährt um 9 Uhr ab.", "The train leaves at 9 o'clock."),
+    Sentence("Trennbares Verb", "Wann stehst du morgens auf?", "When do you get up in the morning?"),
+    Sentence("Trennbares Verb", "Ich kaufe im Supermarkt ein.", "I'm shopping at the supermarket."),
+    Sentence("Trennbares Verb", "Mach bitte das Fenster zu.", "Please close the window."),
+    Sentence("W-Frage", "Wie heißt du?", "What's your name?"),
+    Sentence("W-Frage", "Woher kommst du?", "Where are you from?"),
+    Sentence("W-Frage", "Was machst du am Wochenende?", "What are you doing at the weekend?"),
+    Sentence("W-Frage", "Wo ist der Bahnhof?", "Where is the train station?"),
+    Sentence("W-Frage", "Wie viel kostet das?", "How much does that cost?"),
+    Sentence("W-Frage", "Warum lernst du Deutsch?", "Why are you learning German?"),
+)
+
+/**
+ * The weather sentence first, then [sentences] (AI-written, or [SENTENCES] offline) in a new random order on
+ * every redraw; the ViewFlipper shows the next one every 30 s on its own (widget_sentences.xml).
+ */
+private fun sentenceFlipper(pkg: String, sky: Sky, sentences: List<Sentence>) = RemoteViews(pkg, R.layout.widget_sentences).apply {
+    (listOf(Sentence("Wetter", sky.example, sky.exampleEn)) + sentences.shuffled()).forEach { s ->
+        addView(R.id.sentences, RemoteViews(pkg, R.layout.widget_sentence).apply {
+            setTextViewText(R.id.kind, s.kind)
+            setTextViewText(R.id.de, "🇩🇪 ${s.de}")
+            setTextViewText(R.id.en, "🇬🇧 ${s.en}")
+        })
+    }
+}
+
+/**
+ * The last AI-written batch of example sentences. Online, a background job asks the AI for a new batch at
+ * most once an hour ([SentenceWorker]); the widget shows it on its next minute tick.
+ */
+internal object SentenceStore {
+    private const val EVERY_MS = 60 * 60_000L
+    private val list = ListSerializer(ExampleSentence.serializer())
+    private fun prefs(context: Context) = context.getSharedPreferences("sentences", Context.MODE_PRIVATE)
+
+    fun savedAt(context: Context) = prefs(context).getLong("saved", 0)
+
+    fun cached(context: Context): List<Sentence> = prefs(context).getString("json", null)
+        ?.let { runCatching { Json.decodeFromString(list, it) }.getOrNull() }.orEmpty()
+        .map { Sentence(it.kind, it.german, it.english) }
+
+    fun save(context: Context, sentences: List<ExampleSentence>) = prefs(context).edit {
+        putString("json", Json.encodeToString(list, sentences)); putLong("saved", System.currentTimeMillis())
+    }
+
+    /** Hourly, counted from the last try (not the last success), so a failing AI isn't asked every minute. */
+    fun refreshIfStale(context: Context) {
+        val prefs = prefs(context)
+        if (!context.hasInternet() || System.currentTimeMillis() - prefs.getLong("tried", 0) < EVERY_MS) return
+        prefs.edit { putLong("tried", System.currentTimeMillis()) }
+        WorkManager.getInstance(context).enqueueUniqueWork(
+            "widget_sentences",
+            ExistingWorkPolicy.KEEP,
+            OneTimeWorkRequestBuilder<SentenceWorker>()
+                .setConstraints(Constraints(requiredNetworkType = NetworkType.CONNECTED))
+                .build(),
+        )
+    }
+}
+
+/** Asks the app's AI for new widget sentences; on failure the last batch (or the built-in one) stays. */
+class SentenceWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        val avoid = SentenceStore.cached(applicationContext).map { it.de }
+        val fresh = try {
+            deps(applicationContext).ai().exampleSentences(avoid)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            return Result.success() // next try in an hour
+        }
+        if (fresh.size >= 5) SentenceStore.save(applicationContext, fresh)
+        return Result.success()
     }
 }
 
@@ -582,18 +691,19 @@ private fun QuizSection(nouns: List<LearnNoun>) = Section {
             )
         }
     }
-    Spacer(GlanceModifier.height(8.dp))
-    if (picked == null) {
-        Body("Tippe auf die richtige Bedeutung", size = 12, lines = 1, color = Ink.muted)
-    } else Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        val right = picked == noun.en
-        Column(GlanceModifier.defaultWeight()) {
-            Body(
-                if (right) "✓ Richtig!" else "✗ Richtig ist: ${noun.en}",
-                size = 13, bold = true, lines = 2, color = if (right) Ink.green else Ink.red,
-            )
+
+    if (picked != null) {
+        Spacer(GlanceModifier.height(8.dp))
+        Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            val right = picked == noun.en
+            Column(GlanceModifier.defaultWeight()) {
+                Body(
+                    if (right) "✓ Richtig!" else "✗ Richtig ist: ${noun.en}",
+                    size = 13, bold = true, lines = 2, color = if (right) Ink.green else Ink.red,
+                )
+            }
+            Pill("Weiter", actionRunCallback<QuizNextAction>(), edge = Ink.blue, fill = Ink.blue)
         }
-        Pill("Weiter", actionRunCallback<QuizNextAction>(), edge = Ink.blue, fill = Ink.blue)
     }
 }
 

@@ -279,7 +279,10 @@ private fun ListeningList(state: ListeningUiState, vm: ListeningViewModel) {
                 when {
                     state.loading && state.items.isEmpty() -> item { ListeningSkeleton() }
 
-                    state.items.isEmpty() -> item { EmptyState(state, vm) }
+                    // As high as the list, so the message sits in the middle of the screen.
+                    state.items.isEmpty() -> item {
+                        Box(Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) { EmptyState(state, vm) }
+                    }
                     // One group per type: podcasts (audio), AI lessons, then music (videos).
                     else -> listOf(
                         AudioType.PODCAST,

@@ -9,7 +9,10 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -372,17 +375,20 @@ private fun NewsSkeleton() {
 
 @Composable
 private fun Message(text: String, retry: (() -> Unit)? = null) {
-    // Scrollable, so pull to refresh works on an empty list too.
-    Column(
-        Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text(text, style = MaterialTheme.typography.bodyMedium)
-        retry?.let { OutlinedButton(onClick = it) { Text(stringResource(R.string.news_retry)) } }
+    // Scrollable, so pull to refresh works on an empty list too; at least screen-high, so it is centered.
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .heightIn(min = maxHeight)
+                .padding(32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+        ) {
+            Text(text, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+            retry?.let { OutlinedButton(onClick = it) { Text(stringResource(R.string.news_retry)) } }
+        }
     }
 }
 

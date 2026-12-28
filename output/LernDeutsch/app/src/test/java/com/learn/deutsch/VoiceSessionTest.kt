@@ -50,34 +50,48 @@ class VoiceSessionTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    /** A second passes: enough for each step, far below the 30 s idle limit (advanceUntilIdle would reach it). */
+    /** A second passes: enough for each step. */
     private fun TestScope.settle() {
         advanceTimeBy(1.seconds)
         runCurrent()
     }
 
     @Test
-    fun micTurnsOffAfterThirtySecondsWithoutTalking() = runTest(dispatcher) {
+    fun micStaysOnUntilTappedWithoutHearingTheAi() = runTest(dispatcher) {
         val settings = SettingsRepository(FakeDataStore())
         val speech = FakeSpeech()
         val speaker = FakeSpeaker()
         val vm = AiConversationViewModel(AiAssistant(api, settings, AppModule.json()), speech, speaker, settings)
         vm.toggleVoiceSession()
-        advanceTimeBy(20.seconds)
-
-        // Talking and the answer restart the 30 s: after it is read, 29 s of silence still listen.
-        speech.state.value = SpeechState()
-        speech.listener!!.onFinal("Mir geht es gut")
         settle()
-        advanceTimeBy(60.seconds) // reading a long answer aloud doesn't count
-        speaker.state.value = speaker.state.value.copy(speakingId = null)
-        advanceTimeBy(29.seconds)
-        runCurrent()
-        assertTrue(vm.state.value.voiceSession)
 
-        advanceTimeBy(2.seconds)
-        runCurrent()
-        assertFalse("30 s without words", vm.state.value.voiceSession)
+        // Minutes of silence: each time the recognizer stops without words it just listens again.
+        repeat(10) {
+            speech.state.value = SpeechState()
+            advanceTimeBy(30.seconds)
+            runCurrent()
+        }
+        assertTrue(vm.state.value.voiceSession)
+        assertNotNull("still listening", speech.state.value.listening)
+
+        // "Hallo": the AI answers aloud; on the loudspeaker the mic doesn't hear it.
+        speech.state.value = SpeechState()
+        speech.listener!!.onFinal("Hallo")
+        settle()
+        assertNotNull(speaker.state.value.speakingId)
+        assertNull("mic paused while the AI speaks", speech.state.value.listening)
+        assertEquals(1, vm.state.value.messages.count { it.fromUser })
+
+        // Answer finished: listening again by itself, no tap.
+        speaker.state.value = speaker.state.value.copy(speakingId = null)
+        settle()
+        assertTrue(vm.state.value.voiceSession)
+        assertNotNull(speech.state.value.listening)
+
+        // Only the mic button turns it off.
+        vm.toggleVoiceSession()
+        settle()
+        assertFalse(vm.state.value.voiceSession)
         assertNull(speech.state.value.listening)
     }
 

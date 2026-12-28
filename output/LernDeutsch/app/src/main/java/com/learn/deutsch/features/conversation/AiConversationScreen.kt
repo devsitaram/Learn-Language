@@ -6,8 +6,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -85,7 +83,9 @@ fun TalkWithAiRoute(vm: AiConversationViewModel) {
     val speech by vm.speechState.collectAsStateWithLifecycle()
     val tts by vm.ttsState.collectAsStateWithLifecycle()
     val withMic = rememberMicPermissionGate()
-    val isListening = state.listening && speech.listening != null
+    // The whole hands-free session counts as listening, so the indicator doesn't blink at every
+    // pause, answer, or quiet restart of the recognizer underneath.
+    val isListening = state.voiceSession || (state.listening && speech.listening != null)
     // The Coach's hands-free conversation ends when this screen goes away (other tab, back) or the
     // app goes to the background; only these and the mic button stop it.
     DisposableEffect(vm) { onDispose { vm.endVoiceSession() } }
@@ -321,36 +321,27 @@ fun TalkWithAiScreen(
                 }
             }
 
-            // Rises up from the input field when listening starts, sinks back into it when it stops.
-            AnimatedVisibility(
-                visible = isListening,
-                enter = expandVertically(expandFrom = Alignment.Bottom) + slideInVertically { it } + fadeIn(),
-                exit = shrinkVertically(shrinkTowards = Alignment.Bottom) + slideOutVertically { it } + fadeOut(),
-            ) {
-                Text(
-                    // Nothing heard yet: "Listening (German)…"; then the words as they are recognized.
-                    text = state.partial.ifBlank {
-                        stringResource(R.string.conversation_listening, stringResource(state.micLanguage.nameRes), "")
-                    },
-                    color = MaterialTheme.colorScheme.error,
-                )
-            }
-
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 // Mic inside the field: ■ stops the hands-free conversation (listening, thinking or answering).
+                // The words appear here as they are spoken (scrolling to the newest after 3 lines); sent
+                // on the pause, then the field is empty again. Typed text shows when nothing is heard.
                 AppMicTextField(
-                    value = draft,
+                    value = state.partial.ifBlank { draft },
                     onValueChange = { draft = it },
                     modifier = Modifier
                         .weight(1f)
                         .testTag("ai_chat_input"),
+                    // What the conversation is doing (the mic waits while the AI's voice plays).
                     placeholder = when {
                         state.voiceSession && state.sending -> stringResource(R.string.coach_thinking)
                         state.voiceSession && speaking -> stringResource(R.string.coach_answering)
+                        state.voiceSession -> stringResource(
+                            R.string.conversation_listening, stringResource(state.micLanguage.nameRes), ""
+                        )
                         else -> stringResource(R.string.ai_chat_input)
                     },
                     listening = isListening || state.voiceSession,

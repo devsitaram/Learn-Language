@@ -27,11 +27,11 @@ open class TopicMusic @Inject constructor(private val client: OkHttpClient, priv
     /** A track for [query] (the AI's words, e.g. "epic cinematic"), picked at random from the best few. */
     // open: unit tests replace it, so no search outlives a test on a background thread.
     open suspend fun find(query: String): MusicTrack? = withContext(Dispatchers.IO) {
-        // A motivating track for the AI's words; else one from the fallback (13 of 13 motivating
-        // when measured); else any calm instrumental track at all.
+        // Always motivating: a track for the AI's words; else one from the fallback (13 of 13
+        // motivating when measured); else null, and the built-in uplifting music plays instead.
         val tracks = search(query.ifBlank { FALLBACK }).orEmpty()
         val fallback by lazy { search(FALLBACK).orEmpty() }
-        (tracks.motivating() ?: fallback.motivating() ?: tracks.ifEmpty { fallback }).take(5).randomOrNull()
+        (tracks.motivating() ?: fallback.motivating())?.take(5)?.randomOrNull()
     }
 
     private fun List<MusicTrack>.motivating() = filter { it.motivating > 0 }.ifEmpty { null }

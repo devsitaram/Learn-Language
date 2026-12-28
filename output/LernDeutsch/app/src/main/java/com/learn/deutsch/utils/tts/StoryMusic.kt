@@ -2,6 +2,7 @@ package com.learn.deutsch.utils.tts
 
 import android.media.AudioAttributes
 import android.media.MediaPlayer
+import com.learn.deutsch.data.DEFAULT_MUSIC_VOLUME
 import com.learn.deutsch.network.MusicTrack
 
 /**
@@ -16,6 +17,17 @@ class StoryMusic {
     private var playerUrl: String? = null
     private var prepared = false
     private var wanted = false
+
+    /**
+     * The user's music volume (0..1), applied at once. The synthesized music was made to sit at the default
+     * level, so it scales against that (and can't go above its own full level).
+     */
+    var volume = DEFAULT_MUSIC_VOLUME
+        set(v) {
+            field = v
+            player?.setVolume(v, v)
+            ambient.volume = (v / DEFAULT_MUSIC_VOLUME).coerceAtMost(1f)
+        }
 
     fun start(track: MusicTrack?, mood: SoundMood) {
         wanted = true
@@ -54,7 +66,7 @@ class StoryMusic {
                     .build()
             )
             isLooping = true
-            setVolume(VOLUME, VOLUME) // quietly under the voice
+            setVolume(volume, volume) // quietly under the voice
             setOnPreparedListener {
                 prepared = true
                 if (wanted) it.start()
@@ -76,7 +88,4 @@ class StoryMusic {
         }
     }
 
-    private companion object {
-        const val VOLUME = 0.18f
-    }
 }

@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -58,6 +60,7 @@ import com.learn.deutsch.R
 import com.learn.deutsch.features.assistants.rememberShimmerBrush
 import com.learn.deutsch.features.dashboard.media.video.DurationBadge
 import com.learn.deutsch.features.dashboard.media.video.LearningVideo
+import com.learn.deutsch.features.dashboard.media.video.SHORTS_MIN_QUERY
 import com.learn.deutsch.features.dashboard.media.video.RoundIcon
 import com.learn.deutsch.features.dashboard.media.video.Thumbnail
 import com.learn.deutsch.features.dashboard.media.video.VideoLibrary
@@ -129,6 +132,9 @@ fun BrowseScreen(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter,
     ) {
+        // The visible height, minus the column's padding: an empty list's message is centered in it.
+        BoxWithConstraints(contentAlignment = Alignment.TopCenter) {
+        val emptyHeight = maxHeight - 32.dp
         Column(
             Modifier
                 .widthIn(max = 720.dp)
@@ -192,28 +198,26 @@ fun BrowseScreen(
                     }
 
                     VideoList.SHORTS -> {
-                        val shorts = state.shorts.filter(matching)
-                        if (shorts.isEmpty() && !state.shortsLoading) Text(
-                            text = stringResource(R.string.video_list_empty),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        // Results of a search for the typed topic show as found (titles needn't contain the word).
+                        val shorts = if (q.isNotEmpty() && q == state.shortsTopic) state.shorts else state.shorts.filter(matching)
+                        val more = @Composable {
+                            OutlinedButton(onClick = vm::moreShorts, modifier = Modifier.fillMaxWidth().testTag("video_more_shorts")) {
+                                Text(stringResource(R.string.video_more_shorts))
+                            }
+                        }
+                        // A typed topic is searched on YouTube in a moment (MediaTabsRoute): loading, not "nothing".
+                        val pending = q.length >= SHORTS_MIN_QUERY && q != state.shortsTopic && shorts.isEmpty()
+                        if (shorts.isEmpty() && !state.shortsLoading && !pending) EmptyCentered(emptyHeight) { more() }
                         shorts.forEach { v ->
                             VideoRow(video = v, thumb = state.thumbs[v.id], progress = lib.progress[v.id]) { onPlay(v) }
                         }
-                        if (state.shortsLoading) BrowseSkeleton()
-                        else OutlinedButton(onClick = vm::moreShorts, modifier = Modifier.fillMaxWidth().testTag("video_more_shorts")) {
-                            Text(stringResource(R.string.video_more_shorts))
-                        }
+                        if (state.shortsLoading || pending) BrowseSkeleton()
+                        else if (shorts.isNotEmpty()) more()
                     }
 
                     else -> {
                         val videos = state.shown.filter(matching)
-                        if (videos.isEmpty()) {
-                            Text(
-                                text = stringResource(R.string.video_list_empty),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+                        if (videos.isEmpty()) EmptyCentered(emptyHeight)
                         videos.forEach { v ->
                             VideoRow(
                                 video = v,
@@ -227,6 +231,20 @@ fun BrowseScreen(
                 Stats(lib) { vm.setQuery(it); vm.search() }
             }
         }
+        }
+    }
+}
+
+/** "Nothing here yet." (and [action]) in the middle of a screen-high box; the stats follow below. */
+@Composable
+private fun EmptyCentered(height: Dp, action: @Composable () -> Unit = {}) {
+    Column(
+        Modifier.fillMaxWidth().heightIn(min = height),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
+    ) {
+        Text(stringResource(R.string.video_list_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        action()
     }
 }
 

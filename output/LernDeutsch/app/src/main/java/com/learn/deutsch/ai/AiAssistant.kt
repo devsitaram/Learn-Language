@@ -18,6 +18,11 @@ import com.learn.deutsch.network.endpointUrl
 import com.learn.deutsch.utils.CommonUrl
 import com.learn.deutsch.features.translation.toTranslationException
 import com.learn.deutsch.features.conversation.quiz.Noun
+import com.learn.deutsch.features.whiteboard.GRAMMAR_TOPICS
+import com.learn.deutsch.features.whiteboard.MISTAKE_CATEGORIES
+import com.learn.deutsch.features.whiteboard.ProofreadInput
+import com.learn.deutsch.features.whiteboard.ProofreadReply
+import com.learn.deutsch.features.whiteboard.SentenceCheck
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -154,6 +159,29 @@ data class QuizNouns(val nouns: List<Noun> = emptyList(), val sentences: List<Qu
 @Serializable
 data class QuizSentence(val german: String = "", val english: String = "")
 
+/** An example sentence of one of [SENTENCE_KINDS], for the home screen widget. */
+@Serializable
+data class ExampleSentence(val kind: String = "", val german: String = "", val english: String = "")
+
+@Serializable
+data class ExampleSentences(val sentences: List<ExampleSentence> = emptyList())
+
+val SENTENCE_KINDS = listOf("Zeitangabe", "Ja/Nein-Frage", "Modalverb", "Trennbares Verb", "W-Frage")
+
+private val W_WORD = Regex("^(Wer|Wen|Wem|Wessen|Was|Wann|Wo|Woher|Wohin|Wie|Warum|Weshalb|Wieso|Welche[rsnm]?)\\b")
+
+/** Keeps AI sentences that fit their kind (known kind, sane length, questions really questions), once each. */
+internal fun validExampleSentences(list: List<ExampleSentence>) = list
+    .map { ExampleSentence(it.kind.trim(), it.german.trim(), it.english.trim()) }
+    .filter { s ->
+        s.kind in SENTENCE_KINDS && s.english.isNotEmpty() && s.german.length in 8..90 && when (s.kind) {
+            "Ja/Nein-Frage" -> s.german.endsWith("?") && !W_WORD.containsMatchIn(s.german)
+            "W-Frage" -> s.german.endsWith("?") && W_WORD.containsMatchIn(s.german)
+            else -> s.german.last() in ".!?"
+        }
+    }
+    .distinctBy { it.german.lowercase() }
+
 /**
  * A documentary-style explanation: a catchy [title] line, the [text] paragraphs, the background
  * [mood] the model picked (ocean, rain, forest, space or calm, for the built-in music), the
@@ -270,6 +298,63 @@ class AiAssistant @Inject constructor(
         temperature = 0.3,
         jsonReply = false,
     ).content.trim()
+
+    /**
+     * Whiteboard proofreading: checks each of [sentences] (a $level learner's German, [context] = the
+     * whole text, so a sentence is judged in context) and returns one result per sentence, same order.
+     * Only suggestions: the app validates them (see Proofreader) and the learner accepts or rejects each.
+     */
+    suspend fun proofread(sentences: List<String>, context: String, level: String): List<SentenceCheck> {
+        val system = """
+            You are a meticulous German proofreader and friendly teacher for a $level learner who speaks English and Nepali.
+            Check each sentence in "sentences" by the official German spelling and grammar rules (amtliche Rechtschreibung,
+            Duden), reading "context" to understand it. Do not apply English rules to German.
+            Find every real mistake:
+            - capitalization: capital letter at the start of a sentence; all nouns and nominalized words (das Lernen);
+              names of people, cities, countries, organizations; weekdays and months (Montag, Mai); formal Sie/Ihnen/Ihr;
+              but lowercase adjectives of nationality (deutsch) and du/dich in normal text.
+            - punctuation: full stop, question mark (also for yes/no questions: Kommst du?), exclamation mark for
+              commands or exclamations only when clearly needed; mandatory commas before subordinate clauses
+              (dass, weil, ob, wenn, als, obwohl, damit, relative pronouns der/die/das/welche) and around inserted clauses,
+              before aber/sondern/denn, in lists (not before und/oder in a simple list), after an infinitive group when required;
+              no comma where German has none; apostrophes (no Genitiv apostrophe: Annas Buch; ok: gibt's);
+              German quotation marks „…“; no repeated or doubled marks.
+            - grammar: der/die/das and all articles; Nominativ, Akkusativ, Dativ, Genitiv; verb conjugation; modal verb +
+              infinitive at the end; prepositions and their case; adjective endings; word order (verb in position 2,
+              verb at the end of subordinate clauses, question order); tense consistency; negation (nicht/kein);
+              singular/plural agreement; das vs. dass.
+            - spelling: missing, extra or wrong letters; ä ö ü ß (ss after short vowels, ß after long vowels and
+              diphthongs); compound nouns written as one word; commonly confused words (seid/seit, wieder/wider, das/dass).
+            - structure: incomplete sentences, missing subject or verb, wrong question construction.
+            Keep the learner's meaning and words; change only what is wrong. If a sentence is correct, return it unchanged
+            with an empty "mistakes" list: never invent errors. Pure style suggestions get "optional": true.
+            Reply with only one JSON object: {"sentences": [ one entry per input sentence, in the same order:
+             {"corrected": the sentence with all real mistakes fixed,
+              "english": English translation of the corrected sentence,
+              "mistakes": [ {"original": the wrong words copied EXACTLY from the sentence (never empty; as short as
+                  possible; for a missing mark or comma include the word before it, e.g. "glaube das"),
+                "corrected": the replacement for exactly those words (e.g. "glaube, dass"), the most likely one,
+                "options": [up to 2 other replacements that also fit, when the intended word is unclear (a misspelled
+                  word like "Hallow" → corrected "Hallo", options ["Halle"]); [] when only one fits],
+                "category": one of ${MISTAKE_CATEGORIES.joinToString()},
+                "topic": one of ${GRAMMAR_TOPICS.joinToString()},
+                "explanation": why, one short simple English sentence,
+                "rule": the German rule, short, in German (e.g. "Komma vor dass"),
+                "english": English meaning of the corrected words,
+                "nepali": the explanation in Nepali (Devanagari),
+                "examples": [one or two short correct German example sentences],
+                "confidence": "high", "medium" or "low",
+                "optional": false } ] } ] }
+            Example: "ich glaube das du gut bist" → corrected "Ich glaube, dass du gut bist.", mistakes:
+            ich→Ich (capitalization), glaube das→glaube, dass (punctuation + grammar: comma and dass), bist→bist. (punctuation).
+        """.trimIndent()
+        val input = json.encodeToString(ProofreadInput.serializer(), ProofreadInput(context, sentences))
+        val content = completeChat(listOf(ChatMessage("system", system), ChatMessage("user", input)), temperature = 0.0).content
+        val reply = decodeObject(content, ProofreadReply.serializer()).sentences
+        // One answer per sentence, or the answers can't be matched to their sentences.
+        if (reply.size != sentences.size) throw AiException(uiText(R.string.error_ai_format))
+        return reply
+    }
 
     /** Meaning, article, plural, pronunciation and an example for a word or phrase to learn. */
     suspend fun wordInfo(word: String, language: Language): WordInfo {
@@ -460,6 +545,31 @@ class AiAssistant @Inject constructor(
         )
     }
 
+    /**
+     * 15 new everyday sentences for the widget, 3 of each of [SENTENCE_KINDS]; ones that don't fit are dropped.
+     * Online AI only: it runs in the background, where loading the on-device model would be too heavy.
+     */
+    suspend fun exampleSentences(avoid: Collection<String> = emptyList()): List<ExampleSentence> {
+        val system = """
+            Write 15 different short, correct, everyday German sentences for an A1-A2 learner, 3 of each kind:
+            "Zeitangabe": a statement starting with a time expression, verb second (e.g. "Am Montag habe ich frei.");
+            "Ja/Nein-Frage": a yes/no question starting with the verb;
+            "Modalverb": with können, müssen, wollen, dürfen, sollen or möchten and the infinitive at the end;
+            "Trennbares Verb": with a separable verb, its prefix at the end;
+            "W-Frage": a question starting with a W-word.
+            4 to 9 words each, varied everyday topics.
+            ${if (avoid.isEmpty()) "" else "Do NOT repeat any of these: ${avoid.joinToString(" | ")}."}
+            Reply with only one JSON object: {"sentences": [{"kind": one of the five kinds exactly as written above,
+            "german": the sentence, "english": its English meaning}]}
+        """.trimIndent()
+        val content = completeChat(
+            listOf(ChatMessage("system", system), ChatMessage("user", "Neue Sätze, bitte.")),
+            temperature = 0.9, // different sentences every time
+            offlineFallback = false,
+        ).content
+        return validExampleSentences(decodeObject(content, ExampleSentences.serializer()).sentences)
+    }
+
     /** The JSON object in the model's [content] (it sometimes adds prose around it). */
     private fun <T> decodeObject(content: String, serializer: kotlinx.serialization.KSerializer<T>): T {
         val start = content.indexOf('{')
@@ -542,10 +652,12 @@ class AiAssistant @Inject constructor(
         messages: List<ChatMessage>,
         temperature: Double,
         jsonReply: Boolean = true,
+        /** false: never the on-device model (background callers). */
+        offlineFallback: Boolean = true,
         /** The text written so far, while it is written (on-device model, streamed online reply). */
         onText: ((String) -> Unit)? = null,
     ): Completion {
-        val local = localAi
+        val local = localAi?.takeIf { offlineFallback }
         // No internet: answer on the phone at once instead of waiting for the request to fail.
         if (local != null && !local.online()) {
             if (!local.ready.value) throw AiException(uiText(R.string.offline_ai_needed))

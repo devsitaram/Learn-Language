@@ -77,6 +77,9 @@ android {
     }
     testOptions {
         unitTests.isReturnDefaultValues = true
+        // -PliveAi=true runs ProofreadLiveTest against the real AI (skipped otherwise: tests stay offline).
+        val liveAi = providers.gradleProperty("liveAi").getOrElse("")
+        unitTests.all { it.systemProperty("liveAi", liveAi) }
     }
 }
 
@@ -86,6 +89,7 @@ dependencies {
     // statement, so the IDE doesn't warn "declared multiple times".
     listOf("implementation", "androidTestImplementation").forEach { add(it, platform(libs.androidx.compose.bom)) }
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.material3.navsuite)
     implementation(libs.androidx.compose.icons.extended)
@@ -116,6 +120,8 @@ dependencies {
     implementation(libs.datastore.preferences)
     implementation(libs.glance.appwidget)
     implementation(libs.mlkit.translate)
+    // Whiteboard: German handwriting (de-DE) to text, on the device (model downloaded once).
+    implementation(libs.mlkit.ink)
     implementation(libs.mlkit.text.recognition)
     implementation(libs.coroutines.play.services)
     implementation(libs.litertlm)

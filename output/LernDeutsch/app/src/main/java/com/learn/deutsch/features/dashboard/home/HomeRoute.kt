@@ -44,6 +44,7 @@ import androidx.compose.material.icons.outlined.Quiz
 import androidx.compose.material.icons.outlined.School
 import androidx.compose.material.icons.outlined.Spellcheck
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.material.icons.outlined.Draw
 import androidx.compose.material.icons.outlined.Headphones
 import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.Mic
@@ -81,14 +82,15 @@ private const val GOAL_MINUTES = 20
 
 /** Every feature, as an "Explore Learning" tile and a "Continue Learning" target; Dashboard does the navigating. */
 enum class Explore(@StringRes val label: Int, @StringRes val desc: Int, val icon: ImageVector) {
+    TRANSLATE(R.string.tab_translate, R.string.home_desc_translate, Icons.Outlined.Translate),
     VOCABULARY(R.string.home_vocabulary, R.string.home_desc_vocabulary, Icons.AutoMirrored.Outlined.MenuBook),
     NOUNS(R.string.home_nouns, R.string.home_desc_nouns, Icons.Outlined.Spellcheck),
     GRAMMAR(R.string.home_grammar, R.string.home_desc_grammar, Icons.Outlined.School),
-    TRANSLATE(R.string.tab_translate, R.string.home_desc_translate, Icons.Outlined.Translate),
+    ASSISTANT(R.string.tab_assistant, R.string.home_desc_assistant, Icons.Outlined.AutoAwesome),
+    WHITEBOARD(R.string.home_whiteboard, R.string.home_desc_whiteboard, Icons.Outlined.Draw),
     LISTENING(R.string.home_listening, R.string.home_desc_listening, Icons.Outlined.Headphones),
     SPEAKING(R.string.home_speaking, R.string.home_desc_speaking, Icons.Outlined.Mic),
     TUTOR(R.string.home_tutor, R.string.home_desc_tutor, Icons.Outlined.Bolt),
-    ASSISTANT(R.string.tab_assistant, R.string.home_desc_assistant, Icons.Outlined.AutoAwesome),
     QUIZ(R.string.conversation_tab_quiz, R.string.home_desc_quiz, Icons.Outlined.Quiz),
     EXAM(R.string.conversation_tab_exam, R.string.home_desc_exam, Icons.AutoMirrored.Outlined.Assignment),
     VIDEOS(R.string.video_tab, R.string.home_desc_videos, Icons.Outlined.OndemandVideo),
@@ -161,7 +163,7 @@ fun HomeRoute(
             Column(Modifier.weight(1f)) {
                 Text(
                     stringResource(greeting(hour)),
-                    style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold,
                 )
                 Text(stringResource(R.string.home_subtitle), style = MaterialTheme.typography.bodyMedium)
             }

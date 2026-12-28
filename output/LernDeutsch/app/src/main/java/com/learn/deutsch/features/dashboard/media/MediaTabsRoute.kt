@@ -20,6 +20,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import com.learn.deutsch.features.dashboard.media.video.SHORTS_MIN_QUERY
+import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.seconds
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -107,6 +110,14 @@ fun MediaTabsRoute(
     LaunchedEffect(idle) {
         back?.takeIf { idle }?.let { onMode(it); back = null }
     }
+    // Shorts: a typed topic searches YouTube once typing pauses (titles of the shown Shorts rarely contain it).
+    LaunchedEffect(section, video.query) {
+        val q = video.query.trim()
+        if (section == MediaSection.SHORTS && q.length >= SHORTS_MIN_QUERY && q != video.shortsTopic) {
+            delay(1.seconds)
+            videoVm.searchShorts()
+        }
+    }
 
     // The search text goes along to the opened section.
     val open = { s: MediaSection ->
@@ -142,7 +153,8 @@ fun MediaTabsRoute(
             MediaSection.VIDEOS -> videoVm.search()
             MediaSection.ARTICLES, MediaSection.NEWS_VIDEOS -> newsVm.submitSearch()
             MediaSection.LISTENING -> listenVm.submitSearch()
-            else -> Unit // Shorts, History and Saved filter as you type.
+            MediaSection.SHORTS -> videoVm.searchShorts() // filters as you type; Search asks YouTube
+            else -> Unit // History and Saved filter as you type.
         }
         focus.clearFocus()
     }
@@ -151,10 +163,13 @@ fun MediaTabsRoute(
             MediaSection.VIDEOS -> videoVm.clearQuery()
             MediaSection.ARTICLES -> newsVm.setQuery("")
             MediaSection.NEWS_VIDEOS -> {
-                newsVm.setQuery(""); newsVm.refresh()
+                newsVm.setQuery(""); // newsVm.refresh()
             }
 
             MediaSection.LISTENING -> listenVm.setQuery("")
+            MediaSection.SHORTS -> {
+                videoVm.setQuery("")
+            }
             else -> videoVm.setQuery("")
         }
     }

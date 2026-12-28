@@ -20,7 +20,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
@@ -35,7 +40,7 @@ import com.learn.deutsch.utils.core.Language
  * about 44 dp tall instead of 56 (48 dp with a mic or "×" icon, Android's minimum touch size),
  * with rounded 12 dp corners. Same colors, focus outline, placeholder, label and icons.
  */
-@Suppress("DEPRECATION") // String-value BasicTextField, same family as the rest of the app's fields
+@Suppress("DEPRECATION") // value-based BasicTextField, same family as the rest of the app's fields
 @Composable
 fun AppTextField(
     value: String,
@@ -52,9 +57,16 @@ fun AppTextField(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val colors = OutlinedTextFieldDefaults.colors()
+    // Typing keeps its cursor; text set from outside (speech as it is recognized, a chip, ×) puts the
+    // cursor at the end, so a field that scrolls (maxLines) follows the newest words.
+    var field by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
+    val shown = if (field.text == value) field else TextFieldValue(value, TextRange(value.length))
     BasicTextField(
-        value = value,
-        onValueChange = onValueChange,
+        value = shown,
+        onValueChange = {
+            field = it
+            if (it.text != value) onValueChange(it.text)
+        },
         modifier = modifier.heightIn(min = 48.dp),
         textStyle = LocalTextStyle.current.merge(color = MaterialTheme.colorScheme.onSurface),
         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),

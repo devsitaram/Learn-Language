@@ -3,8 +3,6 @@ package com.learn.deutsch
 import android.content.Context
 import android.graphics.Color
 import android.os.Bundle
-import android.util.AttributeSet
-import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -142,7 +140,5 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-
-        // ask for mice voice permission where it function make in Utils?
     }
 }
