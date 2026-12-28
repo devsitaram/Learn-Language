@@ -1,0 +1,12 @@
+[
+  {"id": "b1-genitive", "title": "Genitive Case"},
+  {"id": "b1-adjective-declension", "title": "Adjective Declension"},
+  {"id": "b1-relative", "title": "Relative Clauses"},
+  {"id": "b1-passive", "title": "Passive Voice"},
+  {"id": "b1-konjunktiv2", "title": "Konjunktiv II"},
+  {"id": "b1-zu-infinitive", "title": "Infinitive with zu"},
+  {"id": "b1-connectors", "title": "Connectors (obwohl, trotzdem, deshalb, während)"},
+  {"id": "b1-past-tenses", "title": "Past Tenses"},
+  {"id": "b1-prepositions", "title": "Advanced Prepositions"},
+  {"id": "b1-indirect-questions", "title": "Indirect Questions"}
+]

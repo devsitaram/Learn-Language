@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The widget's clock: ticks by itself, so the widget isn't redrawn (and scrolled back to the top) every minute. -->
+<TextClock xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:format12Hour="HH:mm"
+    android:format24Hour="HH:mm"
+    android:textColor="#FFFDBA74"
+    android:textSize="12sp"
+    android:textStyle="bold" />

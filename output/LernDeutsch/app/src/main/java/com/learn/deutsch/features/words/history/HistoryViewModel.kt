@@ -34,7 +34,7 @@ class HistoryViewModel @Inject constructor(private val dao: HistoryDao) : ViewMo
     }
 
     val entries: StateFlow<List<HistoryEntry>?> = combine(query, favoritesOnly, ::Pair)
-        .flatMapLatest { (q, fav) -> dao.search(q.trim(), fav) }
+        .flatMapLatest { [q, fav] -> dao.search(q.trim(), fav) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun toggleFavorite(id: Long) = viewModelScope.launch { dao.toggleFavorite(id) }

@@ -93,11 +93,13 @@ class AiParseTest {
     fun parsesFencedJson() {
         val a = parseAnswer(
             "Here you go:\n```json\n{\"original\":\"I am going to work\",\"translation\":\"Ich gehe zur Arbeit.\"," +
-                "\"wordByWord\":[{\"word\":\"Ich\",\"meaning\":\"I\"}],\"extra\":1}\n```",
+                "\"wordByWord\":[{\"word\":\"Ich\",\"meaning\":\"I\"}],\"extra\":1," +
+                "\"articles\":[\"die Arbeit, die Arbeiten – work\"]}\n```",
             json,
         )
         assertEquals("Ich gehe zur Arbeit.", a.translation)
         assertEquals("Ich", a.wordByWord.single().word)
+        assertEquals("die Arbeit, die Arbeiten – work", a.articles.single())
     }
 
     @Test

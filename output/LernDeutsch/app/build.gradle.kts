@@ -96,6 +96,7 @@ dependencies {
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.material3)
     implementation(libs.androidx.navigation.compose)
 
     implementation(libs.hilt.android)
@@ -113,10 +114,16 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.serialization.json)
     implementation(libs.datastore.preferences)
+    implementation(libs.glance.appwidget)
     implementation(libs.mlkit.translate)
+    implementation(libs.mlkit.text.recognition)
     implementation(libs.coroutines.play.services)
     implementation(libs.litertlm)
     implementation(libs.youtube.player)
+    // Hören: background audio with a media notification and headset controls.
+    implementation(libs.media3.exoplayer)
+    implementation(libs.media3.session)
+    implementation(libs.work.runtime)
 
     testImplementation(libs.junit)
     testImplementation(libs.coroutines.test)

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:tools="http://schemas.android.com/tools"
+    xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -8,6 +9,14 @@
     <!-- Daily vocabulary review reminder. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Weather widget: the weather where the phone is (city-level is enough). -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- Hören: keeps playing with the screen off (media notification). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"
+        tools:ignore="ForegroundServicesPolicy" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <!-- The offline AI downloads in the background (data/OfflineWork.kt). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
 
     <!-- Package visibility (Android 11+) for speech recognition and TTS engines. -->
     <queries>
@@ -33,7 +42,7 @@
         android:theme="@style/Theme.LernDeutsch">
         <!-- Offline AI on the GPU (LiteRT-LM). Optional: phones without them use the CPU. -->
         <uses-native-library
-            android:name="libvndksupport.so"
+            android:name="supportability.so"
             android:required="false" />
         <uses-native-library
             android:name="libOpenCL.so"
@@ -57,6 +66,32 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
+        <!-- The home screen widget (widget/WeatherWidget.kt). -->
+        <receiver
+            android:name=".widget.WeatherWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_weather_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_weather" />
+        </receiver>
+        <!-- Hören's player (features/dashboard/media/listening/ListeningService.kt). -->
+        <service
+            android:name=".features.dashboard.media.listening.ListeningService"
+            android:exported="true"
+            android:foregroundServiceType="mediaPlayback">
+            <intent-filter>
+                <action android:name="androidx.media3.session.MediaSessionService" />
+            </intent-filter>
+        </service>
+        <!-- WorkManager's foreground service for the offline AI download (data/OfflineWork.kt). -->
+        <service
+            android:name="androidx.work.impl.foreground.SystemForegroundService"
+            android:foregroundServiceType="dataSync"
+            tools:node="merge" />
         <!-- Shares exam result PDFs (cache/exports only, see res/xml/file_paths.xml). -->
         <provider
             android:name="androidx.core.content.FileProvider"

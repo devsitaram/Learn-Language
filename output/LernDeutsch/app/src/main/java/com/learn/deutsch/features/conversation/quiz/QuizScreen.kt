@@ -30,6 +30,9 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -57,12 +60,51 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.learn.deutsch.R
+import com.learn.deutsch.presentation.automate.AutomateRoute
+import com.learn.deutsch.presentation.automate.AutomateViewModel
 import com.learn.deutsch.ui.theme.LernDeutschTheme
 import com.learn.deutsch.utils.components.AppTextField
 import com.learn.deutsch.utils.components.rememberMicPermissionGate
 
+/**
+ * "Quiz" tab: Quiz (10 rounds of language quizzes) or Automate (words and questions run by
+ * themselves). [automate] is hoisted so Home's "Automate" opens it.
+ */
 @Composable
-fun QuizRoute(vm: QuizViewModel) {
+fun QuizScreen(
+    automate: Boolean,
+    onAutomate: (Boolean) -> Unit,
+    quizVm: QuizViewModel,
+    automateVm: AutomateViewModel,
+) {
+    Column(Modifier.fillMaxSize()) {
+        SingleChoiceSegmentedButtonRow(
+            Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, top = 12.dp, end = 16.dp)
+        ) {
+            listOf(R.string.conversation_tab_quiz, R.string.automate_tab).forEachIndexed { i, label ->
+                val selected = automate == (i == 1)
+                SegmentedButton(
+                    selected = selected,
+                    onClick = {
+                        // Both share the microphone and speaker: the hidden one must not keep using them.
+                        if (!selected) {
+                            quizVm.stopVoice()
+                            automateVm.pause()
+                        }
+                        onAutomate(i == 1)
+                    },
+                    shape = SegmentedButtonDefaults.itemShape(i, 2),
+                ) { Text(stringResource(label), maxLines = 1) }
+            }
+        }
+        if (automate) AutomateRoute(automateVm) else QuizRoute(quizVm)
+    }
+}
+
+@Composable
+private fun QuizRoute(vm: QuizViewModel) {
     val state by vm.state.collectAsStateWithLifecycle()
     val speech by vm.speechState.collectAsStateWithLifecycle()
     val withMic = rememberMicPermissionGate()
@@ -73,7 +115,7 @@ fun QuizRoute(vm: QuizViewModel) {
         val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
         if (state.round.type == QuizType.SAY && state.correct == null && speech.listening == null && granted) vm.toggleMic()
     }
-    QuizScreen(
+    QuizRoundsScreen(
         state = state,
         listening = speech.listening != null,
         onMode = vm::setMode,
@@ -88,7 +130,7 @@ fun QuizRoute(vm: QuizViewModel) {
 
 /** Language quizzes, 10 rounds per session. Random mix picks a different quiz type each round. */
 @Composable
-fun QuizScreen(
+fun QuizRoundsScreen(
     state: QuizUiState,
     listening: Boolean,
     onMode: (QuizType?) -> Unit,
@@ -490,9 +532,9 @@ private fun Results(state: QuizUiState, onRestart: () -> Unit, modifier: Modifie
 
 @PreviewLightDark
 @Composable
-private fun QuizScreenPreview() = LernDeutschTheme {
+private fun QuizRoundsScreenPreview() = LernDeutschTheme {
     Surface {
-        QuizScreen(
+        QuizRoundsScreen(
             state = QuizUiState(
                 round = Round.Choice(
                     QuizType.ARTICLE,

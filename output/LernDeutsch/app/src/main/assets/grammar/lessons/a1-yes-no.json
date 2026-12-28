@@ -1,0 +1,40 @@
+{
+  "id": "a1-yes-no",
+  "title": "Yes/No Questions",
+  "ne": "हो/होइन प्रश्नमा क्रिया पहिलो स्थानमा आउँछ, त्यसपछि कर्ता। उत्तर ja वा nein हुन्छ। नकारात्मक प्रश्नलाई सकारात्मक उत्तर दिँदा doch प्रयोग हुन्छ।",
+  "en": "In yes/no questions the conjugated verb comes first, then the subject. Answer with ja or nein – and with doch to contradict a negative question.",
+  "rule": "Verb + Subjekt + …?",
+  "formula": "Verb | Subjekt | …?",
+  "usage": "German has no helper verb like English 'do': Do you live here? = Wohnst du hier? The voice goes up at the end.",
+  "tables": [
+    {
+      "headers": ["Question", "Answer: yes", "Answer: no"],
+      "rows": [
+        ["Hast du Zeit?", "Ja, ich habe Zeit.", "Nein, ich habe keine Zeit."],
+        ["Hast du keine Zeit?", "Doch, ich habe Zeit.", "Nein, ich habe keine Zeit."]
+      ]
+    }
+  ],
+  "examples": [
+    {"de": "Sprechen Sie Englisch?", "en": "Do you speak English? (formal)", "ne": "के तपाईं अंग्रेजी बोल्नुहुन्छ?"},
+    {"de": "Bist du müde?", "en": "Are you tired?", "ne": "के तिमी थाकेका छौ?"},
+    {"de": "Wohnt er in Berlin?", "en": "Does he live in Berlin?", "ne": "के ऊ बर्लिनमा बस्छ?"},
+    {"de": "Kommst du nicht mit? – Doch!", "en": "Aren't you coming along? – Yes, I am!", "ne": "तिमी सँगै आउँदैनौ? – आउँछु नि!"}
+  ],
+  "mistakes": [
+    {"wrong": "Haben du Zeit?", "right": "Hast du Zeit?", "why": "The verb must still agree with the subject: du hast."},
+    {"wrong": "Bist du nicht müde? – Ja, ich bin müde.", "right": "Bist du nicht müde? – Doch, ich bin müde.", "why": "A positive answer to a negative question uses doch."}
+  ],
+  "notes": [
+    "doch only answers negative questions or statements.",
+    "Yes/no questions have no question word – the verb comes first."
+  ],
+  "exercises": [
+    {"type": "MCQ", "prompt": "Which is a correct yes/no question?", "options": ["Wohnst du hier?", "Wohnst hier du?", "Du hier wohnst?"], "answer": "Wohnst du hier?", "explanation": "Verb first, then the subject."},
+    {"type": "MCQ", "prompt": "Hast du keinen Hunger? – ___, ich habe Hunger.", "options": ["Ja", "Doch", "Nein"], "answer": "Doch", "explanation": "A positive answer to a negative question is doch."},
+    {"type": "ARRANGE", "prompt": "Build: Do you speak German? (formal)", "options": ["Deutsch", "Sie", "Sprechen"], "answer": "Sprechen Sie Deutsch", "explanation": "Verb first, then Sie, then the object."},
+    {"type": "CORRECT", "prompt": "Ist du Student?", "answer": "Bist du Student?", "explanation": "sein with du: du bist."},
+    {"type": "TO_GERMAN", "prompt": "के तिमी थाकेका छौ? (Are you tired?)", "answer": "Bist du müde?", "explanation": "Verb first: Bist du …?"},
+    {"type": "FROM_GERMAN", "prompt": "Kommt sie heute?", "options": ["Is she coming today?", "Are they coming today?", "She is coming today."], "answer": "Is she coming today?", "explanation": "kommt (singular) shows sie = she; the verb first makes it a question."}
+  ]
+}

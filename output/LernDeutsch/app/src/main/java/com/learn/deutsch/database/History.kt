@@ -83,8 +83,8 @@ interface HistoryDao {
     suspend fun deleteOldNonFavorites(before: Long): Int
 }
 
-/** Schema version 2 (v2 added [VocabCard]). When an entity changes, bump the version and add a Migration. */
-@Database(entities = [HistoryEntry::class, VocabCard::class], version = 2, exportSchema = false)
+/** Schema version 3 (v3 adds personal vocabulary fields). */
+@Database(entities = [HistoryEntry::class, VocabCard::class], version = 3, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun historyDao(): HistoryDao
     abstract fun vocabDao(): VocabDao

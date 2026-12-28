@@ -3,11 +3,14 @@ package com.learn.deutsch
 import android.content.Context
 import android.graphics.Color
 import android.os.Bundle
+import android.util.AttributeSet
+import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -16,6 +19,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.learn.deutsch.ai.LocalAi
 import com.learn.deutsch.data.AppStorage
+import com.learn.deutsch.data.OfflineWork
 import com.learn.deutsch.data.SettingsRepository
 import com.learn.deutsch.data.ThemeMode
 import com.learn.deutsch.features.nav.AppNavHost
@@ -85,6 +89,8 @@ class MainActivity : ComponentActivity() {
             }
             localAi.onForeground()
         }
+        // Offline models, saved podcasts and the offline AI, in the background on Wi-Fi (kept if already scheduled).
+        OfflineWork.schedule(this)
     }
 
     // Settings → App language: every screen's text comes from this localized context.
@@ -130,10 +136,13 @@ class MainActivity : ComponentActivity() {
                     LocalPlayback provides Playback(tts.speakingId, tts.pausedId),
                 ) {
                     AppWrapper {
-                        AppNavHost(onLeave = ::pauseVoice)
+                        // Themed background and text color for every screen, also ones outside the tabs' scaffold (Grammar, Nouns).
+                        Surface { AppNavHost(onLeave = ::pauseVoice) }
                     }
                 }
             }
         }
+
+        // ask for mice voice permission where it function make in Utils?
     }
 }

@@ -13,6 +13,7 @@ import com.learn.deutsch.data.SettingsRepository
 import com.learn.deutsch.database.AppDatabase
 import com.learn.deutsch.database.HistoryDao
 import com.learn.deutsch.database.MIGRATION_1_2
+import com.learn.deutsch.database.MIGRATION_2_3
 import com.learn.deutsch.database.VocabDao
 import com.learn.deutsch.network.LinguaApi
 import com.learn.deutsch.utils.speech.AndroidSpeechInput
@@ -33,9 +34,11 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.Cache
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
+import java.io.File
 import java.util.concurrent.TimeUnit
 import javax.inject.Singleton
 
@@ -60,9 +63,18 @@ object AppModule {
     }
 
     @Provides @Singleton
-    fun okHttp(): OkHttpClient = OkHttpClient.Builder()
+    fun okHttp(@ApplicationContext context: Context): OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(10, TimeUnit.SECONDS)
         .readTimeout(60, TimeUnit.SECONDS) // LLM responses can be slow
+        // Thumbnails and covers seen once also show offline: pictures are kept a week on disk.
+        // Nothing else is stored (the offline AI model alone is GBs).
+        .cache(Cache(File(context.cacheDir, "http"), 50L * 1024 * 1024))
+        .addNetworkInterceptor { chain ->
+            val response = chain.proceed(chain.request())
+            val image = response.header("Content-Type")?.startsWith("image/") == true
+            response.newBuilder().removeHeader("Pragma")
+                .header("Cache-Control", if (image) "public, max-age=604800" else "no-store").build()
+        }
         .build()
 
     @Provides @Singleton
@@ -75,7 +87,9 @@ object AppModule {
 
     @Provides @Singleton
     fun db(@ApplicationContext context: Context): AppDatabase =
-        Room.databaseBuilder(context, AppDatabase::class.java, "lingua.db").addMigrations(MIGRATION_1_2).build()
+        Room.databaseBuilder(context, AppDatabase::class.java, "lingua.db")
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+            .build()
 
     /** A corrupt settings file is replaced with defaults instead of failing every read. */
     @Provides @Singleton

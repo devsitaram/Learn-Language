@@ -1,0 +1,45 @@
+{
+  "id": "a1-modal",
+  "title": "Modal Verbs (können, müssen, wollen …)",
+  "ne": "मोडल क्रिया (können, müssen, wollen, dürfen, sollen, möchten) ले क्षमता, आवश्यकता, इच्छा वा अनुमति जनाउँछन्। मोडल क्रिया दोस्रो स्थानमा आउँछ र मुख्य क्रिया infinitive रूपमा वाक्यको अन्त्यमा जान्छ।",
+  "en": "Modal verbs express ability, necessity, wish or permission. The modal verb is conjugated in position 2 and the main verb goes to the end in the infinitive.",
+  "rule": "ich and er/sie/es have no ending and often a vowel change: ich kann, er kann; ich muss; ich will; ich darf; ich soll; ich möchte.",
+  "formula": "Subjekt + Modalverb (Pos. 2) + … + Infinitiv (Ende)",
+  "usage": "können = can, müssen = must / have to, wollen = want, dürfen = may / be allowed to, sollen = should / be supposed to, möchten = would like.",
+  "tables": [
+    {
+      "headers": ["Pronoun", "können", "müssen", "wollen", "dürfen", "sollen", "möchten"],
+      "rows": [
+        ["ich", "kann", "muss", "will", "darf", "soll", "möchte"],
+        ["du", "kannst", "musst", "willst", "darfst", "sollst", "möchtest"],
+        ["er / sie / es", "kann", "muss", "will", "darf", "soll", "möchte"],
+        ["wir", "können", "müssen", "wollen", "dürfen", "sollen", "möchten"],
+        ["ihr", "könnt", "müsst", "wollt", "dürft", "sollt", "möchtet"],
+        ["sie / Sie", "können", "müssen", "wollen", "dürfen", "sollen", "möchten"]
+      ]
+    }
+  ],
+  "examples": [
+    {"de": "Ich kann gut schwimmen.", "en": "I can swim well.", "ne": "म राम्रोसँग पौडी खेल्न सक्छु।"},
+    {"de": "Du musst heute arbeiten.", "en": "You have to work today.", "ne": "तिमीले आज काम गर्नुपर्छ।"},
+    {"de": "Wir möchten einen Kaffee bestellen.", "en": "We would like to order a coffee.", "ne": "हामी एउटा कफी अर्डर गर्न चाहन्छौं।"},
+    {"de": "Hier darf man nicht rauchen.", "en": "You are not allowed to smoke here.", "ne": "यहाँ धूमपान गर्न पाइँदैन।"}
+  ],
+  "mistakes": [
+    {"wrong": "Ich kann schwimmen gut.", "right": "Ich kann gut schwimmen.", "why": "The infinitive goes to the very end."},
+    {"wrong": "Er kannt Deutsch sprechen.", "right": "Er kann Deutsch sprechen.", "why": "Modal verbs have no ending with er/sie/es."}
+  ],
+  "notes": [
+    "nicht müssen = don't have to: Du musst nicht kommen (You don't have to come). 'Must not' is nicht dürfen: Du darfst nicht kommen.",
+    "möchten is the polite form for wishes; ich will can sound demanding."
+  ],
+  "exercises": [
+    {"type": "MCQ", "prompt": "Er ___ gut kochen.", "options": ["kann", "kannt", "könnt"], "answer": "kann", "explanation": "können with er: er kann (no ending)."},
+    {"type": "MCQ", "prompt": "„You must not park here“ in German:", "options": ["Du darfst hier nicht parken.", "Du musst hier nicht parken.", "Du willst hier nicht parken."], "answer": "Du darfst hier nicht parken.", "explanation": "'must not' = nicht dürfen; nicht müssen means 'don't have to'."},
+    {"type": "FILL", "prompt": "Ihr ___ jetzt gehen. (müssen)", "answer": "müsst", "explanation": "müssen with ihr: ihr müsst."},
+    {"type": "ARRANGE", "prompt": "Build: I would like to drink a tea.", "options": ["einen", "Ich", "trinken", "möchte", "Tee"], "answer": "Ich möchte einen Tee trinken", "explanation": "Modal in position 2, infinitive at the end."},
+    {"type": "CORRECT", "prompt": "Wir wollen fahren nach Berlin.", "answer": "Wir wollen nach Berlin fahren.", "explanation": "The infinitive goes to the end."},
+    {"type": "TO_GERMAN", "prompt": "म जर्मन बोल्न सक्छु। (I can speak German.)", "answer": "Ich kann Deutsch sprechen.", "explanation": "ich kann + … + sprechen at the end."},
+    {"type": "FROM_GERMAN", "prompt": "Du musst nicht warten.", "options": ["You don't have to wait.", "You must not wait.", "You can't wait."], "answer": "You don't have to wait.", "explanation": "nicht müssen = not have to."}
+  ]
+}

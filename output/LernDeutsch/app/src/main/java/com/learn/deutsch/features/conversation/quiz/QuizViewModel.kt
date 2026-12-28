@@ -5,7 +5,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.learn.deutsch.ai.AiAssistant
-import com.learn.deutsch.presentation.automate.TOPICS
+import com.learn.deutsch.utils.TOPICS
 import com.learn.deutsch.utils.core.Language
 import com.learn.deutsch.data.SettingsRepository
 import com.learn.deutsch.network.TopicPhotos

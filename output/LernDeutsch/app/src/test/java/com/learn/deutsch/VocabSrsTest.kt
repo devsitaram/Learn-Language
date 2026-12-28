@@ -27,6 +27,7 @@ class VocabSrsTest {
         val forgotten = card.copy(box = 4).reviewed(known = false, now = now)
         assertEquals(0, forgotten.box)
         assertEquals(now, forgotten.due)
+        assertEquals("NEW", forgotten.learningStatus)
     }
 
     @Test
@@ -34,5 +35,6 @@ class VocabSrsTest {
         val top = card.copy(box = SRS_DAYS.size).reviewed(known = true, now = now)
         assertEquals(SRS_DAYS.size, top.box)
         assertEquals(now + SRS_DAYS.last() * day, top.due)
+        assertEquals("LEARNED", top.learningStatus)
     }
 }

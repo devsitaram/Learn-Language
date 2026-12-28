@@ -1,0 +1,47 @@
+{
+  "id": "a1-possessive",
+  "title": "Possessive Articles (mein, dein, sein …)",
+  "ne": "पोसेसिभ आर्टिकल (mein, dein, sein, ihr, unser, euer, ihr, Ihr) ले 'मेरो, तिम्रो, उसको …' जनाउँछन्। कसको हो भन्ने अनुसार शब्द छानिन्छ, र पछाडिको नाउँ अनुसार अन्त्य ein/kein जस्तै बदलिन्छ।",
+  "en": "Possessive articles show who something belongs to. The owner decides the word (mein, dein, sein …); the noun that follows decides the ending, which works like ein/kein: mein Vater, meine Mutter, mein Kind, meine Eltern.",
+  "rule": "ich → mein, du → dein, er/es → sein, sie → ihr, wir → unser, ihr → euer, sie → ihr, Sie → Ihr. Akkusativ maskulin: -en (meinen, seinen …).",
+  "formula": "Possessivartikel + Endung + Nomen",
+  "usage": "Ist das dein Handy? – Ja, das ist mein Handy.",
+  "tables": [
+    {
+      "headers": ["Owner", "m / n", "f / Plural", "English"],
+      "rows": [
+        ["ich", "mein", "meine", "my"],
+        ["du", "dein", "deine", "your (informal)"],
+        ["er / es", "sein", "seine", "his / its"],
+        ["sie", "ihr", "ihre", "her"],
+        ["wir", "unser", "unsere", "our"],
+        ["ihr", "euer", "eure", "your (plural)"],
+        ["sie", "ihr", "ihre", "their"],
+        ["Sie", "Ihr", "Ihre", "your (formal)"]
+      ]
+    }
+  ],
+  "examples": [
+    {"de": "Das ist mein Bruder.", "en": "That is my brother.", "ne": "ऊ मेरो दाजु/भाइ हो।"},
+    {"de": "Wo ist deine Tasche?", "en": "Where is your bag?", "ne": "तिम्रो झोला कहाँ छ?"},
+    {"de": "Sie besucht ihren Vater.", "en": "She is visiting her father.", "ne": "उनी आफ्नो बुबालाई भेट्न जाँदै छिन्।"},
+    {"de": "Ist das Ihr Auto?", "en": "Is that your car? (formal)", "ne": "के यो तपाईंको कार हो?"}
+  ],
+  "mistakes": [
+    {"wrong": "Anna sucht seinen Schlüssel.", "right": "Anna sucht ihren Schlüssel.", "why": "The owner is a woman, so ihr-; Schlüssel is masculine and the object, so ihren."},
+    {"wrong": "Das ist euere Wohnung.", "right": "Das ist eure Wohnung.", "why": "euer drops its second e when it gets an ending: eure, euren."}
+  ],
+  "notes": [
+    "The owner decides the word; the noun decides the ending.",
+    "Formal Ihr is always written with a capital I."
+  ],
+  "exercises": [
+    {"type": "MCQ", "prompt": "Anna und ___ Bruder (her brother)", "options": ["sein", "ihr", "ihren"], "answer": "ihr", "explanation": "The owner is Anna → ihr; Bruder is the subject (nominative masculine) → no ending."},
+    {"type": "MCQ", "prompt": "Peter sucht ___ Handy. (his)", "options": ["sein", "seine", "seinen"], "answer": "sein", "explanation": "Owner Peter → sein; das Handy is neuter, so no ending in the accusative."},
+    {"type": "FILL", "prompt": "Ich liebe ___ Mutter. (my)", "answer": "meine", "explanation": "die Mutter is feminine: meine."},
+    {"type": "FILL", "prompt": "Wir besuchen ___ Großvater. (our, accusative)", "answer": "unseren", "explanation": "der Großvater is masculine and the object: unseren."},
+    {"type": "CORRECT", "prompt": "Herr Meier, ist das ihr Koffer?", "answer": "Herr Meier, ist das Ihr Koffer?", "explanation": "The formal 'your' is Ihr with a capital I."},
+    {"type": "TO_GERMAN", "prompt": "यो मेरो किताब हो। (This is my book.)", "answer": "Das ist mein Buch.", "explanation": "das Buch is neuter: mein Buch."},
+    {"type": "FROM_GERMAN", "prompt": "Wo sind eure Kinder?", "options": ["Where are your children? (you all)", "Where are our children?", "Where are their children?"], "answer": "Where are your children? (you all)", "explanation": "eure = your, when talking to several people informally."}
+  ]
+}

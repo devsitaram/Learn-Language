@@ -1,0 +1,46 @@
+{
+  "id": "a1-verbs",
+  "title": "Verb Conjugation (sein, haben, regular verbs)",
+  "ne": "जर्मनमा क्रियाको अन्त्य (ending) कर्ता अनुसार बदलिन्छ। नियमित क्रियामा infinitive बाट -en हटाएर मूल (stem) बनाइन्छ र -e, -st, -t, -en, -t, -en जोडिन्छ। sein (हुनु) र haben (छ/हुनु) अनियमित छन्, त्यसैले कण्ठ गर्नुपर्छ।",
+  "en": "German verbs change their ending to match the subject. For regular verbs, remove -en from the infinitive to get the stem, then add -e, -st, -t, -en, -t, -en. sein (to be) and haben (to have) are irregular and must be memorised.",
+  "rule": "Stamm + Endung: mach-en → ich mache, du machst, er/sie/es macht, wir machen, ihr macht, sie/Sie machen.",
+  "formula": "Subjekt + konjugiertes Verb + …",
+  "usage": "Every German sentence needs a conjugated verb that agrees with its subject.",
+  "tables": [
+    {
+      "headers": ["Pronoun", "sein", "haben", "wohnen"],
+      "rows": [
+        ["ich", "bin", "habe", "wohne"],
+        ["du", "bist", "hast", "wohnst"],
+        ["er / sie / es", "ist", "hat", "wohnt"],
+        ["wir", "sind", "haben", "wohnen"],
+        ["ihr", "seid", "habt", "wohnt"],
+        ["sie / Sie", "sind", "haben", "wohnen"]
+      ]
+    }
+  ],
+  "examples": [
+    {"de": "Ich bin Student.", "en": "I am a student.", "ne": "म विद्यार्थी हुँ।"},
+    {"de": "Du hast einen Bruder.", "en": "You have a brother.", "ne": "तिम्रो एउटा दाजु/भाइ छ।"},
+    {"de": "Wir wohnen in München.", "en": "We live in Munich.", "ne": "हामी म्युनिखमा बस्छौं।"},
+    {"de": "Sie lernt Deutsch.", "en": "She is learning German.", "ne": "उनी जर्मन सिक्दै छिन्।"}
+  ],
+  "mistakes": [
+    {"wrong": "Er haben ein Auto.", "right": "Er hat ein Auto.", "why": "haben is irregular: er/sie/es hat."},
+    {"wrong": "Du wohnt in Kathmandu.", "right": "Du wohnst in Kathmandu.", "why": "With du the ending is -st."}
+  ],
+  "notes": [
+    "Stems ending in -t or -d add an extra -e-: du arbeitest, er arbeitet, ihr findet.",
+    "Stems ending in -s, -ß or -z only add -t for du: du heißt, du tanzt.",
+    "German has no separate continuous form: ich lerne = I learn / I am learning."
+  ],
+  "exercises": [
+    {"type": "MCQ", "prompt": "Ihr ___ müde. (sein)", "options": ["seid", "sind", "ist", "bist"], "answer": "seid", "explanation": "sein with ihr: ihr seid."},
+    {"type": "FILL", "prompt": "Ich ___ Hunger. (haben)", "answer": "habe", "explanation": "haben with ich: ich habe."},
+    {"type": "FILL", "prompt": "Du ___ viel. (arbeiten)", "answer": "arbeitest", "explanation": "The stem arbeit- ends in -t, so an -e- is added: du arbeitest."},
+    {"type": "ARRANGE", "prompt": "Build: They live in Hamburg.", "options": ["in", "wohnen", "Sie", "Hamburg"], "answer": "Sie wohnen in Hamburg", "explanation": "Subject, verb with -en for sie (they), then the place."},
+    {"type": "CORRECT", "prompt": "Er haben zwei Kinder.", "answer": "Er hat zwei Kinder.", "explanation": "haben with er: er hat."},
+    {"type": "TO_GERMAN", "prompt": "म जर्मन सिक्छु। (I learn German.)", "answer": "Ich lerne Deutsch.", "explanation": "lernen with ich: ich lerne."},
+    {"type": "FROM_GERMAN", "prompt": "Wir sind zu Hause.", "options": ["We are at home.", "We have a house.", "They are at home."], "answer": "We are at home.", "explanation": "wir sind = we are; zu Hause = at home."}
+  ]
+}

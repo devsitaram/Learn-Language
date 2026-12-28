@@ -1,0 +1,57 @@
+{
+  "id": "a1-accusative",
+  "title": "Accusative Case",
+  "ne": "एक्युजाटिभ (कर्म कारक) ले क्रियाको प्रत्यक्ष कर्म जनाउँछ (Wen? Was?)। पुलिङ्ग आर्टिकल मात्र बदलिन्छ: der → den, ein → einen, kein → keinen। स्त्रीलिङ्ग, नपुंसकलिङ्ग र बहुवचन नोमिनाटिभ जस्तै रहन्छन्।",
+  "en": "The accusative marks the direct object (Wen? or Was?). Only the masculine changes: der → den, ein → einen, kein → keinen. Feminine, neuter and plural stay the same as in the nominative.",
+  "rule": "Verben mit Akkusativ: haben, kaufen, sehen, brauchen, essen, trinken, möchten, suchen … Präpositionen mit Akkusativ: durch, für, gegen, ohne, um.",
+  "formula": "Subjekt (Nom.) + Verb + Objekt (Akk.)",
+  "usage": "Ask Wen? (whom) or Was? (what) about the verb to find the direct object.",
+  "tables": [
+    {
+      "headers": ["Gender", "Nominativ", "Akkusativ"],
+      "rows": [
+        ["Masculine", "der / ein / kein", "den / einen / keinen"],
+        ["Feminine", "die / eine / keine", "die / eine / keine"],
+        ["Neuter", "das / ein / kein", "das / ein / kein"],
+        ["Plural", "die / – / keine", "die / – / keine"]
+      ]
+    },
+    {
+      "headers": ["Nominativ", "Akkusativ", "English"],
+      "rows": [
+        ["ich", "mich", "me"],
+        ["du", "dich", "you"],
+        ["er", "ihn", "him / it"],
+        ["sie", "sie", "her / it"],
+        ["es", "es", "it"],
+        ["wir", "uns", "us"],
+        ["ihr", "euch", "you (all)"],
+        ["sie / Sie", "sie / Sie", "them / you (formal)"]
+      ]
+    }
+  ],
+  "examples": [
+    {"de": "Ich sehe den Mann.", "en": "I see the man.", "ne": "म त्यो मान्छेलाई देख्छु।"},
+    {"de": "Wir kaufen einen Tisch.", "en": "We are buying a table.", "ne": "हामी एउटा टेबल किन्दै छौं।"},
+    {"de": "Sie trinkt die Milch.", "en": "She drinks the milk.", "ne": "उनी दूध पिउँछिन्।"},
+    {"de": "Das Geschenk ist für dich.", "en": "The present is for you.", "ne": "उपहार तिम्रो लागि हो।"}
+  ],
+  "mistakes": [
+    {"wrong": "Ich habe ein Bruder.", "right": "Ich habe einen Bruder.", "why": "Bruder is masculine and the object of haben: einen."},
+    {"wrong": "Ich sehe er.", "right": "Ich sehe ihn.", "why": "The object form of er is ihn."}
+  ],
+  "notes": [
+    "es gibt takes the accusative: Es gibt einen Park.",
+    "Weak masculine nouns add -n/-en: Ich kenne den Studenten."
+  ],
+  "exercises": [
+    {"type": "ARTICLE", "prompt": "Ich kaufe ___ Apfel. (definite)", "options": ["der", "den", "dem"], "answer": "den", "explanation": "der Apfel is the object: accusative masculine den."},
+    {"type": "MCQ", "prompt": "Wir brauchen ___ Lampe.", "options": ["eine", "einen", "ein"], "answer": "eine", "explanation": "die Lampe is feminine; feminine does not change in the accusative."},
+    {"type": "FILL", "prompt": "Ich sehe ___ jeden Tag. (er)", "answer": "ihn", "explanation": "er → ihn in the accusative."},
+    {"type": "FILL", "prompt": "Das ist für ___. (du)", "answer": "dich", "explanation": "für takes the accusative: du → dich."},
+    {"type": "ARRANGE", "prompt": "Build: I am looking for the station.", "options": ["den", "Bahnhof", "suche", "Ich"], "answer": "Ich suche den Bahnhof", "explanation": "der Bahnhof is the object: den Bahnhof."},
+    {"type": "CORRECT", "prompt": "Er hat ein Hund.", "answer": "Er hat einen Hund.", "explanation": "der Hund is the object (masculine): einen."},
+    {"type": "TO_GERMAN", "prompt": "मलाई एउटा कोठा चाहिन्छ। (I need a room.)", "answer": "Ich brauche ein Zimmer.", "explanation": "das Zimmer is neuter; neuter does not change: ein Zimmer."},
+    {"type": "FROM_GERMAN", "prompt": "Sie besucht ihn.", "options": ["She visits him.", "He visits her.", "They visit him."], "answer": "She visits him.", "explanation": "besucht is singular, so Sie = she here; ihn = him (accusative)."}
+  ]
+}

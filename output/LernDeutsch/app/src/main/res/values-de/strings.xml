@@ -1,4 +1,22 @@
 <resources>
+    <string-array name="vocab_topics">
+        <item>Persönliche Informationen</item>
+        <item>Familie und Beziehungen</item>
+        <item>Essen und Trinken</item>
+        <item>Verkehr</item>
+        <item>Bildung</item>
+        <item>Arbeit und Berufe</item>
+        <item>Haus und Möbel</item>
+        <item>Einkaufen</item>
+        <item>Gesundheit</item>
+        <item>Reisen</item>
+        <item>Natur und Umwelt</item>
+        <item>Technologie</item>
+        <item>Zeit und Daten</item>
+        <item>Alltag</item>
+        <item>Gefühle und Emotionen</item>
+        <item>Grammatik und Redewendungen</item>
+    </string-array>
     <string name="app_name">LinguaAI</string>
 
     <!-- Languages -->
@@ -8,9 +26,49 @@
     <string name="language_picker">%1$s %2$s</string>
 
     <!-- Navigation -->
+    <string name="tab_home">Start</string>
+
+    <!-- Home -->
+    <string name="home_nouns">der / die / das</string>
+    <string name="home_news">Nachrichten</string>
+    <string name="home_desc_vocabulary">Wiederhole deine gespeicherten Wörter.</string>
+    <string name="home_desc_nouns">Lerne Nomen mit dem richtigen Artikel.</string>
+    <string name="home_desc_grammar">Lektionen, Beispiele und Übungen von A1 bis C2.</string>
+    <string name="home_desc_translate">Übersetze zwischen Englisch, Deutsch und Nepali.</string>
+    <string name="home_desc_listening">Höre deutsche Texte und lies mit.</string>
+    <string name="home_desc_speaking">Übe die Aussprache mit deinem Sprechtrainer.</string>
+    <string name="home_desc_tutor">Sprich mit deinem KI-Tutor auf Deutsch.</string>
+    <string name="home_desc_assistant">Frag alles zu deutschen Wörtern und Sätzen.</string>
+    <string name="home_desc_quiz">Teste dich mit schnellen Fragen.</string>
+    <string name="home_desc_exam">Bereite dich auf deine Deutschprüfung vor.</string>
+    <string name="home_desc_videos">Lerne Deutsch mit Videos.</string>
+    <string name="home_desc_reels">Kurze deutsche Videos, eins nach dem anderen.</string>
+    <string name="home_desc_news">Lies einfache deutsche Nachrichten und Artikel.</string>
+    <string name="home_desc_automate">Neue Wörter nacheinander, ganz ohne Tippen.</string>
+    <string name="home_subtitle">Bereit, heute Deutsch zu lernen?</string>
+    <string name="home_level">Niveau %1$s</string>
+    <string name="home_goal">Tägliches Lernziel</string>
+    <string name="home_goal_minutes">%1$d / %2$d Minuten geschafft</string>
+    <string name="home_days">%1$d Tage</string>
+    <string name="home_streak">Lernserie</string>
+    <string name="home_words">Gelernte Wörter</string>
+    <string name="home_continue">Weiterlernen</string>
+    <string name="home_continue_action">Weiterlernen →</string>
+    <string name="home_explore">Lernen entdecken</string>
+    <string name="home_vocabulary">Wortschatz</string>
+    <string name="home_grammar">Grammatik</string>
+    <string name="home_listening">Hören</string>
+    <string name="home_speaking">Sprechen</string>
+    <string name="home_reels">Reels</string>
+    <string name="home_tutor">KI-Tutor</string>
+    <string name="home_widget_title">Widget hinzufügen?</string>
+    <string name="home_widget_text">Wetter, Wort des Tages, Schnellquiz und ein Satz für jetzt: Lerne bei jedem Blick auf den Startbildschirm ein bisschen.</string>
+    <string name="home_widget_add">Widget hinzufügen</string>
+    <string name="home_widget_later">Nicht jetzt</string>
     <string name="tab_translate">Übersetzen</string>
     <string name="tab_conversation">Gespräch</string>
     <string name="tab_assistant">Assistent</string>
+    <string name="tab_Media">Medien</string>
     <string name="tab_words">Wörter</string>
     <string name="tab_settings">Einstellungen</string>
     <string name="status_offline">Offline</string>
@@ -114,8 +172,8 @@
 
     <!-- Conversation screen -->
     <string name="conversation_title">Gespräch</string>
-    <string name="conversation_tab_ai">Mit KI sprechen</string>
-    <string name="conversation_listening">Hört zu (%1$s)… %2$s</string>
+    <string name="tab_talk_with_ai">Mit KI sprechen</string>
+    <string name="conversation_listening">Hört zu (%1$s)…</string>
 
     <!-- Quiz (Gespräch-Tab) -->
     <string name="conversation_tab_quiz">Quiz</string>
@@ -189,6 +247,7 @@
     <string name="assistant_formal">Formell</string>
     <string name="assistant_informal">Informell</string>
     <string name="assistant_examples">Beispiele</string>
+    <string name="assistant_articles">Artikel</string>
     <string name="assistant_word_meaning">• %1$s – %2$s</string>
     <string name="assistant_bullet">• %1$s</string>
 
@@ -273,8 +332,6 @@
     <!-- Sprechtrainer (Gespräch) -->
     <string name="conversation_tab_coach">Coach</string>
     <string name="coach_intro">Tippe auf das Mikrofon und sprich ganz natürlich auf %1$s. Nach jedem Satz bekommst du eine Antwort, Korrekturen, eine natürlichere Formulierung, Aussprache-Tipps und Punkte für Flüssigkeit und Aussprache. Die Punkte werden anhand dessen geschätzt, was die Spracherkennung deines Handys verstanden hat.</string>
-    <string name="coach_speak">Sprechen</string>
-    <string name="coach_hint">Einmal tippen und auf %1$s sprechen – der Coach hört zu, bis du auf Stopp tippst</string>
     <string name="coach_stop">Gespräch beenden</string>
     <string name="coach_thinking">Denkt nach…</string>
     <string name="coach_answering">Antwortet…</string>
@@ -283,8 +340,7 @@
     <string name="coach_pronunciation">Aussprache</string>
     <string name="coach_better">Besser: %1$s</string>
     <string name="coach_pronunciation_tip">🗣 %1$s</string>
-    <string name="coach_suggestions">Du könntest sagen (zum Anhören tippen):</string>
-    <string name="coach_toggle_settings">Einstellungen ein- oder ausblenden</string>
+    <string name="coach_suggestions">Du könntest sagen (zum Senden tippen):</string>
     <string name="coach_mode_free">Freies Gespräch</string>
     <string name="coach_mode_daily">Alltag</string>
     <string name="coach_mode_travel">Reisen</string>
@@ -293,6 +349,76 @@
 
     <!-- Vokabeln &amp; Karteikarten (Wörter) -->
     <string name="vocab_title">Vokabeln</string>
+    <string name="vocab_library_stats">%1$d Wörter · %2$d gelernt · %3$d beim Lernen · %4$d Favoriten</string>
+    <string name="vocab_add_multiple">Mehrere hinzufügen</string>
+    <string name="vocab_edit">Vokabel bearbeiten</string>
+    <string name="vocab_german">Deutsches Wort oder Ausdruck</string>
+    <string name="vocab_english">Englische Übersetzung</string>
+    <string name="vocab_nepali">Nepalesische Übersetzung (optional)</string>
+    <string name="vocab_word_type">Wortart</string>
+    <string name="vocab_type_noun">Nomen</string>
+    <string name="vocab_type_verb">Verb</string>
+    <string name="vocab_type_adjective">Adjektiv</string>
+    <string name="vocab_type_adverb">Adverb</string>
+    <string name="vocab_type_phrase">Ausdruck</string>
+    <string name="vocab_type_other">Andere</string>
+    <string name="vocab_article">Artikel (der/die/das)</string>
+    <string name="vocab_plural_label">Plural</string>
+    <string name="vocab_infinitive">Infinitiv</string>
+    <string name="vocab_preterite">Präteritum</string>
+    <string name="vocab_participle_ii">Partizip II</string>
+    <string name="vocab_example">Deutsches Beispiel</string>
+    <string name="vocab_example_english">Englische Beispielübersetzung</string>
+    <string name="vocab_example_nepali">Nepalesische Beispielübersetzung</string>
+    <string name="vocab_category">Thema / Kategorie</string>
+    <string name="vocab_status">Lernstatus</string>
+    <string name="vocab_filter_new">Neu</string>
+    <string name="vocab_filter_learning">Beim Lernen</string>
+    <string name="vocab_filter_learned">Gelernt</string>
+    <string name="vocab_filter_all">Alle</string>
+    <string name="vocab_filter_favorites">Favoriten</string>
+    <string name="vocab_filter_all_topics">Alle Themen</string>
+    <string name="vocab_filter_all_types">Alle Wortarten</string>
+    <string name="vocab_favorite">Favorit</string>
+    <string name="vocab_search">Deutsch, Englisch, Nepali durchsuchen</string>
+    <string name="vocab_no_matches">Keine Vokabeln entsprechen diesen Filtern.</string>
+    <string name="vocab_review_due">%1$d fällige wiederholen</string>
+    <string name="vocab_sort_alpha">Alphabetisch sortieren</string>
+    <string name="vocab_sort_recent">Nach Datum sortieren</string>
+    <string name="vocab_import">Dateien importieren</string>
+    <string name="vocab_import_formats">Unterstützt PDF, DOCX, XLSX, TXT, CSV, JPG, PNG und WEBP. Ältere DOC-/XLS-Dateien werden nicht unterstützt.</string>
+    <string name="vocab_export">CSV exportieren</string>
+    <string name="vocab_exported">Vokabeln exportiert.</string>
+    <string name="vocab_export_failed">Export fehlgeschlagen:</string>
+    <string name="vocab_operation_failed">Die Vokabelaktion konnte nicht abgeschlossen werden:</string>
+    <string name="vocab_importing">Vokabeldateien werden gelesen</string>
+    <string name="vocab_import_starting">Dateien werden vorbereitet…</string>
+    <string name="vocab_import_progress">Datei %1$d von %2$d · %3$s (%4$d %%)</string>
+    <string name="vocab_import_review">%1$d extrahierte Einträge prüfen</string>
+    <string name="vocab_import_accuracy_note">Prüfe die Wörter vor dem Speichern. Übersetzungen werden nur übernommen, wenn sie in der Datei stehen; es werden keine erfunden.</string>
+    <string name="vocab_import_selected">%1$d ausgewählte speichern</string>
+    <string name="vocab_correct">Korrigieren</string>
+    <string name="vocab_import_result">%1$d Vokabeln importiert · %2$d Duplikate übersprungen</string>
+    <string name="vocab_bulk_help">Ein Eintrag pro Zeile: Deutsch | Englisch | Nepali. Fehlende Übersetzungen bleiben leer.</string>
+    <string name="vocab_bulk_count">%1$d Einträge bereit</string>
+    <string name="vocab_mode_flashcards">Karteikarten</string>
+    <string name="vocab_mode_german_to_english">Deutsch → Englisch</string>
+    <string name="vocab_mode_english_to_german">Englisch → Deutsch</string>
+    <string name="vocab_mode_german_to_nepali">Deutsch → Nepali</string>
+    <string name="vocab_mode_multiple_choice">Multiple Choice</string>
+    <string name="vocab_mode_fill_blank">Lückentext</string>
+    <string name="vocab_mode_spelling">Rechtschreibung</string>
+    <string name="vocab_mode_article">Artikeltraining</string>
+    <string name="vocab_mode_verb_forms">Verbformen</string>
+    <string name="vocab_check_answer">Antwort prüfen</string>
+    <string name="vocab_next_card">Weiter</string>
+    <string name="vocab_correct_answer">Richtig</string>
+    <string name="vocab_incorrect_answer">Nicht ganz · %1$s</string>
+    <string name="vocab_answer_prompt">Antwort eingeben</string>
+    <string name="vocab_verb_answer_hint">Präteritum | Partizip II</string>
+    <string name="vocab_no_answer_data">Füge die Übersetzung oder ein Beispiel unter „Vokabel bearbeiten“ hinzu, um diesen Modus zu üben.</string>
+    <string name="vocab_example_blank">Vervollständige den Satz: %1$s</string>
+    <string name="vocab_forms_answer">%1$s | %2$s</string>
     <string name="vocab_stats">Wörter: %1$d · Heute fällig: %2$d</string>
     <string name="vocab_add">Wort hinzufügen</string>
     <string name="vocab_save">In Vokabeln speichern</string>
@@ -321,6 +447,8 @@
     <string name="vocab_know">Weiß ich</string>
     <string name="vocab_dont_know">Weiß ich nicht</string>
     <string name="vocab_reminder_channel">Wiederholungs-Erinnerungen</string>
+    <string name="offline_channel">Offline-Downloads</string>
+    <string name="offline_ai_notification">Offline-KI wird heruntergeladen</string>
     <string name="vocab_reminder_title">Zeit für deine Vokabeln</string>
     <plurals name="vocab_reminder_text">
         <item quantity="one">%1$d Karte wartet auf dich.</item>
@@ -478,7 +606,7 @@
 
     <!-- Videos tab -->
     <string name="video_tab">Videos</string>
-    <string name="video_title">Lernen mit Videos</string>
+    <string name="learn_with_media">Lernen mit Videos</string>
     <string name="video_level_more">Allgemein</string>
     <string name="video_level_a1">Anfänger</string>
     <string name="video_level_a2">Grundstufe</string>
@@ -509,6 +637,7 @@
     <string name="video_not_configured_title">Die Videosuche ist nicht eingerichtet</string>
     <string name="video_not_configured">Trage einen YouTube-Data-API-v3-Schlüssel in local.properties als youtube.apiKey=… ein und baue neu (Debug-Builds). Release-Builds brauchen einen eigenen Server, der YouTube durchsucht, damit kein Schlüssel in der App steckt.</string>
     <string name="video_error_quota">Das YouTube-Suchlimit für heute ist erreicht. Versuche es morgen wieder.</string>
+    <string name="video_needs_internet">Kein Internet. YouTube-Videos lassen sich nur online abspielen.</string>
     <string name="video_error_key">Der YouTube-API-Schlüssel ist ungültig oder die YouTube Data API ist dafür nicht aktiviert.</string>
     <string name="video_error_search">Videos konnten nicht geladen werden.</string>
     <string name="video_error_play">Dieses Video kann hier nicht abgespielt werden, daher kommt das nächste.</string>
@@ -543,28 +672,25 @@
     <string name="video_listen">Anhören</string>
     <string name="video_save_word">Wort speichern</string>
     <string name="video_list_found">Videos</string>
+    <string name="video_list_shorts">Shorts</string>
+    <string name="video_more_shorts">Mehr Shorts</string>
     <string name="video_list_recent">Verlauf</string>
-    <string name="video_list_favorites">Favoriten</string>
     <string name="video_list_later">Gespeichert</string>
     <string name="video_list_empty">Noch nichts hier.</string>
     <string name="video_stats">%1$d Videos angesehen · %2$s Lernzeit · %3$d abgeschlossen</string>
     <string name="video_recent_topics">Gelernt:</string>
 
     <!-- News & Artikel (Einstellungen) -->
-    <string name="news_title">Nachrichten &amp; Artikel</string>
     <string name="news_subtitle">Echte Nachrichten, Artikel und informative Videos entdecken.</string>
-    <string name="news_tab_news">Nachrichten &amp; Artikel</string>
-    <string name="news_tab_videos">Videos</string>
+    <string name="news_tab_news">Artikel</string>
+    <string name="news_tab_videos">Nachrichtenvideos</string>
     <string name="news_back">Zurück</string>
-    <string name="news_search_hint">Titel, Thema, Land oder Medium suchen</string>
-    <string name="news_search_videos_hint">Videos suchen</string>
     <string name="news_recent">Letzte Suchen</string>
     <string name="news_filters">Filter</string>
+    <string name="news_categories">Kategorien</string>
     <string name="news_language">Sprache</string>
     <string name="news_country">Land</string>
     <string name="news_empty">Keine Nachrichten gefunden. Versuche eine andere Kategorie oder einen anderen Filter.</string>
-    <string name="news_saved_empty">Noch keine gespeicherten Artikel. Tippe auf das Lesezeichen eines Artikels.</string>
-    <string name="news_history_empty">Gelesene Artikel erscheinen hier.</string>
     <string name="news_error">Nachrichten konnten nicht geladen werden. Prüfe die Verbindung und ziehe zum Aktualisieren nach unten.</string>
     <string name="news_retry">Erneut versuchen</string>
     <string name="news_bookmark">Artikel speichern</string>
@@ -613,4 +739,177 @@
     <string name="news_open_youtube">Auf YouTube öffnen</string>
     <string name="news_videos_no_key">Videos brauchen einen YouTube-Data-API-Schlüssel (YOUTUBE_API_KEY in local.properties).</string>
     <string name="news_watched">Angesehen</string>
+    <!-- Grammar Learning -->
+    <string name="grammar_title">Grammatik lernen</string>
+    <string name="grammar_subtitle">Lerne deutsche Grammatik Schritt für Schritt.</string>
+    <string name="grammar_level_a1">A1 – Anfänger</string>
+    <string name="grammar_level_a2">A2 – Grundlagen</string>
+    <string name="grammar_level_b1">B1 – Mittelstufe</string>
+    <string name="grammar_level_b2">B2 – Obere Mittelstufe</string>
+    <string name="grammar_level_c1">C1 – Fortgeschritten</string>
+    <string name="grammar_level_c2">C2 – Sehr fortgeschritten</string>
+    <string name="grammar_ex_mcq">Wähle die richtige Antwort</string>
+    <string name="grammar_ex_article">Wähle den richtigen Artikel</string>
+    <string name="grammar_ex_fill">Ergänze die Lücke</string>
+    <string name="grammar_ex_arrange">Bringe die Wörter in die richtige Reihenfolge</string>
+    <string name="grammar_ex_correct">Korrigiere den Grammatikfehler</string>
+    <string name="grammar_ex_to_german">Übersetze ins Deutsche</string>
+    <string name="grammar_ex_from_german">Wähle die Übersetzung</string>
+    <string name="grammar_progress">Gesamtfortschritt</string>
+    <string name="grammar_current_level">Aktuelles Niveau</string>
+    <string name="grammar_completed">Abgeschlossen</string>
+    <string name="grammar_streak">Tage in Folge</string>
+    <string name="grammar_accuracy">Genauigkeit</string>
+    <string name="grammar_lessons_count">%1$d / %2$d Lektionen</string>
+    <string name="grammar_continue">Weiter: %1$s</string>
+    <string name="grammar_levels">Niveaus</string>
+    <string name="grammar_needs_work">Noch üben</string>
+    <string name="grammar_bookmarks">Lesezeichen</string>
+    <string name="grammar_no_bookmarks">Tippe bei einer Lektion oder einem Beispiel auf das Lesezeichen, um es hier zu speichern.</string>
+    <string name="grammar_coming_soon">Demnächst</string>
+    <string name="grammar_in_nepali">Auf Nepali</string>
+    <string name="grammar_in_english">Auf Englisch</string>
+    <string name="grammar_rule">Regel</string>
+    <string name="grammar_formula">Satzbau</string>
+    <string name="grammar_usage">Wann und warum</string>
+    <string name="grammar_examples">Beispiele</string>
+    <string name="grammar_mistakes">Häufige Fehler</string>
+    <string name="grammar_notes">Ausnahmen und Hinweise</string>
+    <string name="grammar_practice">Üben</string>
+    <string name="grammar_final_quiz">Abschlusstest</string>
+    <string name="grammar_flow">Lies die Lektion, übe und bestehe den Abschlusstest (%1$d %%), um die Lektion abzuschließen. Die Lektionen kannst du in beliebiger Reihenfolge lernen.</string>
+    <string name="grammar_check">Prüfen</string>
+    <string name="grammar_next">Weiter</string>
+    <string name="grammar_try_again">Nochmal versuchen</string>
+    <string name="grammar_correct">Richtig!</string>
+    <string name="grammar_wrong">Nicht ganz</string>
+    <string name="grammar_answer">Richtige Antwort: %1$s</string>
+    <string name="grammar_question">%1$d von %2$d</string>
+    <string name="grammar_score">Ergebnis: %1$d %%</string>
+    <string name="grammar_best">Bester Test: %1$d %%</string>
+    <string name="grammar_passed">Lektion abgeschlossen! Die nächste Lektion ist freigeschaltet.</string>
+    <string name="grammar_failed">Zum Bestehen brauchst du %1$d %%. Sieh dir deine Fehler an und versuche es noch einmal.</string>
+    <string name="grammar_practice_done">Übung beendet. Bereit für den Abschlusstest?</string>
+    <string name="grammar_review">Deine Fehler</string>
+    <string name="grammar_next_lesson">Nächste Lektion</string>
+    <string name="grammar_back_lesson">Zurück zur Lektion</string>
+    <string name="grammar_type_answer">Antwort eingeben</string>
+    <string name="grammar_listen">Anhören</string>
+    <string name="grammar_bookmark">Lesezeichen setzen</string>
+    <string name="grammar_unbookmark">Lesezeichen entfernen</string>
+    <string name="grammar_back">Zurück</string>
+    <string name="grammar_your_answer">Deine Antwort: %1$s</string>
+
+    <!-- Wortschatz: der/die/das -->
+    <string name="nouns_title">Wortschatz: der / die / das</string>
+
+    <!-- Startbildschirm-Widget -->
+    <string name="widget_weather_name">LernDeutsch täglich</string>
+    <string name="widget_weather_desc">Wetter, Wort des Tages, Schnellquiz, ein Satz für jetzt und ein Dialog zum Anhören.</string>
+    <string name="widget_weather_loading">Wetter wird geladen…</string>
+    <string name="nouns_mine_title">Meine Wörter: der / die / das</string>
+    <string name="nouns_topic_all">Alle</string>
+    <string name="nouns_topic_family">Familie</string>
+    <string name="nouns_topic_home">Wohnen</string>
+    <string name="nouns_topic_food">Essen</string>
+    <string name="nouns_topic_city">Stadt &amp; Reisen</string>
+    <string name="nouns_topic_body">Körper</string>
+    <string name="nouns_topic_clothes">Kleidung</string>
+    <string name="nouns_topic_school">Schule &amp; Arbeit</string>
+    <string name="nouns_topic_time">Zeit</string>
+    <string name="nouns_topic_nature">Natur &amp; Tiere</string>
+    <string name="nouns_topic_verbs">Verben als Nomen</string>
+    <string name="nouns_stats">Gesehen %1$d / %2$d · ✓ %3$d · ✗ %4$d · Serie %5$d</string>
+    <string name="nouns_empty">Keine Wörter hier.</string>
+    <string name="nouns_mine_empty">Noch keine gespeicherten deutschen Nomen mit der/die/das. Speichere zuerst Wörter im Wortschatz.</string>
+    <string name="nouns_correct">Richtig: %1$s</string>
+    <string name="nouns_wrong">Falsch, richtig ist: %1$s</string>
+    <string name="nouns_next">Nächstes Wort</string>
+    <string name="nouns_plural">Plural: die %1$s</string>
+    <string name="nouns_listen">Anhören</string>
+    <string name="nouns_hint_verb">Regel: Ein Verb als Nomen ist immer das (das Essen, das Lernen).</string>
+    <string name="nouns_hint_chen">Regel: -chen und -lein sind immer das.</string>
+    <string name="nouns_hint_ung">Regel: -ung, -heit, -keit, -schaft, -ion, -tät sind immer die.</string>
+    <string name="nouns_hint_ling">Regel: -ling und -ismus sind immer der.</string>
+    <string name="nouns_mine">Meine Wörter</string>
+    <!-- Hören (Media → Listening) -->
+    <string name="media_listening">Hören</string>
+    <string name="media_shorts_reels">Shorts &amp; Reels</string>
+    <string name="media_expand">Liste anzeigen</string>
+    <string name="media_collapse">Liste ausblenden</string>
+    <string name="listen_cat_all">Alle</string>
+    <string name="listen_cat_music">Musik</string>
+    <string name="listen_cat_conversations">Gespräche</string>
+    <string name="listen_cat_stories">Geschichten</string>
+    <string name="listen_cat_podcasts">Podcasts</string>
+    <string name="listen_cat_news">Nachrichten</string>
+    <string name="listen_cat_daily_life">Alltag</string>
+    <string name="listen_cat_vocabulary">Wortschatz</string>
+    <string name="listen_cat_grammar">Grammatik</string>
+    <string name="listen_cat_pronunciation">Aussprache</string>
+    <string name="listen_cat_exercises">Hörübungen</string>
+    <string name="listen_type_podcast">Podcast</string>
+    <string name="listen_type_lesson">KI-Lektion</string>
+    <string name="listen_type_all">Alle Arten</string>
+    <string name="listen_type">Art</string>
+    <string name="listen_view">Anzeigen</string>
+    <string name="listen_view_discover">Für dich</string>
+    <string name="listen_view_downloads">Downloads</string>
+    <string name="listen_daily">Tipp des Tages</string>
+    <string name="listen_continue">Weiterhören</string>
+    <string name="listen_random">Zufall</string>
+    <string name="listen_new_lesson">Neue KI-Lektion</string>
+    <string name="listen_making">Lektion wird geschrieben und aufgenommen…</string>
+    <string name="listen_show_transcript">Text anzeigen</string>
+    <string name="listen_hide_transcript">Text ausblenden</string>
+    <string name="listen_show_translation">Englische Übersetzung anzeigen</string>
+    <string name="listen_hide_translation">Englische Übersetzung ausblenden</string>
+    <string name="listen_no_transcript">Für diese Folge gibt es kein Transkript.</string>
+    <string name="listen_music_note">Musik läuft im YouTube-Player: keine Wiedergabe im Hintergrund und kein Text.</string>
+    <string name="listen_ai_note">Von KI geschrieben und von der Stimme deines Handys gelesen.</string>
+    <string name="listen_favorite">Zu Favoriten hinzufügen</string>
+    <string name="listen_unfavorite">Aus Favoriten entfernen</string>
+    <string name="listen_download">Herunterladen</string>
+    <string name="listen_remove_download">Download entfernen</string>
+    <string name="listen_completed">Abgeschlossen</string>
+    <string name="listen_mark_completed">Als abgeschlossen markieren</string>
+    <string name="listen_speed">Tempo</string>
+    <string name="listen_repeat">Wiederholen</string>
+    <string name="listen_shuffle">Zufallswiedergabe</string>
+    <string name="listen_previous">Zurück</string>
+    <string name="listen_next">Weiter</string>
+    <string name="listen_play">Abspielen</string>
+    <string name="listen_pause">Pause</string>
+    <string name="listen_empty_history">Noch nichts gehört.</string>
+    <string name="listen_empty_downloads">Noch keine Downloads. Podcast-Folgen kannst du im Player herunterladen.</string>
+    <string name="listen_no_results">Nichts gefunden für „%1$s“.</string>
+    <string name="listen_clear_search">Suche löschen</string>
+    <string name="listen_error">Die Podcasts konnten nicht geladen werden. Prüfe deine Verbindung.</string>
+    <string name="listen_lesson_error">Die Lektion konnte nicht erstellt werden. Versuche es noch einmal.</string>
+    <string name="listen_download_error">Download fehlgeschlagen.</string>
+    <string name="listen_play_error">Dieses Audio kann nicht abgespielt werden.</string>
+    <string name="listen_close">Player schließen</string>
+    <string name="listen_subtitle">Verbessere dein Hörverstehen</string>
+    <string name="listen_now_playing">Läuft gerade</string>
+    <string name="listen_playing">Läuft</string>
+    <string name="listen_paused">Pausiert</string>
+    <string name="listen_german_transcript">Deutscher Text</string>
+    <string name="listen_english_translation">Englische Übersetzung</string>
+    <string name="listen_hidden">Verborgen</string>
+    <string name="listen_shown">Sichtbar</string>
+    <string name="listen_settings">Player-Einstellungen</string>
+    <string name="listen_follow_along">Mitlesen: den gelesenen Satz hervorheben</string>
+    <string name="listen_follow_note">Tippe auf einen Satz, um ihn zu hören. Der Zeitpunkt wird anhand der Textlänge geschätzt.</string>
+    <string name="listen_quiz">Hörquiz</string>
+    <string name="listen_quiz_start">Quiz starten</string>
+    <string name="listen_quiz_hint">3–5 Fragen. Antworte nach dem, was du gehört hast, ohne den Text zu lesen.</string>
+    <string name="listen_quiz_loading">Fragen werden erstellt…</string>
+    <string name="listen_quiz_score">%1$d von %2$d richtig</string>
+    <string name="listen_quiz_none">Für ein Quiz braucht es den Text, und diese Folge hat keinen. KI-Lektionen haben ein Quiz.</string>
+    <string name="listen_quiz_error">Das Quiz konnte nicht erstellt werden. Versuche es noch einmal.</string>
+    <string name="listen_quiz_again">Neue Fragen</string>
+    <string name="listen_save_downloads">Aufs Handy speichern (Downloads)</string>
+    <string name="listen_download_started">Wird in Downloads/LinguaAI geladen – siehe Benachrichtigung.</string>
+    <string name="listen_saved_downloads">In Downloads/LinguaAI gespeichert.</string>
+    <string name="listen_offline">Offline in der App</string>
 </resources>

@@ -1,0 +1,54 @@
+{
+  "id": "a1-time",
+  "title": "Time and Date Expressions",
+  "ne": "समय र मितिका लागि: घडीको समयसँग um (um 8 Uhr), दिन, मिति र दिनको भागसँग am (am Montag, am Abend), महिना र ऋतुसँग im (im Mai, im Sommer) प्रयोग हुन्छ। वर्षसँग प्रायः कुनै प्रिपोजिसन लाग्दैन।",
+  "en": "Clock times take um, days, dates and parts of the day take am, months and seasons take im. Years usually have no preposition (or im Jahr 2024).",
+  "rule": "um + Uhrzeit · am + Tag / Datum / Tageszeit (am Morgen, am Abend – aber: in der Nacht) · im + Monat / Jahreszeit.",
+  "formula": "Zeitangabe in Position 1 oder direkt nach dem Verb: Um 8 Uhr beginnt der Kurs. / Der Kurs beginnt um 8 Uhr.",
+  "usage": "Use these whenever you make appointments or talk about routines and birthdays.",
+  "tables": [
+    {
+      "headers": ["Preposition", "Used for", "Example", "English"],
+      "rows": [
+        ["um", "clock time", "um 8 Uhr", "at 8 o'clock"],
+        ["am", "day, date, part of day", "am Montag, am 3. Mai, am Abend", "on Monday, on 3 May, in the evening"],
+        ["im", "month, season", "im Juli, im Winter", "in July, in winter"],
+        ["–", "year", "2024 / im Jahr 2024", "in 2024"],
+        ["von … bis", "period", "von 9 bis 17 Uhr", "from 9 am to 5 pm"]
+      ]
+    },
+    {
+      "headers": ["Clock", "German (everyday)", "German (official)"],
+      "rows": [
+        ["8:15", "Viertel nach acht", "acht Uhr fünfzehn"],
+        ["8:30", "halb neun", "acht Uhr dreißig"],
+        ["8:45", "Viertel vor neun", "acht Uhr fünfundvierzig"],
+        ["20:00", "acht Uhr (abends)", "zwanzig Uhr"]
+      ]
+    }
+  ],
+  "examples": [
+    {"de": "Der Kurs beginnt um halb neun.", "en": "The course starts at half past eight.", "ne": "कक्षा साढे आठ बजे सुरु हुन्छ।"},
+    {"de": "Am Samstag besuche ich meine Oma.", "en": "On Saturday I visit my grandma.", "ne": "शनिबार म मेरी हजुरआमालाई भेट्न जान्छु।"},
+    {"de": "Im Sommer ist es warm.", "en": "In summer it is warm.", "ne": "गर्मीमा तातो हुन्छ।"},
+    {"de": "Ich habe am 5. Juni Geburtstag.", "en": "My birthday is on 5 June.", "ne": "मेरो जन्मदिन जुन ५ मा हो।"}
+  ],
+  "mistakes": [
+    {"wrong": "Ich komme am 8 Uhr.", "right": "Ich komme um 8 Uhr.", "why": "Clock times take um."},
+    {"wrong": "Wir fahren in Juli.", "right": "Wir fahren im Juli.", "why": "Months take im (in + dem)."}
+  ],
+  "notes": [
+    "halb + the next hour: halb neun = 8:30 (half way to nine).",
+    "Dates use ordinal numbers: am 5. Juni is read „am fünften Juni“.",
+    "in der Nacht is the exception to am + part of the day."
+  ],
+  "exercises": [
+    {"type": "MCQ", "prompt": "Der Termin ist ___ Dienstag.", "options": ["am", "um", "im"], "answer": "am", "explanation": "Days take am."},
+    {"type": "MCQ", "prompt": "„halb sieben“ is …", "options": ["6:30", "7:30", "6:00"], "answer": "6:30", "explanation": "halb + next hour: halb sieben = half way to seven = 6:30."},
+    {"type": "FILL", "prompt": "Ich stehe ___ 6 Uhr auf.", "answer": "um", "explanation": "Clock times take um."},
+    {"type": "FILL", "prompt": "___ Winter schneit es oft.", "answer": "Im", "explanation": "Seasons take im."},
+    {"type": "CORRECT", "prompt": "Wir haben in August Urlaub.", "answer": "Wir haben im August Urlaub.", "explanation": "Months take im."},
+    {"type": "TO_GERMAN", "prompt": "म सोमबार काम गर्छु। (I work on Monday.)", "answer": "Ich arbeite am Montag.", "accepted": ["Am Montag arbeite ich."], "explanation": "Days take am."},
+    {"type": "FROM_GERMAN", "prompt": "Viertel nach acht", "options": ["8:15", "7:45", "8:45"], "answer": "8:15", "explanation": "Viertel nach acht = a quarter past eight."}
+  ]
+}

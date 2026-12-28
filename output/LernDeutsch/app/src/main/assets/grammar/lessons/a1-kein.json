@@ -1,0 +1,43 @@
+{
+  "id": "a1-kein",
+  "title": "Negative Articles (kein, keine)",
+  "ne": "kein/keine ले 'कुनै … छैन / होइन' जनाउँछ। ein/eine भएको वा आर्टिकल नभएको नाउँलाई नकारात्मक बनाउन kein प्रयोग हुन्छ। यसको अन्त्य ein जस्तै हुन्छ, र बहुवचनमा keine हुन्छ।",
+  "en": "kein/keine negates a noun that would have ein/eine or no article. It means 'no / not a / not any'. Its endings follow ein, and in the plural it is keine.",
+  "rule": "Nominativ: kein (m), keine (f), kein (n), keine (Pl). Akkusativ maskulin: keinen.",
+  "formula": "kein/keine + Nomen",
+  "usage": "Ist das ein Hund? – Nein, das ist kein Hund. Hast du Zeit? – Nein, ich habe keine Zeit.",
+  "tables": [
+    {
+      "headers": ["Gender", "Nominativ", "Akkusativ", "Example"],
+      "rows": [
+        ["Masculine", "kein", "keinen", "Ich habe keinen Hund."],
+        ["Feminine", "keine", "keine", "Das ist keine Katze."],
+        ["Neuter", "kein", "kein", "Wir haben kein Auto."],
+        ["Plural", "keine", "keine", "Sie hat keine Kinder."]
+      ]
+    }
+  ],
+  "examples": [
+    {"de": "Das ist kein Problem.", "en": "That is no problem.", "ne": "यो कुनै समस्या होइन।"},
+    {"de": "Ich habe keine Zeit.", "en": "I have no time.", "ne": "मसँग समय छैन।"},
+    {"de": "Er hat keinen Bruder.", "en": "He has no brother.", "ne": "उसको कुनै दाजु/भाइ छैन।"},
+    {"de": "Wir haben keine Kinder.", "en": "We have no children.", "ne": "हाम्रा छोराछोरी छैनन्।"}
+  ],
+  "mistakes": [
+    {"wrong": "Ich habe nicht Zeit.", "right": "Ich habe keine Zeit.", "why": "A noun without an article is negated with kein, not nicht."},
+    {"wrong": "Ich habe kein Bruder.", "right": "Ich habe keinen Bruder.", "why": "Bruder is masculine and the object (accusative), so it is keinen."}
+  ],
+  "notes": [
+    "kein replaces ein; the two never stand together.",
+    "Nouns with der/die/das or a possessive article are negated with nicht: Das ist nicht mein Buch."
+  ],
+  "exercises": [
+    {"type": "MCQ", "prompt": "Ist das eine Banane? – Nein, das ist ___ Banane.", "options": ["kein", "keine", "nicht"], "answer": "keine", "explanation": "die Banane is feminine and had eine, so the negation is keine."},
+    {"type": "FILL", "prompt": "Wir haben ___ Auto. (das Auto)", "answer": "kein", "explanation": "das Auto is neuter: kein Auto."},
+    {"type": "FILL", "prompt": "Ich trinke ___ Kaffee. (der Kaffee, accusative)", "answer": "keinen", "explanation": "der Kaffee is masculine and the object: keinen."},
+    {"type": "ARRANGE", "prompt": "Build: I have no money.", "options": ["Geld", "habe", "kein", "Ich"], "answer": "Ich habe kein Geld", "explanation": "das Geld is neuter: kein Geld."},
+    {"type": "CORRECT", "prompt": "Sie hat nicht Kinder.", "answer": "Sie hat keine Kinder.", "explanation": "A plural noun without article is negated with keine."},
+    {"type": "TO_GERMAN", "prompt": "यो कुनै समस्या होइन। (That is no problem.)", "answer": "Das ist kein Problem.", "explanation": "das Problem is neuter: kein Problem."},
+    {"type": "FROM_GERMAN", "prompt": "Er hat keinen Hunger.", "options": ["He is not hungry.", "He is hungry.", "He has no house."], "answer": "He is not hungry.", "explanation": "keinen Hunger haben = not to be hungry (literally: to have no hunger)."}
+  ]
+}

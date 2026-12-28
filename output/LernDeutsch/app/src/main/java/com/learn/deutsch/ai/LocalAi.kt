@@ -4,7 +4,6 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
-import android.net.NetworkCapabilities
 import android.os.SystemClock
 import android.util.Log
 import com.google.ai.edge.litertlm.Backend
@@ -14,6 +13,7 @@ import com.google.ai.edge.litertlm.ConversationConfig
 import com.google.ai.edge.litertlm.Engine
 import com.google.ai.edge.litertlm.EngineConfig
 import com.learn.deutsch.utils.core.hasInternet
+import com.learn.deutsch.data.OfflineWork
 import com.learn.deutsch.data.SettingsRepository
 import com.learn.deutsch.network.ChatMessage
 import com.learn.deutsch.utils.CommonUrl
@@ -21,17 +21,17 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -44,8 +44,8 @@ import javax.inject.Singleton
 
 /**
  * On-device AI (Gemma 4 E2B via LiteRT-LM) for Talk with AI when there is no internet.
- * The model is downloaded into filesDir (never part of the APK): by itself on the first launches
- * over Wi-Fi, or from Settings. Play's install-time AI packs can't hold it (1.5 GB limit).
+ * The model is downloaded into filesDir (never part of the APK) by [OfflineWork]: by itself in the
+ * background over Wi-Fi, or from Settings. Play's install-time AI packs can't hold it (1.5 GB limit).
  */
 @Singleton
 class LocalAi @Inject constructor(
@@ -69,9 +69,9 @@ class LocalAi @Inject constructor(
     private val _error = MutableStateFlow<Exception?>(null)
     val error: StateFlow<Exception?> = _error.asStateFlow()
 
-    // App-wide, so the download keeps going when the user leaves Settings.
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private var job: Job? = null
+    /** The daily and the Settings download can overlap; only one writes the file. */
+    private val downloading = Mutex()
 
     // LiteRT-LM: one thread owns the engine (load, chat, close).
     private val thread = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
@@ -79,40 +79,35 @@ class LocalAi @Inject constructor(
 
     fun online(): Boolean = context.hasInternet()
 
-    /**
-     * Called at app start: on Wi-Fi with enough free space, fetches (or continues) the model by
-     * itself, unless the user canceled or deleted it before. Mobile data never starts on its own.
-     */
+    /** The automatic download leaves enough free space on the phone. */
     @SuppressLint("UsableSpace")
-    fun autoDownload() = scope.launch {
-        if (_ready.value || !settings.settings.first().offlineAiAuto) return@launch
-        val cm = context.getSystemService(ConnectivityManager::class.java) ?: return@launch
-        val wifi = cm.getNetworkCapabilities(cm.activeNetwork)
-            ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) == true
-        val room = context.filesDir.usableSpace > MODEL_BYTES - part.length() + FREE_SPACE_LEFT
-        if (wifi && room) startDownload()
-    }
+    fun roomForModel() = context.filesDir.usableSpace > MODEL_BYTES - part.length() + FREE_SPACE_LEFT
 
-    /** Starts or continues the download; does nothing while it runs or once the model is there. */
-    @Synchronized
+    /** Settings → Download: starts or continues it in the background; nothing while it runs or once it is there. */
     fun startDownload() {
-        if (_ready.value || job?.isActive == true) return
+        if (_ready.value || _progress.value != null) return
         _error.value = null
-        job = scope.launch {
-            try {
-                download()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _error.value = e
-            }
-        }
+        OfflineWork.downloadAi(context)
     }
 
     /** Stops the download and stops the automatic one too; the part already fetched is kept. */
     fun cancelDownload() {
-        job?.cancel()
+        OfflineWork.cancelAi(context)
         scope.launch { settings.setOfflineAiAuto(false) }
+    }
+
+    /** Fetches (or continues) the model; called by [OfflineWork]. Failures also show in Settings ([error]). */
+    suspend fun downloadModel() = downloading.withLock {
+        if (_ready.value) return@withLock
+        _error.value = null
+        try {
+            download()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            _error.value = e
+            throw e
+        }
     }
 
     fun clearError() {
@@ -160,7 +155,7 @@ class LocalAi @Inject constructor(
 
     /** Deletes the model (and any partial download); it is not downloaded again by itself. */
     suspend fun delete() {
-        job?.cancel()
+        OfflineWork.cancelAi(context)
         settings.setOfflineAiAuto(false)
         unload()
         withContext(thread) {
@@ -300,12 +295,8 @@ class LocalAi @Inject constructor(
 
     private var offlineWatch: ConnectivityManager.NetworkCallback? = null
 
-    /**
-     * App on screen: continues the automatic download, and keeps the model warm while there is
-     * no internet (now, or whenever the phone loses it).
-     */
+    /** App on screen: keeps the model warm while there is no internet (now, or whenever the phone loses it). */
     fun onForeground() {
-        autoDownload()
         if (offlineWatch != null) return
         if (!online()) warmUp()
         val cm = context.getSystemService(ConnectivityManager::class.java) ?: return
@@ -317,12 +308,8 @@ class LocalAi @Inject constructor(
         }.also(cm::registerDefaultNetworkCallback)
     }
 
-    /**
-     * App in the background: no network, CPU or memory for the offline AI. The download stops
-     * (the part fetched is kept; [onForeground] continues it) and the loaded model is freed.
-     */
+    /** App in the background: the loaded model is freed. A download continues ([OfflineWork]). */
     fun onBackground() {
-        job?.cancel()
         offlineWatch?.let { context.getSystemService(ConnectivityManager::class.java)?.unregisterNetworkCallback(it) }
         offlineWatch = null
         scope.launch { unload() }
